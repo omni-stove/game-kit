@@ -105,7 +105,13 @@ namespace GameKit.Cloth
             get => _playback ??= new ClothPlaybackSpec();
             set
             {
-                _playback = value ?? new ClothPlaybackSpec();
+                var next = value ?? new ClothPlaybackSpec();
+                if (IsActive)
+                {
+                    next.Validate();
+                }
+
+                _playback = next;
                 if (IsActive)
                 {
                     Apply();
@@ -320,6 +326,12 @@ namespace GameKit.Cloth
 
                 if (_hidesOwnRenderer)
                 {
+                    // 次の SyncLodRenderers の前に止めても、書かれた false を取りこぼさないため。
+                    if (!_renderer.forceRenderingOff)
+                    {
+                        _previousForceRenderingOff = false;
+                    }
+
                     _renderer.forceRenderingOff = _previousForceRenderingOff;
                 }
 
@@ -563,6 +575,7 @@ namespace GameKit.Cloth
             _renderer.SetPropertyBlock(_block);
 
             SyncLodRenderers();
+            ApplyLodTransitionHeights();
 
             // どの段も同じ頂点を同じ位置テクスチャで動かすので、切り替わっても揺れが途切れないよう全段に同じ値を渡す。
             foreach (var lodRenderer in _lodRenderers)
@@ -571,6 +584,32 @@ namespace GameKit.Cloth
                 {
                     lodRenderer.SetPropertyBlock(_block);
                 }
+            }
+        }
+
+        // Playback を差し替えたときに切り替え高さを入れ直す。
+        private void ApplyLodTransitionHeights()
+        {
+            if (_lodGroup == null)
+            {
+                return;
+            }
+
+            var groupLods = _lodGroup.GetLODs();
+            var changed = false;
+            for (var level = 0; level < groupLods.Length; level++)
+            {
+                var height = Playback.LodTransitionHeight(level, groupLods.Length);
+                if (groupLods[level].screenRelativeTransitionHeight != height)
+                {
+                    groupLods[level].screenRelativeTransitionHeight = height;
+                    changed = true;
+                }
+            }
+
+            if (changed)
+            {
+                _lodGroup.SetLODs(groupLods);
             }
         }
 
@@ -756,16 +795,18 @@ namespace GameKit.Cloth
         // 自分のレンダラーは LOD の子に描かせる間ずっと止めているので、隠したいかどうかはここで受け、子へ写す。
         public bool ForceRenderingOff
         {
-            get => _hidesOwnRenderer || _renderer == null ? _previousForceRenderingOff : _renderer.forceRenderingOff;
+            get => _hidesOwnRenderer ? _previousForceRenderingOff : GetComponent<MeshRenderer>().forceRenderingOff;
             set
             {
-                _previousForceRenderingOff = value;
-                if (_renderer != null && !_hidesOwnRenderer)
+                if (_hidesOwnRenderer)
                 {
-                    _renderer.forceRenderingOff = value;
+                    _previousForceRenderingOff = value;
+                    SyncLodRenderers();
                 }
-
-                SyncLodRenderers();
+                else
+                {
+                    GetComponent<MeshRenderer>().forceRenderingOff = value;
+                }
             }
         }
 
@@ -776,7 +817,13 @@ namespace GameKit.Cloth
                 return;
             }
 
-            _renderer.forceRenderingOff = true;
+            // 隠している間に元のレンダラーへ false を書かれたら、見せたいと受け取って隠し直す。true は隠している値と見分けられないので ForceRenderingOff で受ける。
+            if (!_renderer.forceRenderingOff)
+            {
+                _previousForceRenderingOff = false;
+                _renderer.forceRenderingOff = true;
+            }
+
             foreach (var lodRenderer in _lodRenderers)
             {
                 if (lodRenderer == null)
