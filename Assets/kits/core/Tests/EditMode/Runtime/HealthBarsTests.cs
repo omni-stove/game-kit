@@ -93,6 +93,25 @@ namespace GameKit.Runtime.Tests
         }
 
         [Test]
+        public void ABarThatFacesTheCameraGetsFaceCameraWithThatFacing()
+        {
+            var yAxis = HealthBars.Create(_actor.transform, 1f, new HealthBarSpec(facing: CameraFacing.YAxis), null, null);
+            var match = HealthBars.Create(_actor.transform, 1f, new HealthBarSpec(facing: CameraFacing.MatchCamera), null, null);
+
+            Assert.That(yAxis.GetComponent<FaceCamera>().Facing, Is.EqualTo(CameraFacing.YAxis));
+            Assert.That(match.GetComponent<FaceCamera>().Facing, Is.EqualTo(CameraFacing.MatchCamera));
+            Assert.That(yAxis.GetComponent<FaceCamera>().Camera, Is.Null, "an empty reference falls back to the main camera");
+        }
+
+        [Test]
+        public void ABarThatDoesNotFaceTheCameraHasNoFaceCamera()
+        {
+            var bar = HealthBars.Create(_actor.transform, 1f, HealthBarSpec.Default, null, null);
+
+            Assert.That(bar.GetComponent<FaceCamera>(), Is.Null);
+        }
+
+        [Test]
         public void TheHeightIsTheTopPlusTheGap()
         {
             Assert.That(HealthBars.Height(1.8f, new HealthBarSpec(gap: 0.3f)), Is.EqualTo(2.1f).Within(1e-5f));

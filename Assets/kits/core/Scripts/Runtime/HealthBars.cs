@@ -14,6 +14,7 @@ namespace GameKit.Runtime
         public static readonly Color StandInColor = new Color(0.3f, 0.95f, 0.4f);
 
         // top は体の足元から頭までの高さ。Bar はその上に spec.Gap を空けて置く。
+        // spec.Facing が None でなければ Bar に FaceCamera を付け、カメラの方へ向ける。
         public static Transform Create(Transform actor, float top, HealthBarSpec spec, GameObject prefab, Color color, Material material)
         {
             if (actor == null)
@@ -36,6 +37,11 @@ namespace GameKit.Runtime
             else
             {
                 StandInShapes.Box(BodyName, bar, new Vector3(spec.Width, spec.Height, spec.Depth), color, material);
+            }
+
+            if (spec.Facing != CameraFacing.None)
+            {
+                bar.gameObject.AddComponent<FaceCamera>().Facing = spec.Facing;
             }
 
             return bar;
