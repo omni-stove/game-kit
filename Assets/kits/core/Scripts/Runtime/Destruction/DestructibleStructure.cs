@@ -2,10 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Text;
 using GameKit.Core;
-using Shooter.Core;
 using UnityEngine;
 
-namespace Shooter.Runtime
+namespace GameKit.Runtime
 {
     [DisallowMultipleComponent]
     public sealed class DestructibleStructure : MonoBehaviour, IStructureHittable

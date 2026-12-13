@@ -332,7 +332,7 @@ namespace Shooter.Runtime
         {
             if (_visualPrefab != null)
             {
-                return Shooter.Runtime.VisualPrefab.Instantiate(_visualPrefab, transform, VisualName, stripColliders: false).transform;
+                return GameKit.Runtime.VisualPrefab.Instantiate(_visualPrefab, transform, VisualName, stripColliders: false).transform;
             }
 
             var visual = GameObject.CreatePrimitive(PrimitiveType.Cube);

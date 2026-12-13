@@ -1,9 +1,8 @@
 using System;
-using GameKit.Runtime;
 using UnityEngine;
 using UnityEngine.AI;
 
-namespace Shooter.Runtime
+namespace GameKit.Runtime
 {
     [DisallowMultipleComponent]
     public sealed class DestructiblePiece : MonoBehaviour

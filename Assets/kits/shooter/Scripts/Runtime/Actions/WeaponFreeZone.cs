@@ -390,7 +390,7 @@ namespace Shooter.Runtime
             if (_visualPrefab != null)
             {
                 // 印の中を歩いて通れるよう、見た目の当たり判定は外す。
-                var placed = Shooter.Runtime.VisualPrefab.Instantiate(_visualPrefab, transform, VisualName, stripColliders: true);
+                var placed = GameKit.Runtime.VisualPrefab.Instantiate(_visualPrefab, transform, VisualName, stripColliders: true);
                 placed.transform.localPosition = floorCenter;
                 _visual = placed.transform;
                 return;

@@ -207,7 +207,7 @@ namespace Shooter.Runtime
             // 見た目の当たり判定を外さないのは、身を隠せる固い物として置くため。
             if (prefab != null)
             {
-                return Shooter.Runtime.VisualPrefab.Instantiate(prefab, transform, objectName, stripColliders: false).transform;
+                return GameKit.Runtime.VisualPrefab.Instantiate(prefab, transform, objectName, stripColliders: false).transform;
             }
 
             var visual = GameObject.CreatePrimitive(PrimitiveType.Cube);

@@ -1,19 +1,15 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Shooter.Core;
-using Shooter.Runtime;
 using NUnit.Framework;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
-namespace Shooter.Tests.EditMode
+namespace GameKit.Runtime.Tests
 {
     // Edit Mode でも Physics の問い合わせはコライダーを見つけるので、生成後に SyncTransforms してから呼ぶ。
     public sealed class StructureDamageTests
     {
-        private static readonly Vector3 _eye = new Vector3(0f, 1.6f, 0f);
-
         private readonly List<GameObject> _created = new List<GameObject>();
 
         [TearDown]
@@ -179,41 +175,33 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
-        public void HitscanPassesTheBaseDamageToAStructureItHits()
+        public void ApplyAroundReachesStructuresWithoutAHitCollider()
         {
-            var structure = CreateStructure("Wall", new Vector3(0f, 1.6f, 5f));
+            var near = CreateStructure("Near", new Vector3(1.5f, 0f, 0f));
+            var far = CreateStructure("Far", new Vector3(10f, 0f, 0f));
 
-            var result = Hitscan.Fire(_eye, Vector3.forward, 50f, 10, DamageFalloff.None, null);
+            var count = StructureDamage.ApplyAround(Vector3.zero, 40, 4f);
 
-            Assert.That(result.Hit, Is.True);
-            Assert.That(result.Hitbox, Is.Null);
-            Assert.That(result.Damage, Is.Zero, "structure damage is not reported as player damage");
-            Assert.That(structure.Calls.Count(), Is.EqualTo(1));
-            Assert.That(structure.Calls[0].Damage, Is.EqualTo(10));
-            Assert.That(structure.Calls[0].Point.z, Is.EqualTo(4.5f).Within(1e-4f));
+            Assert.That(count, Is.EqualTo(1));
+            Assert.That(near.Calls.Count(), Is.EqualTo(1));
+            Assert.That(near.Calls[0].Damage, Is.EqualTo(30), "1m of 4m leaves 75%");
+            Assert.That(far.Calls, Is.Empty);
         }
 
         [Test]
-        public void HitscanPassesTheExplosionRadius()
+        public void ApplyAroundRejectsAZeroOrInvalidRadius()
         {
-            var hit = CreateStructure("Hit", new Vector3(0f, 1.6f, 5f));
-            var near = CreateStructure("Near", new Vector3(1.5f, 1.6f, 5f));
+            foreach (var radius in new[] { 0f, -0.1f, float.NaN, float.PositiveInfinity })
+            {
+                Assert.That(
+                    Assert.Throws<ArgumentOutOfRangeException>(() => StructureDamage.ApplyAround(Vector3.zero, 1, radius)).ParamName,
+                    Is.EqualTo("radius"),
+                    radius.ToString());
+            }
 
-            Hitscan.Fire(_eye, Vector3.forward, 50f, 10, DamageFalloff.None, null, 2f);
-
-            Assert.That(hit.Calls.Count(), Is.EqualTo(1));
-            Assert.That(near.Calls.Count(), Is.EqualTo(1));
-            Assert.That(near.Calls[0].Damage, Is.LessThan(10));
-        }
-
-        [TestCase(-1f)]
-        [TestCase(float.NaN)]
-        [TestCase(float.PositiveInfinity)]
-        public void HitscanRejectsAnInvalidExplosionRadiusEvenOnAMiss(float explosionRadius)
-        {
-            var e = Assert.Throws<ArgumentOutOfRangeException>(
-                () => Hitscan.Fire(_eye, Vector3.back, 50f, 10, DamageFalloff.None, null, explosionRadius));
-            Assert.That(e.ParamName, Is.EqualTo("explosionRadius"));
+            Assert.That(
+                Assert.Throws<ArgumentOutOfRangeException>(() => StructureDamage.ApplyAround(Vector3.zero, -1, 1f)).ParamName,
+                Is.EqualTo("damage"));
         }
 
         private StructureHitRecorder CreateStructure(string name, Vector3 position)
