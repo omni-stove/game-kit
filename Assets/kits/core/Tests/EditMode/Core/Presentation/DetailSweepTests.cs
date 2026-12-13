@@ -11,6 +11,9 @@ namespace GameKit.Core.Tests
         private static readonly int[] _listAfterRefusal = { 0, 4, 2, 3 };
         private static readonly int[] _fromTheTop = { 7 };
         private static readonly int[] _wrapped = { 4, 0 };
+        private static readonly int[] _firstTwo = { 0, 1 };
+        private static readonly int[] _nextTwo = { 2, 3 };
+        private static readonly int[] _allThree = { 0, 1, 2 };
 
         [Test]
         public void EachStepVisitsNoMoreThanTheLimitAndCarriesOn()
@@ -20,12 +23,12 @@ namespace GameKit.Core.Tests
             var visited = new List<int>();
 
             Assert.That(sweep.Step(items, 2, Record(visited)), Is.EqualTo(2));
-            Assert.That(visited, Is.EqualTo(new[] { 0, 1 }));
+            Assert.That(visited, Is.EqualTo(_firstTwo));
             Assert.That(sweep.Cursor, Is.EqualTo(2));
 
             visited.Clear();
             Assert.That(sweep.Step(items, 2, Record(visited)), Is.EqualTo(2));
-            Assert.That(visited, Is.EqualTo(new[] { 2, 3 }));
+            Assert.That(visited, Is.EqualTo(_nextTwo));
 
             visited.Clear();
             Assert.That(sweep.Step(items, 2, Record(visited)), Is.EqualTo(2));
@@ -40,7 +43,7 @@ namespace GameKit.Core.Tests
             var visited = new List<int>();
 
             Assert.That(new DetailSweep().Step(items, 10, Record(visited)), Is.EqualTo(3));
-            Assert.That(visited, Is.EqualTo(new[] { 0, 1, 2 }));
+            Assert.That(visited, Is.EqualTo(_allThree));
         }
 
         [Test]
