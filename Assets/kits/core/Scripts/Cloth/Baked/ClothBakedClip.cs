@@ -38,6 +38,9 @@ namespace GameKit.Cloth
         [SerializeField, Tooltip("焼いた元のメッシュ")]
         private Mesh _sourceMesh;
 
+        [SerializeField, Tooltip("各フレームの正規化した位置を下のフレームから順に縦に積んだ RGBAHalf のテクスチャ。圧縮して持つ clip では空")]
+        private Texture2D _positionTexture;
+
         public float FrameRate => _frameRate;
 
         public int FrameCount => _frameCount;
@@ -56,7 +59,16 @@ namespace GameKit.Cloth
 
         public Mesh SourceMesh => _sourceMesh;
 
-        public void Set(float frameRate, int frameCount, Vector3 boundsMin, Vector3 boundsMax, ClothTexelPlacement placement, Mesh sourceMesh)
+        public Texture2D PositionTexture => _positionTexture;
+
+        public void Set(
+            float frameRate,
+            int frameCount,
+            Vector3 boundsMin,
+            Vector3 boundsMax,
+            ClothTexelPlacement placement,
+            Mesh sourceMesh,
+            Texture2D positionTexture = null)
         {
             if (placement == null)
             {
@@ -69,7 +81,17 @@ namespace GameKit.Cloth
                 texels[i] = placement.Texels[i];
             }
 
-            Set(frameRate, frameCount, placement.VertexCount, placement.Width, placement.Height, boundsMin, boundsMax, texels, sourceMesh);
+            Set(
+                frameRate,
+                frameCount,
+                placement.VertexCount,
+                placement.Width,
+                placement.Height,
+                boundsMin,
+                boundsMax,
+                texels,
+                sourceMesh,
+                positionTexture);
         }
 
         // 中身が食い違ったまま保存されないよう、すべて確かめてから書き換える。
@@ -82,14 +104,16 @@ namespace GameKit.Cloth
             Vector3 boundsMin,
             Vector3 boundsMax,
             int2[] texels,
-            Mesh sourceMesh)
+            Mesh sourceMesh,
+            Texture2D positionTexture = null)
         {
             if (texels == null)
             {
                 throw new ArgumentNullException(nameof(texels));
             }
 
-            var error = Check(frameRate, frameCount, vertexCount, textureWidth, textureHeight, boundsMin, boundsMax, texels, sourceMesh);
+            var error = Check(
+                frameRate, frameCount, vertexCount, textureWidth, textureHeight, boundsMin, boundsMax, texels, sourceMesh, positionTexture);
             if (error != null)
             {
                 throw new ArgumentException($"cloth baked clip '{SourceName}' {error}");
@@ -104,13 +128,23 @@ namespace GameKit.Cloth
             _boundsMax = boundsMax;
             _texels = (int2[])texels.Clone();
             _sourceMesh = sourceMesh;
+            _positionTexture = positionTexture;
         }
 
         // アセットに保存された中身は Unity が直に書き戻すので、再生や書き出しを始める前にここで確かめる。
         public void Validate()
         {
             var error = Check(
-                _frameRate, _frameCount, _vertexCount, _textureWidth, _textureHeight, _boundsMin, _boundsMax, _texels ?? Array.Empty<int2>(), _sourceMesh);
+                _frameRate,
+                _frameCount,
+                _vertexCount,
+                _textureWidth,
+                _textureHeight,
+                _boundsMin,
+                _boundsMax,
+                _texels ?? Array.Empty<int2>(),
+                _sourceMesh,
+                _positionTexture);
             if (error != null)
             {
                 throw new InvalidOperationException($"cloth baked clip '{SourceName}' {error}");
@@ -174,7 +208,8 @@ namespace GameKit.Cloth
             Vector3 boundsMin,
             Vector3 boundsMax,
             int2[] texels,
-            Mesh sourceMesh)
+            Mesh sourceMesh,
+            Texture2D positionTexture)
         {
             if (!(frameRate > 0f) || float.IsInfinity(frameRate))
             {
@@ -228,6 +263,23 @@ namespace GameKit.Cloth
             if (sourceMesh.vertexCount != vertexCount)
             {
                 return $"has {vertexCount} vertices, but source mesh '{sourceMesh.name}' has {sourceMesh.vertexCount}";
+            }
+
+            return positionTexture != null ? CheckPositionTexture(positionTexture, frameCount, textureWidth, textureHeight) : null;
+        }
+
+        private static string CheckPositionTexture(Texture2D texture, int frameCount, int textureWidth, int textureHeight)
+        {
+            if (texture.graphicsFormat != PositionFormat)
+            {
+                return $"needs a {PositionFormat} position texture, but '{texture.name}' is {texture.graphicsFormat}";
+            }
+
+            var stackedHeight = (long)textureHeight * frameCount;
+            if (texture.width != textureWidth || texture.height != stackedHeight)
+            {
+                return $"stacks {frameCount} frames of {textureWidth}x{textureHeight} into a {textureWidth}x{stackedHeight} position texture, "
+                    + $"but '{texture.name}' is {texture.width}x{texture.height}";
             }
 
             return null;

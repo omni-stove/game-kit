@@ -217,6 +217,96 @@ namespace GameKit.Cloth.Tests
         }
 
         [Test]
+        public void AClipWithoutAPositionTextureIsStillValid()
+        {
+            SetValid();
+
+            Assert.That(_clip.PositionTexture, Is.Null);
+            Assert.DoesNotThrow(_clip.Validate);
+        }
+
+        [Test]
+        public void SetStoresAPositionTextureWithEveryFrameStacked()
+        {
+            var texture = new Texture2D(2, 10, GraphicsFormat.R16G16B16A16_SFloat, TextureCreationFlags.None);
+            try
+            {
+                _clip.Set(30f, 5, 3, 2, 2, Vector3.zero, Vector3.one, ThreeTexels(), _mesh, texture);
+
+                Assert.That(_clip.PositionTexture, Is.SameAs(texture));
+                Assert.DoesNotThrow(_clip.Validate);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(texture);
+            }
+        }
+
+        [Test]
+        public void SetFromAPlacementTakesThePositionTexture()
+        {
+            var placement = new ClothLinearTexelLayout().Place(_mesh);
+            var texture = new Texture2D(placement.Width, placement.Height * 2, GraphicsFormat.R16G16B16A16_SFloat, TextureCreationFlags.None);
+            try
+            {
+                _clip.Set(24f, 2, Vector3.zero, Vector3.one, placement, _mesh, texture);
+
+                Assert.That(_clip.PositionTexture, Is.SameAs(texture));
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(texture);
+            }
+        }
+
+        [TestCase(2, 2)]
+        [TestCase(4, 10)]
+        [TestCase(2, 8)]
+        public void APositionTextureThatDoesNotStackEveryFrameIsRejected(int width, int height)
+        {
+            var texture = new Texture2D(width, height, GraphicsFormat.R16G16B16A16_SFloat, TextureCreationFlags.None);
+            try
+            {
+                Assert.Throws<ArgumentException>(() => _clip.Set(30f, 5, 3, 2, 2, Vector3.zero, Vector3.one, ThreeTexels(), _mesh, texture));
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(texture);
+            }
+        }
+
+        [Test]
+        public void APositionTextureInAnotherFormatIsRejected()
+        {
+            var texture = new Texture2D(2, 10, GraphicsFormat.R32G32B32A32_SFloat, TextureCreationFlags.None);
+            try
+            {
+                Assert.Throws<ArgumentException>(() => _clip.Set(30f, 5, 3, 2, 2, Vector3.zero, Vector3.one, ThreeTexels(), _mesh, texture));
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(texture);
+            }
+        }
+
+        [Test]
+        public void ValidateNoticesAPositionTextureThatChangedAfterBaking()
+        {
+            var texture = new Texture2D(2, 10, GraphicsFormat.R16G16B16A16_SFloat, TextureCreationFlags.None);
+            try
+            {
+                _clip.Set(30f, 5, 3, 2, 2, Vector3.zero, Vector3.one, ThreeTexels(), _mesh, texture);
+                texture.Reinitialize(2, 8);
+
+                Assert.Throws<InvalidOperationException>(_clip.Validate);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(texture);
+            }
+        }
+
+        [Test]
         public void BakeDefaultsAreFixed()
         {
             Assert.That(ClothBakeSpec.DefaultFrameRate, Is.EqualTo(30f));
