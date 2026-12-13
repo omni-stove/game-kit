@@ -11,8 +11,10 @@ namespace GameKit.Core
 
         // 上限で後に回した目的地のマスの番号を、求められた順に持つ。同じ目的地を二度並べないよう、並んでいるマスを別に覚える。
         private readonly Queue<int> _pending = new Queue<int>();
-        private readonly HashSet<int> _queued = new HashSet<int>();
+        // 並んでいるマスごとに、最後に求められた更新の番号を持つ。
+        private readonly Dictionary<int, long> _queued = new Dictionary<int, long>();
         private long _clock;
+        private long _update;
 
         public FlowFieldCache(CrowdGrid grid)
         {
@@ -113,13 +115,21 @@ namespace GameKit.Core
 
         // 1 回の更新の始めに呼ぶ。数え直した上限の内で、前の更新で後に回した目的地を先頭から作る。
         // 格子を書き換えるなら、書き換えた後に呼ぶ。前に呼ぶと、ここで作った流れ場がすぐに古くなるため。
+        // 直前の更新でも求められた目的地だけを作る。それより前に並んだきり求められていないものは、作らずに捨てる。
         public void BeginUpdate()
         {
             BuildsThisUpdate = 0;
+            _update++;
             while (_pending.Count > 0 && HasBudget())
             {
                 var cell = _pending.Dequeue();
+                var askedAt = _queued[cell];
                 _queued.Remove(cell);
+                if (askedAt < _update - 1)
+                {
+                    continue;
+                }
+
                 var column = cell % Grid.Columns;
                 var row = cell / Grid.Columns;
                 _clock++;
@@ -199,10 +209,12 @@ namespace GameKit.Core
         private void Defer(int goalColumn, int goalRow)
         {
             var cell = Grid.IndexOf(goalColumn, goalRow);
-            if (_queued.Add(cell))
+            if (!_queued.ContainsKey(cell))
             {
                 _pending.Enqueue(cell);
             }
+
+            _queued[cell] = _update;
         }
 
         private void RequireGoal(int goalColumn, int goalRow)

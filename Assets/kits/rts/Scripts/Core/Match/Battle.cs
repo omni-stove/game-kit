@@ -34,6 +34,9 @@ namespace Rts.Core
         private ProximityGrid _proximity;
         private CrowdSeparation _separation;
         private VisionGrid _vision;
+
+        // 一巡の間の見る側の番号表。巡の始めに生きているユニット、建物の順で並べ、巡の途中は並びを動かさず、死んだものは見る時に飛ばす。
+        private readonly List<object> _eyes = new List<object>();
         private ProximityHit[] _hits;
         private bool[] _covered;
         // 最も速いユニットが 1 刻みに動ける距離。刻みの頭に作った近さの格子から、その後に動いた相手も拾えるよう、引く半径に足す。
@@ -269,7 +272,17 @@ namespace Rts.Core
                 return OrderStatus.Done;
             }
 
+            if (stride == Stride.Waiting)
+            {
+                return OrderStatus.Running;
+            }
+
             var remaining = stride == Stride.Direct ? distance : Remaining(unit, trip, distance);
+            if (float.IsNaN(remaining))
+            {
+                return OrderStatus.Running;
+            }
+
             if (remaining < trip.Best - Movement.ProgressStep)
             {
                 trip.Best = remaining;
@@ -493,50 +506,41 @@ namespace Rts.Core
             }
         }
 
-        // 生きているユニット、生きている建物の順に見る側の番号を振り、VisionGrid が選んだ番号の範囲だけを見る。
+        // 巡の始めに見る側の番号を振り直し、VisionGrid が選んだ番号の範囲だけを見る。
+        // 巡の途中は番号を振り直さない。毎刻み振り直すと、ユニットが死んだり生まれたりした分だけ後ろの番号がずれ、見る側が飛ばされたり二度見られたりするため。
         private void SyncSight()
         {
-            var eyes = 0;
-            foreach (var unit in _game.Units)
+            if (!_vision.SightPassOpen)
             {
-                if (unit.Alive)
+                _eyes.Clear();
+                foreach (var unit in _game.Units)
                 {
-                    eyes++;
+                    if (unit.Alive)
+                    {
+                        _eyes.Add(unit);
+                    }
+                }
+
+                foreach (var building in _game.Buildings)
+                {
+                    if (building.Alive)
+                    {
+                        _eyes.Add(building);
+                    }
                 }
             }
 
-            foreach (var building in _game.Buildings)
+            var count = _vision.BeginUpdate(_eyes.Count, out var first);
+            for (var eye = first; eye < first + count; eye++)
             {
-                if (building.Alive)
+                if (_eyes[eye] is Unit unit)
                 {
-                    eyes++;
+                    if (unit.Alive)
+                    {
+                        _vision.Look(_vision.FactionIndexOf(unit.FactionId), To3(unit.Position), Combat.ForUnit(unit.TypeId).Sight);
+                    }
                 }
-            }
-
-            var count = _vision.BeginUpdate(eyes, out var first);
-            var last = first + count;
-            var eye = 0;
-            foreach (var unit in _game.Units)
-            {
-                if (eye >= last)
-                {
-                    break;
-                }
-
-                if (unit.Alive && eye++ >= first)
-                {
-                    _vision.Look(_vision.FactionIndexOf(unit.FactionId), To3(unit.Position), Combat.ForUnit(unit.TypeId).Sight);
-                }
-            }
-
-            foreach (var building in _game.Buildings)
-            {
-                if (eye >= last)
-                {
-                    break;
-                }
-
-                if (building.Alive && eye++ >= first)
+                else if (_eyes[eye] is Building building && building.Alive)
                 {
                     _vision.Look(_vision.FactionIndexOf(building.FactionId), To3(building.Center), Combat.ForBuilding(building.TypeId).Sight);
                 }
@@ -749,7 +753,7 @@ namespace Rts.Core
                     // 流れ場がまだ無いか、古い流れ場で道が無いだけなら、作り直されるまでまっすぐ向かって待つ。
                     // 止めると、上限で待つ刻みを前に進めなかった刻みに数えて諦めやすくなり、Blocked を返すと着けない命令として打ち切るため。
                     heading = offset / distance;
-                    stride = Stride.Direct;
+                    stride = Stride.Waiting;
                 }
                 else
                 {
@@ -835,7 +839,8 @@ namespace Rts.Core
             var field = FieldAt(trip.Anchor);
             if (field == null)
             {
-                return distance;
+                // 尺度の違うまっすぐな距離で Best を縮めないよう、NaN で測れないと伝える。
+                return float.NaN;
             }
 
             var path = field.DistanceAt(cell.X, cell.Y);
@@ -1032,9 +1037,22 @@ namespace Rts.Core
 
             var layout = formation.Layout(members.Count);
             var slots = new List<Vector2>(layout.Count);
+            HashSet<int> near = null;
+            if (field == null)
+            {
+                // 流れ場が無い間は、anchor から歩いてたどり着けるマスを、場所が振られうる範囲だけ数えて代わりにする。
+                var extent = 0f;
+                foreach (var place in layout)
+                {
+                    extent = Math.Max(extent, Math.Max(Math.Abs(place.X), Math.Abs(place.Y)));
+                }
+
+                near = ReachableNear(plan.Anchor, (int)Math.Ceiling(extent) + Movement.SlotSearchRadius + 1);
+            }
+
             foreach (var place in layout)
             {
-                slots.Add(Place(target + (side * place.X) + (heading * place.Y), slots, field, formation.Spacing, radius, plan.Anchor));
+                slots.Add(Place(target + (side * place.X) + (heading * place.Y), slots, field, near, formation.Spacing, radius, plan.Anchor));
             }
 
             // 流れ場の道のりが短いユニットほど先に着くので、前の列から順に渡し、着いた者が後から来る者の道を塞がないようにする。
@@ -1067,6 +1085,44 @@ namespace Rts.Core
                     plan.Slots[rank[i].Id] = slots[first + i];
                 }
             }
+        }
+
+        // anchor から radius マスの四角の内で、通れるマスだけをたどってたどり着けるマスの番号を返す。
+        private HashSet<int> ReachableNear(Cell anchor, int radius)
+        {
+            var seen = new HashSet<int>();
+            if (!IsOpen(anchor))
+            {
+                return seen;
+            }
+
+            var queue = new Queue<Cell>();
+            seen.Add(anchor.Y * _crowd.Columns + anchor.X);
+            queue.Enqueue(anchor);
+            while (queue.Count > 0)
+            {
+                var cell = queue.Dequeue();
+                for (var dy = -1; dy <= 1; dy++)
+                {
+                    for (var dx = -1; dx <= 1; dx++)
+                    {
+                        var x = cell.X + dx;
+                        var y = cell.Y + dy;
+                        if ((dx == 0 && dy == 0) || Math.Abs(x - anchor.X) > radius || Math.Abs(y - anchor.Y) > radius
+                            || !IsOpen(x, y) || (dx != 0 && dy != 0 && (!IsOpen(cell.X + dx, cell.Y) || !IsOpen(cell.X, cell.Y + dy))))
+                        {
+                            continue;
+                        }
+
+                        if (seen.Add(y * _crowd.Columns + x))
+                        {
+                            queue.Enqueue(new Cell(x, y));
+                        }
+                    }
+                }
+            }
+
+            return seen;
         }
 
         // 流れ場が無ければ target までのまっすぐな距離を返す。
@@ -1130,10 +1186,10 @@ namespace Rts.Core
         }
 
         // wanted が通れて、目的地からたどり着け、置いた場所と間隔を空けられればそこに、駄目なら近くの通れるマスの中心に置く。
-        private Vector2 Place(Vector2 wanted, List<Vector2> placed, FlowField field, float spacing, float radius, Cell anchor)
+        private Vector2 Place(Vector2 wanted, List<Vector2> placed, FlowField field, HashSet<int> near, float spacing, float radius, Cell anchor)
         {
             var pushed = PushOutOfWalls(wanted, radius);
-            if (Fits(pushed, placed, field, spacing))
+            if (Fits(pushed, placed, field, near, spacing))
             {
                 return pushed;
             }
@@ -1153,7 +1209,7 @@ namespace Rts.Core
 
                     var candidate = PushOutOfWalls(new Cell(x, y).Center, radius);
                     var distance = Vector2.DistanceSquared(candidate, wanted);
-                    if (distance < bestDistance && Fits(candidate, placed, field, spacing))
+                    if (distance < bestDistance && Fits(candidate, placed, field, near, spacing))
                     {
                         best = candidate;
                         bestDistance = distance;
@@ -1164,10 +1220,15 @@ namespace Rts.Core
             return best;
         }
 
-        private bool Fits(Vector2 point, List<Vector2> placed, FlowField field, float spacing)
+        private bool Fits(Vector2 point, List<Vector2> placed, FlowField field, HashSet<int> near, float spacing)
         {
             var cell = Cell.Containing(point);
             if (!IsOpen(cell) || (field != null && !field.IsReachable(cell.X, cell.Y)))
+            {
+                return false;
+            }
+
+            if (field == null && near != null && !near.Contains((cell.Y * _crowd.Columns) + cell.X))
             {
                 return false;
             }
@@ -1194,6 +1255,9 @@ namespace Rts.Core
 
             // 流れ場をたどった。
             Flowing,
+
+            // 流れ場が作り直されるのを待つ間、まっすぐ向かった。Best は流れ場の道のりの尺度なので、この間は進み具合を測らない。
+            Waiting,
         }
 
         private sealed class Fighter

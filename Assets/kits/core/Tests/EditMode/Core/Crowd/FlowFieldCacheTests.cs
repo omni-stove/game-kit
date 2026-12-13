@@ -8,6 +8,9 @@ namespace GameKit.Core.Tests
     public sealed class FlowFieldCacheTests
     {
         private static readonly int[,] _goals = { { 0, 0 }, { 4, 4 }, { 4, 0 }, { 0, 4 }, { 3, 2 } };
+        private static readonly bool[] _builtTwo = { true, true, false, false, false };
+        private static readonly bool[] _builtFour = { true, true, true, true, false };
+        private static readonly bool[] _builtFive = { true, true, true, true, true };
 
         [Test]
         public void UnitsHeadingToTheSameGoalShareOneField()
@@ -76,15 +79,15 @@ namespace GameKit.Core.Tests
             var cache = new FlowFieldCache(new CrowdGrid(new CrowdSpec(columns: 5, rows: 5, maxFlowFieldBuildsPerUpdate: 2)));
 
             cache.BeginUpdate();
-            Assert.That(RequestAll(cache), Is.EqualTo(new[] { true, true, false, false, false }));
+            Assert.That(RequestAll(cache), Is.EqualTo(_builtTwo));
             Assert.That(cache.PendingCount, Is.EqualTo(3));
 
             cache.BeginUpdate();
-            Assert.That(RequestAll(cache), Is.EqualTo(new[] { true, true, true, true, false }));
+            Assert.That(RequestAll(cache), Is.EqualTo(_builtFour));
             Assert.That(cache.PendingCount, Is.EqualTo(1));
 
             cache.BeginUpdate();
-            Assert.That(RequestAll(cache), Is.EqualTo(new[] { true, true, true, true, true }));
+            Assert.That(RequestAll(cache), Is.EqualTo(_builtFive));
             Assert.That(cache.PendingCount, Is.EqualTo(0));
             Assert.That(cache.BuildCount, Is.EqualTo(5));
         }
