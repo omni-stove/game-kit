@@ -122,7 +122,7 @@ namespace GameKit.Mesh
             {
                 if (source.blendShapeCount > 0 || !allTriangles)
                 {
-                    Debug.LogWarning(MeshLog.VertexFetchSkipped(source.name), source);
+                    Debug.LogWarning(MeshLog.VertexFetchSkipped(source.name, source.blendShapeCount > 0), source);
                 }
                 else
                 {

@@ -43,9 +43,11 @@ namespace GameKit.Mesh
             return $"{Tag} '{meshName}' sub-mesh {Format(subMesh)} is not triangles; it is kept as it is in every LOD";
         }
 
-        public static string VertexFetchSkipped(string meshName)
+        public static string VertexFetchSkipped(string meshName, bool hasBlendShapes)
         {
-            return $"{Tag} '{meshName}' has blend shapes, so its vertex order is kept (OptimizeVertexFetch is ignored)";
+            return hasBlendShapes
+                ? $"{Tag} '{meshName}' has blend shapes, so its vertex order is kept (OptimizeVertexFetch is ignored)"
+                : $"{Tag} '{meshName}' has a sub-mesh that is not triangles, so its vertex order is kept (OptimizeVertexFetch is ignored)";
         }
 
         private static string Format(int value)

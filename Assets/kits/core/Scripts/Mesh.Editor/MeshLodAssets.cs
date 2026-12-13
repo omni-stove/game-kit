@@ -71,12 +71,15 @@ namespace GameKit.Mesh.Editor
 
             var first = result.Levels[0].Mesh;
             UnityMesh saved;
+            var oldChildren = new List<UnityMesh>();
             if (main is UnityMesh existing)
             {
                 foreach (var child in AssetDatabase.LoadAllAssetRepresentationsAtPath(outPath))
                 {
-                    AssetDatabase.RemoveObjectFromAsset(child);
-                    UnityObject.DestroyImmediate(child, true);
+                    if (child is UnityMesh childMesh)
+                    {
+                        oldChildren.Add(childMesh);
+                    }
                 }
 
                 EditorUtility.CopySerialized(first, existing);
@@ -93,8 +96,28 @@ namespace GameKit.Mesh.Editor
             var levels = new List<MeshLod> { new MeshLod(0, saved, result.Levels[0].TriangleCount, result.Levels[0].Error, result.Levels[0].TargetRatio) };
             for (var i = 1; i < result.Levels.Count; i++)
             {
-                AssetDatabase.AddObjectToAsset(result.Levels[i].Mesh, outPath);
-                levels.Add(result.Levels[i]);
+                var level = result.Levels[i];
+                if (i - 1 < oldChildren.Count)
+                {
+                    // 既にある子へ写して localFileID を残し、置いた LOD からの参照を切らない。
+                    var target = oldChildren[i - 1];
+                    EditorUtility.CopySerialized(level.Mesh, target);
+                    target.name = level.Mesh.name;
+                    UnityObject.DestroyImmediate(level.Mesh);
+                    EditorUtility.SetDirty(target);
+                    levels.Add(new MeshLod(level.Level,target, level.TriangleCount, level.Error, level.TargetRatio));
+                }
+                else
+                {
+                    AssetDatabase.AddObjectToAsset(level.Mesh, outPath);
+                    levels.Add(level);
+                }
+            }
+
+            for (var i = result.Levels.Count - 1; i < oldChildren.Count; i++)
+            {
+                AssetDatabase.RemoveObjectFromAsset(oldChildren[i]);
+                UnityObject.DestroyImmediate(oldChildren[i], true);
             }
 
             EditorUtility.SetDirty(saved);
