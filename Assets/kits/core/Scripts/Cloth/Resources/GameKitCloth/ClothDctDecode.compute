@@ -1,0 +1,84 @@
+#pragma kernel Decode
+
+#define BLOCK 8
+#define BLOCK_AREA 64
+#define CHANNELS 3
+
+StructuredBuffer<float> _Basis;
+StructuredBuffer<float> _Advance;
+StructuredBuffer<float> _Next;
+RWStructuredBuffer<float> _State;
+RWTexture2D<float4> _Target;
+
+int _Width;
+int _Height;
+int _BlocksX;
+int _PaddedWidth;
+int _Reset;
+int _HasAdvance;
+int _HasNext;
+int _NextFromZero;
+float _Blend;
+
+// 関数に StructuredBuffer を渡せない変換先があるので、係数の読み元を差し替えられるようマクロにする。
+// ClothDctCodec.Inverse と同じ順で足し、CPU で展開した値との丸めの差を小さくする。
+#define INVERSE(COEFFICIENTS, UNIT_BASE, X, Y, RESULT) \
+    { \
+        RESULT = 0.0; \
+        for (int v = 0; v < BLOCK; v++) \
+        { \
+            float bv = _Basis[v * BLOCK + (Y)]; \
+            for (int u = 0; u < BLOCK; u++) \
+            { \
+                RESULT += bv * _Basis[u * BLOCK + (X)] * COEFFICIENTS[(UNIT_BASE) + v * BLOCK + u]; \
+            } \
+        } \
+    }
+
+// 1 グループが 8x8 の 1 ブロック、1 スレッドが 1 テクセルを受け持つ。前フレームの復元値は float のまま _State に残し、half へ丸めるのは書き出す値だけにする。
+[numthreads(BLOCK, BLOCK, 1)]
+void Decode(uint3 groupId : SV_GroupID, uint3 threadId : SV_GroupThreadID)
+{
+    int bx = (int)groupId.x;
+    int by = (int)groupId.y;
+    int x = (int)threadId.x;
+    int y = (int)threadId.y;
+    int px = bx * BLOCK + x;
+    int py = by * BLOCK + y;
+    int stateBase = (py * _PaddedWidth + px) * CHANNELS;
+    int blockBase = (by * _BlocksX + bx) * CHANNELS * BLOCK_AREA;
+
+    float from[CHANNELS];
+    float to[CHANNELS];
+    [unroll]
+    for (int c = 0; c < CHANNELS; c++)
+    {
+        int unitBase = blockBase + c * BLOCK_AREA;
+        float s = _Reset != 0 ? 0.0 : _State[stateBase + c];
+        if (_HasAdvance != 0)
+        {
+            float delta;
+            INVERSE(_Advance, unitBase, x, y, delta);
+            s = s + delta;
+        }
+
+        _State[stateBase + c] = s;
+        float t = s;
+        if (_HasNext != 0)
+        {
+            float next;
+            INVERSE(_Next, unitBase, x, y, next);
+            t = (_NextFromZero != 0 ? 0.0 : s) + next;
+        }
+
+        from[c] = s;
+        to[c] = t;
+    }
+
+    if (px < _Width && py < _Height)
+    {
+        float3 a = float3(from[0], from[1], from[2]);
+        float3 b = float3(to[0], to[1], to[2]);
+        _Target[int2(px, py)] = float4(a + (b - a) * _Blend, 1.0);
+    }
+}
