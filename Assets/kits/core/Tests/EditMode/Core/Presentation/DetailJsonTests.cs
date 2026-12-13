@@ -11,6 +11,9 @@ namespace GameKit.Core.Tests
 
         private static readonly string[] _outerItems = { DetailJson.Item, "other" };
 
+        private static readonly float[] _descending = { 5f, 3f };
+        private static readonly float[] _single = { 5f };
+        private static readonly float[] _pair = { 10f, 20f };
         private static readonly DetailSpec _kitDefault = new DetailSpec(new[] { 15f }, cullDistance: 40f, hysteresis: 2f, checksPerFrame: 16);
 
         private static readonly string[] _itemNames = { "levels", "cullDistance", "hysteresis", "checksPerFrame" };
@@ -114,8 +117,8 @@ namespace GameKit.Core.Tests
         {
             Assert.Throws<ArgumentOutOfRangeException>(() => new DetailSpec(new[] { float.NaN }));
             Assert.Throws<ArgumentOutOfRangeException>(() => new DetailSpec(new[] { float.PositiveInfinity }));
-            Assert.Throws<ArgumentOutOfRangeException>(() => new DetailSpec(new[] { 5f, 3f }));
-            Assert.Throws<ArgumentOutOfRangeException>(() => new DetailSpec(new[] { 5f }, cullDistance: 4f));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new DetailSpec(_descending));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new DetailSpec(_single, cullDistance: 4f));
             Assert.Throws<ArgumentOutOfRangeException>(() => new DetailSpec(cullDistance: float.PositiveInfinity));
             Assert.Throws<ArgumentOutOfRangeException>(() => new DetailSpec(hysteresis: float.NaN));
             Assert.Throws<ArgumentOutOfRangeException>(() => new DetailSpec(checksPerFrame: -1));
@@ -131,7 +134,7 @@ namespace GameKit.Core.Tests
 
             levels[1] = 5f;
 
-            Assert.That(spec.LevelDistances, Is.EqualTo(new[] { 10f, 20f }));
+            Assert.That(spec.LevelDistances, Is.EqualTo(_pair));
         }
 
         private static DetailSpec Parse(string json)

@@ -266,6 +266,17 @@ namespace Rts.Runtime
             return found;
         }
 
+        // ユニットか建物の見た目が、カメラから遠く描かれない間か。
+        public bool IsCulled(int id)
+        {
+            if (_units.TryGet(id, out var unit))
+            {
+                return unit.Culled;
+            }
+
+            return _buildings.TryGet(id, out var building) && building.Culled;
+        }
+
         public bool TryFindSite(int id, out Transform piece)
         {
             var found = _sites.TryGetValue(id, out var site);

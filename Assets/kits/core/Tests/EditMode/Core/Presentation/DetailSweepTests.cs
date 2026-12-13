@@ -7,6 +7,10 @@ namespace GameKit.Core.Tests
     // Unity の EditMode テストと dotnet/GameKit.Core.Tests の両方でコンパイルする。どちらの NUnit でも通る書き方に留める
     public sealed class DetailSweepTests
     {
+        private static readonly int[] _afterRefusal = { 0, 4 };
+        private static readonly int[] _listAfterRefusal = { 0, 4, 2, 3 };
+        private static readonly int[] _fromTheTop = { 7 };
+
         [Test]
         public void EachStepVisitsNoMoreThanTheLimitAndCarriesOn()
         {
@@ -77,8 +81,8 @@ namespace GameKit.Core.Tests
             });
 
             Assert.That(count, Is.EqualTo(2));
-            Assert.That(visited, Is.EqualTo(new[] { 0, 4 }), "the last item takes the place of the gone one");
-            Assert.That(items, Is.EqualTo(new[] { 0, 4, 2, 3 }));
+            Assert.That(visited, Is.EqualTo(_afterRefusal), "the last item takes the place of the gone one");
+            Assert.That(items, Is.EqualTo(_listAfterRefusal));
         }
 
         [Test]
@@ -102,7 +106,7 @@ namespace GameKit.Core.Tests
 
             sweep.Step(new List<int> { 7, 8 }, 1, Record(visited));
 
-            Assert.That(visited, Is.EqualTo(new[] { 7 }));
+            Assert.That(visited, Is.EqualTo(_fromTheTop));
         }
 
         [Test]
