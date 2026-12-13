@@ -21,6 +21,8 @@ namespace Rts.Core
         public const string ApproachCellsItem = "approachCells";
         public const string SlotSearchRadiusItem = "slotSearchRadius";
         public const string DirectRangeItem = "directRange";
+        public const string MaxFlowFieldBuildsPerUpdateItem = CrowdJson.MaxFlowFieldBuildsPerUpdateItem;
+        public const string MaxSightLooksPerUpdateItem = CrowdJson.MaxSightLooksPerUpdateItem;
 
         public const string ShapeItem = "shape";
         public const string SpacingItem = "spacing";
@@ -33,7 +35,7 @@ namespace Rts.Core
         {
             ArriveDistanceItem, SettleDistanceItem, StuckSecondsItem, GiveUpSecondsItem, SeparationRadiusItem, SeparationStrengthItem,
             MaxNeighborsItem, MaxFlowFieldsItem, MaxUnitsItem, DefaultFormationIdItem, FormationsItem,
-            ProgressStepItem, ApproachCellsItem, SlotSearchRadiusItem, DirectRangeItem,
+            ProgressStepItem, ApproachCellsItem, SlotSearchRadiusItem, DirectRangeItem, MaxFlowFieldBuildsPerUpdateItem, MaxSightLooksPerUpdateItem,
         };
 
         public static IReadOnlyList<string> FormationItemNames { get; } = new[] { RtsJson.IdItem, RtsJson.NameKeyItem, ShapeItem, SpacingItem, WidthItem };
@@ -58,9 +60,11 @@ namespace Rts.Core
                 var approach = fields.ReadInt(ApproachCellsItem, MovementSpec.DefaultApproachCells);
                 var slotSearch = fields.ReadInt(SlotSearchRadiusItem, MovementSpec.DefaultSlotSearchRadius);
                 var direct = fields.ReadFloat(DirectRangeItem, MovementSpec.DefaultDirectRange);
+                var flowBuilds = fields.ReadInt(MaxFlowFieldBuildsPerUpdateItem, MovementSpec.DefaultMaxFlowFieldBuildsPerUpdate);
+                var sightLooks = fields.ReadInt(MaxSightLooksPerUpdateItem, MovementSpec.DefaultMaxSightLooksPerUpdate);
                 return SpecJsonReader.Build(fields, ItemNames, () => new MovementSpec(
                     arrive, settle, stuck, giveUp, radius, strength, neighbors, flowFields, units, defaultFormation, formations, progress, approach, slotSearch,
-                    direct));
+                    direct, flowBuilds, sightLooks));
             });
         }
 
