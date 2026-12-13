@@ -87,6 +87,8 @@ namespace Shooter.Tests.EditMode
             Assert.That(hut.gameObject.scene, Is.EqualTo(_scene));
             Assert.That(hut.transform.position, Is.EqualTo(DestructionTestSceneBuilder.HutCenter));
             Assert.That(hut.DestructionEnabled, Is.True);
+            Assert.That(hut.GetComponent<StructureDebrisCrush>(), Is.Not.Null, "the crushing settings can be tuned on the hut");
+            Assert.That(hut.GetComponent<StructureDebrisCrush>().CrushEnabled, Is.False);
 
             var pieces = hut.Pieces;
             Assert.That(pieces.Count(), Is.EqualTo(DestructionTestSceneBuilder.PieceCount));

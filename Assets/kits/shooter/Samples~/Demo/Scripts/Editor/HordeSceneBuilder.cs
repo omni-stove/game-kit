@@ -336,6 +336,7 @@ namespace Shooter.Editor
             var structure = root.AddComponent<DestructibleStructure>();
             structure.DestructionEnabled = destructionEnabled;
             structure.DebrisPool = pool;
+            root.AddComponent<StructureDebrisCrush>().CrushEnabled = false;
 
             var index = 0;
             for (var row = 0; row < PieceRows; row++)

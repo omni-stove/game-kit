@@ -188,6 +188,7 @@ namespace Shooter.Editor
             {
                 var structure = root.AddComponent<DestructibleStructure>();
                 structure.DestructionEnabled = destructionEnabled;
+                root.AddComponent<StructureDebrisCrush>().CrushEnabled = false;
 
                 var index = 0;
                 var minX = -((HutWidth - 1) * PieceSize / 2f);

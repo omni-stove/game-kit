@@ -454,6 +454,8 @@ namespace Shooter.Tests.EditMode
             Assert.That(hut, Is.Not.Null);
             Assert.That(hut.transform.position, Is.EqualTo(TpsRangeSceneBuilder.HutCenter));
             Assert.That(hut.DebrisPool, Is.SameAs(yard.GetComponentInChildren<DebrisPool>()));
+            Assert.That(hut.GetComponent<StructureDebrisCrush>(), Is.Not.Null);
+            Assert.That(hut.GetComponent<StructureDebrisCrush>().CrushEnabled, Is.False);
         }
 
         [Test]

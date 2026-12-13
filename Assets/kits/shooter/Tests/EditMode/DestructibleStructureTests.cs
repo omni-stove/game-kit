@@ -205,6 +205,60 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
+        public void EachSpawnedDebrisIsAnnouncedWithWhetherItBrokeOrCollapsed()
+        {
+            var structure = CreateGrid("Grid");
+            var spawned = new List<(GameObject Debris, DebrisSpawnKind Kind, int CountAtEvent)>();
+            structure.DebrisSpawned += (debris, kind) => spawned.Add((debris, kind, _pool.transform.childCount));
+
+            Hit(structure, 0, 100);
+            Hit(structure, 1, 100);
+
+            var fragments = DestructibleStructure.DefaultFragmentsPerDestroyedPiece;
+            Assert.That(spawned.Count, Is.EqualTo(2 * fragments + 2));
+            Assert.That(spawned.Take(2 * fragments).Select(s => s.Kind), Is.All.EqualTo(DebrisSpawnKind.Destroyed));
+            Assert.That(spawned.Skip(2 * fragments).Select(s => s.Kind), Is.All.EqualTo(DebrisSpawnKind.Collapsed));
+            for (var i = 0; i < spawned.Count; i++)
+            {
+                Assert.That(spawned[i].Debris.transform.parent, Is.SameAs(_pool.transform));
+                Assert.That(spawned[i].CountAtEvent, Is.EqualTo(i + 1), "announced right after each spawn, before the next one");
+            }
+
+            Assert.That(spawned.Skip(2 * fragments).Select(s => s.Debris.transform.localScale), Is.All.EqualTo(Vector3.one));
+        }
+
+        [Test]
+        public void SyncedDebrisIsAnnouncedAsSynced()
+        {
+            var structure = CreateGrid("Grid");
+            structure.HasAuthority = false;
+            var kinds = new List<DebrisSpawnKind>();
+            structure.DebrisSpawned += (_, kind) => kinds.Add(kind);
+
+            structure.ApplyDestroyedBitset(new[] { 0b0001UL });
+
+            Assert.That(kinds, Has.Count.EqualTo(DestructibleStructure.DefaultFragmentsPerDestroyedPiece));
+            Assert.That(kinds, Is.All.EqualTo(DebrisSpawnKind.Synced));
+        }
+
+        [Test]
+        public void NothingIsAnnouncedWhenNoDebrisIsSpawned()
+        {
+            var structure = CreateGrid("Grid");
+            var count = 0;
+            structure.DebrisSpawned += (debris, kind) => count++;
+
+            structure.SpawnDebris = false;
+            Hit(structure, 0, 100);
+            structure.SpawnDebris = true;
+            _pool.Capacity = 0;
+            Hit(structure, 1, 100);
+
+            Assert.That(count, Is.Zero);
+            Assert.That(structure.Integrity.DestroyedCount, Is.EqualTo(4), "the pieces still break");
+        }
+
+        [Test]
         public void DestroyedLogNamesTheStructureAndPieces()
         {
             var structure = CreateGrid("Bunker");
