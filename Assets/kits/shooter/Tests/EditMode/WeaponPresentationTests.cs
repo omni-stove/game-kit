@@ -553,6 +553,79 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
+        public void AnEffectAssetHandleIsStoppedGentlyOnceItsSecondsHavePassed()
+        {
+            var presenter = Presenter("Shooter");
+            var asset = Track(ScriptableObject.CreateInstance<RecordingEffectAsset>());
+            presenter.SurfaceImpacts = AssetSurfaceCatalog(asset);
+
+            presenter.PlayImpact(new ImpactInfo(Vector3.forward, Vector3.back, null, "metal", false, null));
+            var handle = asset.LastHandle;
+            presenter.Tick(Time.time);
+
+            Assert.That(handle.Stops, Is.Zero, "the effect is left alone before its seconds pass");
+
+            presenter.Tick(Time.time + PooledEffect.DefaultSeconds + 1f);
+
+            Assert.That(handle.Stops, Is.EqualTo(1));
+            Assert.That(handle.LastImmediate, Is.False);
+        }
+
+        [Test]
+        public void AnEffectAssetBeyondTheCapacityStopsTheOldestHandleAtOnce()
+        {
+            var presenter = Presenter("Shooter");
+            var asset = Track(ScriptableObject.CreateInstance<RecordingEffectAsset>());
+            presenter.SurfaceImpacts = AssetSurfaceCatalog(asset);
+
+            presenter.PlayImpact(new ImpactInfo(Vector3.forward, Vector3.back, null, "metal", false, null));
+            var first = asset.LastHandle;
+            for (var i = 1; i < WeaponPresentation.ImpactSparkCapacity; i++)
+            {
+                presenter.PlayImpact(new ImpactInfo(Vector3.forward, Vector3.back, null, "metal", false, null));
+            }
+
+            Assert.That(first.Stops, Is.Zero, "a full set still keeps every handle");
+
+            presenter.PlayImpact(new ImpactInfo(Vector3.forward, Vector3.back, null, "metal", false, null));
+
+            Assert.That(first.Stops, Is.EqualTo(1));
+            Assert.That(first.LastImmediate, Is.True);
+        }
+
+        [Test]
+        public void DisablingThePresentationStopsEveryEffectAssetHandleAtOnce()
+        {
+            var presenter = Presenter("Shooter");
+            var asset = Track(ScriptableObject.CreateInstance<RecordingEffectAsset>());
+            presenter.SurfaceImpacts = AssetSurfaceCatalog(asset);
+            var handles = new List<RecordingEffectAsset.Handle>();
+            for (var i = 0; i < 3; i++)
+            {
+                presenter.PlayImpact(new ImpactInfo(Vector3.forward, Vector3.back, null, "metal", false, null));
+                handles.Add(asset.LastHandle);
+            }
+
+            // Edit Mode では OnDisable が走らないので、無効化の後始末を直接呼ぶ。
+            typeof(WeaponPresentation)
+                .GetMethod("ReleaseAll", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+                .Invoke(presenter, null);
+
+            foreach (var handle in handles)
+            {
+                Assert.That(handle.Stops, Is.EqualTo(1));
+                Assert.That(handle.LastImmediate, Is.True);
+            }
+        }
+
+        private SurfaceImpactCatalog AssetSurfaceCatalog(EffectAsset asset)
+        {
+            var surfaces = Track(ScriptableObject.CreateInstance<SurfaceImpactCatalog>());
+            surfaces.SetSurfaces(new[] { new SurfaceImpactAssets("metal", null, 0.08f, asset, null, null) });
+            return surfaces;
+        }
+
+        [Test]
         public void AnEffectAssetWithNothingToPlayFallsBackToThePrefab()
         {
             var presenter = Presenter("Shooter");
