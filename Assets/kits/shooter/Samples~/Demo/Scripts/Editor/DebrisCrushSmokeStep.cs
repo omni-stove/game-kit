@@ -87,7 +87,8 @@ namespace Shooter.Editor
             }
 
             var pillar = root.GetComponentInChildren<DestructibleStructure>();
-            if (pillar == null || !pillar.DestructionEnabled || !pillar.DebrisCrushEnabled)
+            var crush = pillar != null ? pillar.GetComponent<StructureDebrisCrush>() : null;
+            if (pillar == null || !pillar.DestructionEnabled || crush == null || !crush.isActiveAndEnabled || !crush.CrushEnabled)
             {
                 return $"'{DebrisCrushRangeFixture.PillarName}' is missing or does not break with crushing debris";
             }

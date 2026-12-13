@@ -123,6 +123,8 @@ namespace Shooter.Tests.EditMode
             var fortification = HordeSceneBuilder.CreateFortification(Root("Base"), HordeSceneBuilder.Fortifications[0], true, null);
 
             AssertPlaceholderLook(fortification.GetComponentsInChildren<DestructiblePiece>(true));
+            Assert.That(fortification.GetComponent<StructureDebrisCrush>(), Is.Not.Null, "the crushing settings can be tuned on the fortification");
+            Assert.That(fortification.GetComponent<StructureDebrisCrush>().CrushEnabled, Is.False);
         }
 
         public static void AssertPrefabLook(IEnumerable<DestructiblePiece> pieces)

@@ -120,6 +120,8 @@ namespace Shooter.Tests.EditMode
             Assert.That(hut.Pieces.Count(), Is.EqualTo(DestructionTestSceneBuilder.PieceCount));
             Assert.That(hut.DestructionEnabled, Is.True, "the TPS range rules turn destruction on");
             Assert.That(hut.DebrisPool, Is.SameAs(Find(TpsRangeSceneBuilder.DebrisPoolName).GetComponent<DebrisPool>()));
+            Assert.That(hut.GetComponent<StructureDebrisCrush>(), Is.Not.Null);
+            Assert.That(hut.GetComponent<StructureDebrisCrush>().CrushEnabled, Is.False);
             foreach (var piece in hut.Pieces)
             {
                 if (piece.Grounded)

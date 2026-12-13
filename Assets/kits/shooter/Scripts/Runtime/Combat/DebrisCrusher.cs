@@ -32,6 +32,14 @@ namespace Shooter.Runtime
             _crushed.Clear();
         }
 
+        public void Clear()
+        {
+            _damage = null;
+            Attribution = null;
+            Source = string.Empty;
+            _crushed.Clear();
+        }
+
         private void OnCollisionEnter(Collision collision)
         {
             TryCrush(collision.collider, collision.relativeVelocity.magnitude);

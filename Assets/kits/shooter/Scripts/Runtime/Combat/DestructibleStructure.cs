@@ -39,24 +39,15 @@ namespace Shooter.Runtime
         [SerializeField, Tooltip("破片を出す先。空ならシーンのものを探すか作る")]
         private DebrisPool _debrisPool;
 
-        [SerializeField, Tooltip("弾や爆発で壊したときの破片が、キャラクターに当たるとダメージを与えるか")]
-        private bool _debrisCrushEnabled;
-
-        [SerializeField, Min(0f), Tooltip("破片がこれ以下の速さ (m/s) で当たってもダメージを与えない")]
-        private float _crushMinSpeed = DebrisCrushDamage.DefaultMinSpeed;
-
-        [SerializeField, Min(0f), Tooltip("破片の運動量 1 kg·m/s あたりのダメージ")]
-        private float _crushDamagePerMomentum = DebrisCrushDamage.DefaultDamagePerMomentum;
-
-        [SerializeField, Min(0), Tooltip("破片 1 つが 1 回に与えるダメージの上限")]
-        private int _crushMaxDamage = DebrisCrushDamage.DefaultMaxDamage;
-
         private StructureIntegrity _integrity;
         private DestructiblePiece[] _pieces = Array.Empty<DestructiblePiece>();
         private readonly Dictionary<Collider, int> _pieceByCollider = new Dictionary<Collider, int>();
         private bool _buildFailed;
 
         public event Action<StructureDamageResult> PiecesDestroyed;
+
+        // 撃った側の記録など、壊した処理の途中にしか取れない状態を破片へ移せるよう、破片を出したその場で同期して知らせる。
+        public event Action<GameObject, DebrisSpawnKind> DebrisSpawned;
 
         public bool DestructionEnabled
         {
@@ -92,29 +83,6 @@ namespace Shooter.Runtime
         {
             get => _fragmentSpeed;
             set => _fragmentSpeed = Mathf.Max(0f, value);
-        }
-
-        // ApplyDestroyedBitset で出す破片に DebrisCrusher を付けないのは、ダメージを権威側だけが計算するため。
-        public bool DebrisCrushEnabled
-        {
-            get => _debrisCrushEnabled;
-            set => _debrisCrushEnabled = value;
-        }
-
-        public DebrisCrushDamage CrushDamage
-        {
-            get => new DebrisCrushDamage(_crushMinSpeed, _crushDamagePerMomentum, _crushMaxDamage);
-            set
-            {
-                if (value == null)
-                {
-                    throw new ArgumentNullException(nameof(value));
-                }
-
-                _crushMinSpeed = value.MinSpeed;
-                _crushDamagePerMomentum = value.DamagePerMomentum;
-                _crushMaxDamage = value.MaxDamage;
-            }
         }
 
         // Awake が走らない Edit Mode でも使えるよう、初めて触れたときにも組み立てる。
@@ -200,15 +168,14 @@ namespace Shooter.Runtime
                 return;
             }
 
-            var crush = ResolveCrush();
             foreach (var destroyed in result.Destroyed)
             {
-                BreakPiece(destroyed, point, collapsed: false, crush: crush);
+                BreakPiece(destroyed, point, DebrisSpawnKind.Destroyed);
             }
 
             foreach (var collapsed in result.Collapsed)
             {
-                BreakPiece(collapsed, point, collapsed: true, crush: crush);
+                BreakPiece(collapsed, point, DebrisSpawnKind.Collapsed);
             }
 
             Debug.Log(FormatDestroyedLog(name, result.Destroyed, result.Collapsed), this);
@@ -240,7 +207,7 @@ namespace Shooter.Runtime
                 {
                     broken.Add(i);
                     // 同期では直接壊れたか崩落したかが分からないので、どれも小さな破片にする。
-                    BreakPiece(i, null, collapsed: false, crush: null);
+                    BreakPiece(i, null, DebrisSpawnKind.Synced);
                 }
                 else
                 {
@@ -411,26 +378,7 @@ namespace Shooter.Runtime
             return new StructureLayout(maxHealth, grounded, adjacency);
         }
 
-        private Crush? ResolveCrush()
-        {
-            if (!_debrisCrushEnabled || !_spawnDebris)
-            {
-                return null;
-            }
-
-            try
-            {
-                return new Crush(CrushDamage, CombatEvents.CurrentAttribution);
-            }
-            catch (ArgumentOutOfRangeException e)
-            {
-                // 撃った側を止めないよう、破片を見た目だけにして続ける。
-                Debug.LogError($"{LogTag} DestructibleStructure '{name}' の破片のダメージの設定が不正です: {e.Message}", this);
-                return null;
-            }
-        }
-
-        private void BreakPiece(int index, Vector3? hitPoint, bool collapsed, Crush? crush)
+        private void BreakPiece(int index, Vector3? hitPoint, DebrisSpawnKind kind)
         {
             var piece = _pieces[index];
             if (piece == null)
@@ -449,13 +397,11 @@ namespace Shooter.Runtime
             }
 
             var pool = ResolveDebrisPool();
-            var crushDamage = crush.HasValue ? crush.Value.Damage : null;
-            var attribution = crush.HasValue ? crush.Value.Attribution : null;
-            if (collapsed)
+            if (kind == DebrisSpawnKind.Collapsed)
             {
                 if (size.x > 0f && size.y > 0f && size.z > 0f)
                 {
-                    pool.Spawn(center, rotation, size, material, Vector3.zero, crushDamage, attribution, name);
+                    RaiseDebrisSpawned(pool.Spawn(center, rotation, size, material, Vector3.zero), kind);
                 }
 
                 return;
@@ -474,7 +420,15 @@ namespace Shooter.Runtime
                 var away = hitPoint.HasValue ? position - hitPoint.Value : offset;
                 var direction = away.sqrMagnitude > 1e-6f ? away.normalized : Vector3.up;
                 var velocity = (direction + Vector3.up * 0.5f).normalized * _fragmentSpeed;
-                pool.Spawn(position, UnityEngine.Random.rotation, fragmentSize, material, velocity, crushDamage, attribution, name);
+                RaiseDebrisSpawned(pool.Spawn(position, UnityEngine.Random.rotation, fragmentSize, material, velocity), kind);
+            }
+        }
+
+        private void RaiseDebrisSpawned(GameObject debris, DebrisSpawnKind kind)
+        {
+            if (debris != null)
+            {
+                DebrisSpawned?.Invoke(debris, kind);
             }
         }
 
@@ -486,19 +440,6 @@ namespace Shooter.Runtime
             }
 
             return _debrisPool;
-        }
-
-        private readonly struct Crush
-        {
-            public DebrisCrushDamage Damage { get; }
-
-            public ShotAttribution? Attribution { get; }
-
-            public Crush(DebrisCrushDamage damage, ShotAttribution? attribution)
-            {
-                Damage = damage;
-                Attribution = attribution;
-            }
         }
     }
 }

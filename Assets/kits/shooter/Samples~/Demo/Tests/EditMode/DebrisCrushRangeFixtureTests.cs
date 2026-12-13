@@ -54,7 +54,9 @@ namespace Shooter.Tests.EditMode
             var pillar = root.GetComponentInChildren<DestructibleStructure>();
             Assert.That(pillar.name, Is.EqualTo(DebrisCrushRangeFixture.PillarName));
             Assert.That(pillar.DestructionEnabled, Is.True, "the TPS range rules turn destruction on");
-            Assert.That(pillar.DebrisCrushEnabled, Is.True);
+            var crush = pillar.GetComponent<StructureDebrisCrush>();
+            Assert.That(crush, Is.Not.Null);
+            Assert.That(crush.CrushEnabled, Is.True);
             Assert.That(pillar.Pieces.Count(), Is.EqualTo(DebrisCrushRangeFixture.PillarHeight + DebrisCrushRangeFixture.BeamLength));
             Assert.That(pillar.Pieces.Count(p => p.Grounded), Is.EqualTo(1));
             Assert.That(pillar.Pieces[DebrisCrushRangeFixture.BaseIndex].Grounded, Is.True);
@@ -97,6 +99,11 @@ namespace Shooter.Tests.EditMode
             _poolObject = new GameObject("TestDebrisPool");
             var pool = _poolObject.AddComponent<DebrisPool>();
             pillar.DebrisPool = pool;
+
+            // Edit Mode では OnEnable が走らないので、購読を直接始める。
+            typeof(StructureDebrisCrush)
+                .GetMethod("OnEnable", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+                .Invoke(pillar.GetComponent<StructureDebrisCrush>(), null);
             var breaker = new GameObject("Breaker");
             breaker.transform.SetParent(_poolObject.transform);
 
@@ -114,6 +121,7 @@ namespace Shooter.Tests.EditMode
             var crushers = pool.GetComponentsInChildren<DebrisCrusher>();
             Assert.That(crushers, Has.Length.EqualTo(pool.Count));
             Assert.That(crushers.All(c => c.Attribution.HasValue && c.Attribution.Value.KillerId == CombatEvents.OfflineId(breaker)), Is.True);
+            Assert.That(crushers.All(c => c.Source == DebrisCrushRangeFixture.PillarName), Is.True);
         }
 
         private static void AssertInsideOnTheFloor(Bounds footprint, Bounds bounds, string name)
