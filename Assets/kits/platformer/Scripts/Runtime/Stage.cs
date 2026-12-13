@@ -274,7 +274,14 @@ namespace Platformer.Runtime
             PlaceActor(_player, player.Body.Feet, player.Facing);
             if (_playerBody != null)
             {
-                _playerBody.gameObject.SetActive(game.Invulnerability.IsShown);
+                var shown = game.Invulnerability.IsShown;
+                _playerBody.gameObject.SetActive(shown);
+
+                // 切れた GameObject では SpriteFlipbook の Update が回らず秒が止まるので、点滅で隠れている間はここで進める。
+                if (!shown && _playerFlipbook != null)
+                {
+                    _playerFlipbook.Advance(Time.deltaTime);
+                }
             }
 
             if (_playerTint != null)
