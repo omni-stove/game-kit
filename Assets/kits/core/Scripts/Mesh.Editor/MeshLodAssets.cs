@@ -105,7 +105,7 @@ namespace GameKit.Mesh.Editor
                     target.name = level.Mesh.name;
                     UnityObject.DestroyImmediate(level.Mesh);
                     EditorUtility.SetDirty(target);
-                    levels.Add(new MeshLod(level.Level,target, level.TriangleCount, level.Error, level.TargetRatio));
+                    levels.Add(new MeshLod(level.Level, target, level.TriangleCount, level.Error, level.TargetRatio));
                 }
                 else
                 {
