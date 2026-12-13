@@ -36,6 +36,8 @@ namespace Shmup.Core
 
         public Vector2 Position { get; private set; }
 
+        public Vector2 Moved { get; private set; }
+
         public int Phase { get; private set; }
 
         public PhaseSpec CurrentPhase => Spec.Phases[Phase];
@@ -44,6 +46,10 @@ namespace Shmup.Core
         public Health Health { get; private set; }
 
         public float PhaseSeconds { get; private set; }
+
+        // 最後に自機の弾が当たってからの秒。まだ当たっていなければ無限大にし、0 秒と取り違えないようにする。
+        // 段が替わっても戻さないのは、段を削り切った当たりも被弾として見せるため。
+        public float SinceHit { get; private set; } = float.PositiveInfinity;
 
         public bool IsLastPhase => Phase == Spec.Phases.Count - 1;
 
@@ -65,12 +71,19 @@ namespace Shmup.Core
         {
             var position = Position;
             _path.Advance(ref position, Spec.Speed * stepSeconds);
+            Moved = position - Position;
             Position = position;
         }
 
         internal void Tick(float stepSeconds)
         {
             PhaseSeconds += stepSeconds;
+            SinceHit += stepSeconds;
+        }
+
+        internal void Struck()
+        {
+            SinceHit = 0f;
         }
 
         // 弾幕を撃ち終えたら Rest 秒おいて頭から撃ち直す。休みの最後の刻みで撃ち直すので、休みが 0 なら撃ち終えた次の刻みで撃つ。

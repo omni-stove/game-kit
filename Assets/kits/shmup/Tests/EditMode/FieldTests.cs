@@ -11,6 +11,9 @@ namespace Shmup.Tests
     public sealed class FieldTests
     {
         private const string MarkerName = "Marker";
+        private const string WeakEnemyId = "weak";
+        private const string WeakEnemyVisualId = "enemy.weak";
+        private const string BossId = "boss";
 
         // 既定のステージは 1 秒で最初の敵が出るので、その倍の刻みを回しても出なければ失敗にする。
         private const int _stepsToFirstEnemy = 120;
@@ -241,6 +244,139 @@ namespace Shmup.Tests
             Assert.That(children, Is.EqualTo(4 + game.Enemies.Count), "background, bomb, player, hitbox and one per enemy");
         }
 
+        [Test]
+        public void StandInShapesHaveNoFlipbookAndSyncWithoutOne()
+        {
+            var game = GameWithAnEnemy();
+            _field = Field.Create(game, new Look());
+
+            game.Step(new InputFrame(new System.Numerics.Vector2(-1f, 0f), false, false, false));
+            _field.Sync(game);
+
+            Assert.That(_field.PlayerFlipbook, Is.Null);
+            Assert.That(_field.EnemyFlipbook(game.Enemies[0].Index), Is.Null);
+        }
+
+        [Test]
+        public void AShipWithAFlipbookPlaysTheClipOfItsState()
+        {
+            var game = new Game(Content.Default);
+            var look = new Look(new[] { new LookEntry<GameObject>(game.Spec.PlayerVisualId, FlipbookPrefab("FlipbookShip")) });
+            _field = Field.Create(game, look);
+            var flipbook = _field.PlayerFlipbook;
+
+            Assert.That(flipbook, Is.Not.Null);
+            Assert.That(flipbook.ClipId, Is.EqualTo(FlipbookStates.Idle));
+
+            game.Step(new InputFrame(new System.Numerics.Vector2(-1f, 0f), false, false, false));
+            _field.Sync(game);
+            Assert.That(flipbook.ClipId, Is.EqualTo(FlipbookStates.BankLeft));
+
+            game.Step(new InputFrame(new System.Numerics.Vector2(1f, 0f), false, false, false));
+            _field.Sync(game);
+            Assert.That(flipbook.ClipId, Is.EqualTo(FlipbookStates.BankRight));
+
+            game.Step(InputFrame.None);
+            _field.Sync(game);
+            Assert.That(flipbook.ClipId, Is.EqualTo(FlipbookStates.Idle));
+
+            game.Player.HitInvulnerability.Start(1f);
+            _field.Sync(game);
+            Assert.That(flipbook.ClipId, Is.EqualTo(FlipbookStates.Hit));
+        }
+
+        [Test]
+        public void AStateMissingFromTheMapKeepsTheCurrentClip()
+        {
+            var map = new GameKit.Core.FlipbookStateMap(new[] { new GameKit.Core.FlipbookStateClip(FlipbookStates.Idle, FlipbookStates.Idle) });
+            var spec = new Spec(playerFlipbook: map);
+            var game = new Game(new Content(spec, PatternCatalog.Default, EnemyCatalog.Default, StageSpec.Default));
+            var look = new Look(new[] { new LookEntry<GameObject>(spec.PlayerVisualId, FlipbookPrefab("FlipbookShip")) });
+            _field = Field.Create(game, look);
+
+            game.Step(new InputFrame(new System.Numerics.Vector2(-1f, 0f), false, false, false));
+            _field.Sync(game);
+
+            Assert.That(_field.PlayerFlipbook.ClipId, Is.EqualTo(FlipbookStates.Idle));
+        }
+
+        [Test]
+        public void AFallenEnemyWithAFlipbookStaysToPlayItsDownClip()
+        {
+            var game = GameWithAWeakEnemyAbove(Spec.Default);
+            var look = new Look(new[] { new LookEntry<GameObject>(WeakEnemyVisualId, FlipbookPrefab("FlipbookEnemy")) });
+            _field = Field.Create(game, look);
+            var enemy = game.Enemies[0];
+            var flipbook = _field.EnemyFlipbook(enemy.Index);
+            Assert.That(flipbook, Is.Not.Null);
+            Assert.That(flipbook.ClipId, Is.EqualTo(FlipbookStates.Idle));
+
+            ShootUntilKilled(game);
+
+            Assert.That(_field.EnemyViewCount, Is.Zero);
+            Assert.That(_field.FallingCount, Is.EqualTo(1));
+            Assert.That(flipbook != null, Is.True, "the view is kept while the down clip plays");
+            Assert.That(flipbook.ClipId, Is.EqualTo(FlipbookStates.Down));
+
+            _field.Age(game.Spec.EnemyDownSeconds / 2f);
+            Assert.That(_field.FallingCount, Is.EqualTo(1));
+
+            _field.Age(game.Spec.EnemyDownSeconds);
+            Assert.That(_field.FallingCount, Is.Zero, "the view goes once the down seconds pass");
+        }
+
+        [Test]
+        public void AFallenStandInOrADownTimeOfZeroGoesAtOnce()
+        {
+            var standIn = GameWithAWeakEnemyAbove(Spec.Default);
+            _field = Field.Create(standIn, new Look());
+            ShootUntilKilled(standIn);
+            Assert.That(_field.FallingCount, Is.Zero);
+            Assert.That(_field.EnemyViewCount, Is.Zero);
+            Object.DestroyImmediate(_field.gameObject);
+
+            var noDown = GameWithAWeakEnemyAbove(new Spec(enemyDownSeconds: 0f));
+            var look = new Look(new[] { new LookEntry<GameObject>(WeakEnemyVisualId, FlipbookPrefab("FlipbookEnemy")) });
+            _field = Field.Create(noDown, look);
+            ShootUntilKilled(noDown);
+            Assert.That(_field.FallingCount, Is.Zero);
+            Assert.That(_field.EnemyViewCount, Is.Zero);
+        }
+
+        [Test]
+        public void ANewGameClearsTheFallenEnemies()
+        {
+            var game = GameWithAWeakEnemyAbove(Spec.Default);
+            var look = new Look(new[] { new LookEntry<GameObject>(WeakEnemyVisualId, FlipbookPrefab("FlipbookEnemy")) });
+            _field = Field.Create(game, look);
+            ShootUntilKilled(game);
+            Assert.That(_field.FallingCount, Is.EqualTo(1));
+
+            _field.Bind(new Game(game.Content));
+
+            Assert.That(_field.FallingCount, Is.Zero);
+            Assert.Throws<System.ArgumentOutOfRangeException>(() => _field.Age(-1f));
+        }
+
+        [Test]
+        public void BulletsStayBatchedWhenTheShipHasAFlipbook()
+        {
+            var game = GameWithAWeakEnemyAbove(Spec.Default);
+            var look = new Look(new[] { new LookEntry<GameObject>(game.Spec.PlayerVisualId, FlipbookPrefab("FlipbookShip")) });
+            _field = Field.Create(game, look);
+            var shoot = new InputFrame(System.Numerics.Vector2.Zero, false, true, false);
+            for (var i = 0; i < 5; i++)
+            {
+                game.Step(shoot);
+            }
+
+            _field.Sync(game);
+
+            Assert.That(_field.Shots.Count, Is.EqualTo(game.Shots.Count + game.FocusShots.Count));
+            Assert.That(_field.Shots.Count, Is.GreaterThan(0));
+            Assert.That(_field.GetComponentsInChildren<SpriteFlipbook>(true), Has.Length.EqualTo(1), "only the ship plays a flipbook");
+        }
+
         [TestCase(1f, 224f)]
         [TestCase(2f, 224f)]
         [TestCase(0.5f, 384f)]
@@ -268,6 +404,57 @@ namespace Shmup.Tests
 
             Assert.That(game.Enemies, Is.Not.Empty, "an enemy appeared");
             return game;
+        }
+
+        // 自機の真上を縦に進む体力 1 の敵を 1 体だけ出し、ボスは出さない。
+        private static Game GameWithAWeakEnemyAbove(Spec spec)
+        {
+            var weak = new EnemySpec(WeakEnemyId, new[] { new PhaseSpec(health: 1) }, visualId: WeakEnemyVisualId, radius: 10f, speed: 60f);
+            var boss = new EnemySpec(BossId, new[] { new PhaseSpec() });
+            var path = new[] { new System.Numerics.Vector2(spec.PlayerStart.X, 200f), new System.Numerics.Vector2(spec.PlayerStart.X, 260f) };
+            var stage = new StageSpec(
+                new[] { new SpawnSpec(0f, WeakEnemyId, path) },
+                new SpawnSpec(10000f, BossId, new[] { new System.Numerics.Vector2(spec.PlayerStart.X, 400f) }));
+            var game = new Game(new Content(spec, PatternCatalog.Default, new EnemyCatalog(new[] { weak, boss }), stage));
+            game.Step(InputFrame.None);
+            Assert.That(game.Enemies, Has.Count.EqualTo(1), "the weak enemy appeared");
+            return game;
+        }
+
+        private void ShootUntilKilled(Game game)
+        {
+            var killed = 0;
+            void OnKilled(Enemy enemy) => killed++;
+            game.EnemyKilled += OnKilled;
+            var shoot = new InputFrame(System.Numerics.Vector2.Zero, false, true, false);
+            for (var i = 0; i < _stepsToFirstEnemy && killed == 0; i++)
+            {
+                game.Step(shoot);
+                _field.Sync(game);
+            }
+
+            game.EnemyKilled -= OnKilled;
+            Assert.That(killed, Is.EqualTo(1), "the weak enemy was shot down");
+        }
+
+        // 状態ごとのクリップに 1 コマずつ絵を入れた SpriteFlipbook を持つプレハブ。
+        private GameObject FlipbookPrefab(string name)
+        {
+            var texture = new Texture2D(2, 2);
+            _made.Add(texture);
+            var sprite = Sprite.Create(texture, new Rect(0f, 0f, 2f, 2f), new Vector2(0.5f, 0.5f));
+            _made.Add(sprite);
+
+            var prefab = new GameObject(name);
+            _made.Add(prefab);
+            prefab.AddComponent<SpriteRenderer>();
+            var flipbook = prefab.AddComponent<SpriteFlipbook>();
+            foreach (var clipId in new[] { FlipbookStates.Idle, FlipbookStates.BankLeft, FlipbookStates.BankRight, FlipbookStates.Hit, FlipbookStates.Down })
+            {
+                flipbook.SetFrames(clipId, new[] { sprite });
+            }
+
+            return prefab;
         }
 
         private GameObject Prefab(string name)

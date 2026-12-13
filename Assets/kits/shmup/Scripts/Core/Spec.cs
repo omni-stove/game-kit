@@ -31,6 +31,8 @@ namespace Shmup.Core
         public const string DefaultPlayerVisualId = "player.ship";
         public const string DefaultHitboxVisualId = "player.hitbox";
         public const string DefaultBombVisualId = "player.bomb";
+        public const float DefaultEnemyHitSeconds = 0.1f;
+        public const float DefaultEnemyDownSeconds = 1f;
 
         public static readonly Vector2 DefaultPlayerStart = new Vector2(DefaultFieldWidth / 2f, 48f);
 
@@ -60,7 +62,11 @@ namespace Shmup.Core
             string playerVisualId = DefaultPlayerVisualId,
             string hitboxVisualId = DefaultHitboxVisualId,
             string bombVisualId = DefaultBombVisualId,
-            float blinkSeconds = DefaultBlinkSeconds)
+            float blinkSeconds = DefaultBlinkSeconds,
+            FlipbookStateMap playerFlipbook = null,
+            FlipbookStateMap enemyFlipbook = null,
+            float enemyHitSeconds = DefaultEnemyHitSeconds,
+            float enemyDownSeconds = DefaultEnemyDownSeconds)
         {
             StepsPerSecond = SpecGuard.AtLeast(stepsPerSecond, 1, nameof(stepsPerSecond));
             MaxStepsPerFrame = SpecGuard.AtLeast(maxStepsPerFrame, 1, nameof(maxStepsPerFrame));
@@ -111,6 +117,10 @@ namespace Shmup.Core
             PlayerVisualId = SpecGuard.ReferenceId(playerVisualId);
             HitboxVisualId = SpecGuard.ReferenceId(hitboxVisualId);
             BombVisualId = SpecGuard.ReferenceId(bombVisualId);
+            PlayerFlipbook = playerFlipbook ?? FlipbookStates.DefaultMap;
+            EnemyFlipbook = enemyFlipbook ?? FlipbookStates.DefaultMap;
+            EnemyHitSeconds = SpecGuard.NonNegativeFinite(enemyHitSeconds, nameof(enemyHitSeconds));
+            EnemyDownSeconds = SpecGuard.NonNegativeFinite(enemyDownSeconds, nameof(enemyDownSeconds));
         }
 
         public static Spec Default { get; } = new Spec();
@@ -170,6 +180,16 @@ namespace Shmup.Core
         public string HitboxVisualId { get; }
 
         public string BombVisualId { get; }
+
+        public FlipbookStateMap PlayerFlipbook { get; }
+
+        // 敵ごとに表を持たせないのは、クリップの Id が敵ごとのプレハブの SpriteFlipbook の中で解かれ、同じ表のまま絵を敵ごとに替えられるため。
+        public FlipbookStateMap EnemyFlipbook { get; }
+
+        public float EnemyHitSeconds { get; }
+
+        // 倒れた敵の見た目を残す秒の上限。繰り返すクリップは流し終わらないので、この秒で消す。
+        public float EnemyDownSeconds { get; }
 
         public float StepSeconds => 1f / StepsPerSecond;
 

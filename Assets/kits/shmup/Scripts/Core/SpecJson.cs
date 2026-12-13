@@ -33,6 +33,10 @@ namespace Shmup.Core
         public const string PlayerVisualIdItem = "playerVisualId";
         public const string HitboxVisualIdItem = "hitboxVisualId";
         public const string BombVisualIdItem = "bombVisualId";
+        public const string PlayerFlipbookItem = "playerFlipbook";
+        public const string EnemyFlipbookItem = "enemyFlipbook";
+        public const string EnemyHitSecondsItem = "enemyHitSeconds";
+        public const string EnemyDownSecondsItem = "enemyDownSeconds";
 
         private const string _kind = "shmup tuning JSON";
 
@@ -64,6 +68,10 @@ namespace Shmup.Core
             PlayerVisualIdItem,
             HitboxVisualIdItem,
             BombVisualIdItem,
+            PlayerFlipbookItem,
+            EnemyFlipbookItem,
+            EnemyHitSecondsItem,
+            EnemyDownSecondsItem,
         };
 
         public static Spec Parse(string text, string sourceName)
@@ -73,6 +81,8 @@ namespace Shmup.Core
                 var shot = JsonParts.ReadShot(fields, ShotItem, ShotSpec.DefaultWide);
                 var focusShot = JsonParts.ReadShot(fields, FocusShotItem, ShotSpec.DefaultFocused);
                 var playerStart = fields.ReadVector2(PlayerStartItem);
+                var playerFlipbook = JsonParts.ReadFlipbookStates(fields, PlayerFlipbookItem, FlipbookStates.DefaultMap);
+                var enemyFlipbook = JsonParts.ReadFlipbookStates(fields, EnemyFlipbookItem, FlipbookStates.DefaultMap);
                 return SpecJsonReader.Build(fields, ItemNames, () => new Spec(
                     fields.ReadInt(StepsPerSecondItem, Spec.DefaultStepsPerSecond),
                     fields.ReadInt(MaxStepsPerFrameItem, Spec.DefaultMaxStepsPerFrame),
@@ -99,7 +109,11 @@ namespace Shmup.Core
                     fields.ReadString(PlayerVisualIdItem, Spec.DefaultPlayerVisualId),
                     fields.ReadString(HitboxVisualIdItem, Spec.DefaultHitboxVisualId),
                     fields.ReadString(BombVisualIdItem, Spec.DefaultBombVisualId),
-                    fields.ReadFloat(BlinkSecondsItem, Spec.DefaultBlinkSeconds)));
+                    fields.ReadFloat(BlinkSecondsItem, Spec.DefaultBlinkSeconds),
+                    playerFlipbook,
+                    enemyFlipbook,
+                    fields.ReadFloat(EnemyHitSecondsItem, Spec.DefaultEnemyHitSeconds),
+                    fields.ReadFloat(EnemyDownSecondsItem, Spec.DefaultEnemyDownSeconds)));
             });
         }
     }
