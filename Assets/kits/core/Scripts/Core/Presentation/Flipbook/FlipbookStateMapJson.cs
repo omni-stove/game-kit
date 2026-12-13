@@ -22,20 +22,15 @@ namespace GameKit.Core
 
         public static FlipbookStateMap Parse(string text, string sourceName)
         {
-            return SpecJsonReader.Read(text, sourceName, _kind, ItemNames, ReadMap);
+            return SpecJsonReader.Read(text, sourceName, _kind, ItemNames, Read);
         }
 
-        // キットの見え方の JSON に表を囲みで書かせるときに使う。囲みが無ければ fallback をそのまま返す。
-        public static FlipbookStateMap Read(ServerDataJson.Fields parent, string item, FlipbookStateMap fallback)
+        // キットの調整値の JSON に囲みとして書いた表を読む。囲みが無ければ fallback をそのまま返す。
+        public static FlipbookStateMap Read(ServerDataJson.Fields parent, string name, FlipbookStateMap fallback)
         {
             if (parent == null)
             {
                 throw new ArgumentNullException(nameof(parent));
-            }
-
-            if (string.IsNullOrEmpty(item))
-            {
-                throw new ArgumentException("item must not be empty", nameof(item));
             }
 
             if (fallback == null)
@@ -43,12 +38,18 @@ namespace GameKit.Core
                 throw new ArgumentNullException(nameof(fallback));
             }
 
-            var fields = parent.Object(item, ItemNames);
-            return fields == null ? fallback : ReadMap(fields);
+            var fields = parent.Object(name, ItemNames);
+            return fields == null ? fallback : Read(fields);
         }
 
-        private static FlipbookStateMap ReadMap(ServerDataJson.Fields fields)
+        // キットの調整値の JSON に入れ子で置いた表を読む。fields は ItemNames を項目として開いたもの。
+        public static FlipbookStateMap Read(ServerDataJson.Fields fields)
         {
+            if (fields == null)
+            {
+                throw new ArgumentNullException(nameof(fields));
+            }
+
             // 配列の書き忘れを空の表と取り違えないよう、項目は必ず書かせる。
             var states = SpecJsonReader.ReadUniqueList(
                 fields, StatesItem, StateKeyItem, StateItemNames, ReadState, s => s.StateKey, "state", MissingList.Required);

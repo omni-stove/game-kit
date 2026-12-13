@@ -7,10 +7,9 @@ namespace GameKit.Core.Tests
     public sealed class FlipbookStateMapTests
     {
         private const string _source = "flipbook-states.json";
-        private const string _parentKind = "test view JSON";
         private static readonly string[] _expectedItemNames = { "states", "fallbackClipId" };
         private static readonly string[] _expectedStateItemNames = { "stateKey", "clipId" };
-        private static readonly string[] _parentItemNames = { "flipbook" };
+        private static readonly string[] _nestedItemNames = { "flipbook" };
 
         [Test]
         public void EachStateLeadsToItsClip()
@@ -68,30 +67,43 @@ namespace GameKit.Core.Tests
         }
 
         [Test]
-        public void ATableWrittenInsideAnotherFileIsReadFromItsItem()
+        public void AKitTuningCanHoldTheTableAsAnItem()
         {
             var fallback = new FlipbookStateMap(new[] { new FlipbookStateClip("moving", "walk") });
+            var map = ReadNested(
+                "{\"flipbook\": {\"states\": [{\"stateKey\": \"moving\", \"clipId\": \"run\"}], \"fallbackClipId\": \"idle\"}}", fallback);
 
-            var map = ReadInside("{\"flipbook\": {\"fallbackClipId\": \"idle\", \"states\": [{\"stateKey\": \"moving\", \"clipId\": \"run\"}]}}", fallback);
             Assert.That(map.ClipFor("moving"), Is.EqualTo("run"));
             Assert.That(map.ClipFor("stunned"), Is.EqualTo("idle"));
-            Assert.That(ReadInside("{}", fallback), Is.SameAs(fallback), "without the item the fallback table is kept");
+            Assert.That(ReadNested("{}", fallback), Is.SameAs(fallback));
+        }
 
-            Assert.That(Assert.Throws<TuningJsonException>(() => ReadInside("{\"flipbook\": {}}", fallback)).Item, Is.EqualTo("flipbook.states"));
-            Assert.That(
-                Assert.Throws<TuningJsonException>(() => ReadInside("{\"flipbook\": {\"states\": [{\"stateKey\": \"moving\"}]}}", fallback)).Item,
-                Is.EqualTo("flipbook.states[0].clipId"));
-            Assert.That(Assert.Throws<TuningJsonException>(() => ReadInside("{\"flipbook\": 3}", fallback)).Item, Is.EqualTo("flipbook"));
+        [TestCase("{\"flipbook\": {}}", "flipbook.states")]
+        [TestCase("{\"flipbook\": {\"states\": [{\"stateKey\": \"moving\"}]}}", "flipbook.states[0].clipId")]
+        [TestCase("{\"flipbook\": {\"states\": [], \"fallback\": \"idle\"}}", "flipbook.fallback")]
+        public void AWrongNestedItemIsRejectedAtItsPlace(string json, string item)
+        {
+            var rejected = Assert.Throws<TuningJsonException>(() => ReadNested(json, FlipbookStateMap.Empty));
+
+            Assert.That(rejected.Item, Is.EqualTo(item));
         }
 
         [Test]
-        public void ReadingInsideAnotherFileRejectsMissingArguments()
+        public void ReadingANestedTableNeedsItsParentAndFallback()
         {
             Assert.Throws<ArgumentNullException>(() => FlipbookStateMapJson.Read(null, "flipbook", FlipbookStateMap.Empty));
-            Assert.Throws<ArgumentException>(() => SpecJsonReader.Read(
-                "{}", _source, _parentKind, _parentItemNames, fields => FlipbookStateMapJson.Read(fields, "", FlipbookStateMap.Empty)));
-            Assert.Throws<ArgumentNullException>(() => SpecJsonReader.Read(
-                "{}", _source, _parentKind, _parentItemNames, fields => FlipbookStateMapJson.Read(fields, "flipbook", null)));
+            Assert.Throws<ArgumentNullException>(() => ReadNested("{}", null));
+        }
+
+        private static FlipbookStateMap ReadNested(string json, FlipbookStateMap fallback)
+        {
+            return SpecJsonReader.Read(json, _source, "kit tuning JSON", _nestedItemNames, fields => FlipbookStateMapJson.Read(fields, "flipbook", fallback));
+        }
+
+        [Test]
+        public void TheNestedReaderRefusesNoFields()
+        {
+            Assert.Throws<ArgumentNullException>(() => FlipbookStateMapJson.Read(null));
         }
 
         [TestCase("{}", "states")]
@@ -108,11 +120,6 @@ namespace GameKit.Core.Tests
             Assert.That(rejected.SourceName, Is.EqualTo(_source));
             Assert.That(rejected.Item, Is.EqualTo(item));
             Assert.That(rejected.Message, Does.StartWith("flipbook state map JSON '" + _source + "'"));
-        }
-
-        private static FlipbookStateMap ReadInside(string json, FlipbookStateMap fallback)
-        {
-            return SpecJsonReader.Read(json, _source, _parentKind, _parentItemNames, fields => FlipbookStateMapJson.Read(fields, "flipbook", fallback));
         }
     }
 }

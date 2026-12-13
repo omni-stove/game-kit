@@ -10,6 +10,8 @@ namespace Rts.Core.Tests
     {
         private const string _source = "Rts/view";
 
+        private static readonly float[] _twelve = { 12f };
+
         [Test]
         public void TheShippedViewMatchesTheDefault()
         {
@@ -22,6 +24,24 @@ namespace Rts.Core.Tests
             Assert.That(
                 (view.Pitch, view.BoundsMargin, view.DragPixels, view.DoubleClickSeconds, view.PickRadius, view.MinimapSize, view.MinimapMargin),
                 Is.EqualTo((expected.Pitch, expected.BoundsMargin, expected.DragPixels, expected.DoubleClickSeconds, expected.PickRadius, expected.MinimapSize, expected.MinimapMargin)));
+            Assert.That(view.Detail.LevelDistances, Is.EqualTo(expected.Detail.LevelDistances));
+            Assert.That(
+                (view.Detail.CullDistance, view.Detail.Hysteresis, view.Detail.ChecksPerFrame),
+                Is.EqualTo((expected.Detail.CullDistance, expected.Detail.Hysteresis, expected.Detail.ChecksPerFrame)));
+        }
+
+        [Test]
+        public void TheDetailIsReadAndByDefaultNothingIsHiddenByDistance()
+        {
+            var view = ViewJson.Parse(Json.Of("{ 'detail': { 'levels': [12], 'cullDistance': 30 } }"), _source);
+
+            Assert.That(view.Detail.LevelDistances, Is.EqualTo(_twelve));
+            Assert.That(view.Detail.CullDistance, Is.EqualTo(30f));
+            Assert.That(view.Detail.Hysteresis, Is.EqualTo(DetailSpec.DefaultHysteresis));
+            Assert.That(view.Detail.ChecksPerFrame, Is.EqualTo(DetailSpec.DefaultChecksPerFrame));
+            Assert.That(ViewJson.Parse("{}", _source).Detail, Is.SameAs(ViewSpec.DefaultDetail));
+            Assert.That(ViewSpec.Default.Detail.Culls, Is.False);
+            Assert.That(ViewSpec.Default.Detail.ChangesWithDistance, Is.False);
         }
 
         [Test]
@@ -54,6 +74,8 @@ namespace Rts.Core.Tests
         }
 
         [TestCase("{ 'healthBar': { 'width': 0 } }", "healthBar.width")]
+        [TestCase("{ 'detail': { 'levels': [20], 'cullDistance': 10 } }", "detail.cullDistance")]
+        [TestCase("{ 'detail': { 'checksPerFrame': 0 } }", "detail.checksPerFrame")]
         [TestCase("{ 'minDistance': 30, 'maxDistance': 10, 'startDistance': 20 }", "maxDistance")]
         [TestCase("{ 'startDistance': 100 }", "startDistance")]
         [TestCase("{ 'pitch': 0 }", "pitch")]

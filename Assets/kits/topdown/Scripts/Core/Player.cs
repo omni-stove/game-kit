@@ -55,6 +55,14 @@ namespace TopDown.Core
 
         public bool IsInvulnerable => IsDodging && Spec.DodgeInvulnerable;
 
+        // 直前の刻みで水平に動いたか。壁に押し当てて動けなかった分も、入力どおりに歩いたとみなす。
+        public bool IsMoving { get; internal set; }
+
+        // 被弾の姿を見せる残りの秒。
+        public float HurtSeconds { get; internal set; }
+
+        public bool IsHurt => HurtSeconds > 0f;
+
         internal DashMotion DodgeMotion { get; } = new DashMotion();
 
         internal float VerticalSpeed { get; set; }

@@ -28,6 +28,7 @@ namespace TopDown.Core
         public const float DefaultTimeLimitSeconds = 600f;
         public const int DefaultScorePerRoom = 1;
         public const int DefaultStepsPerSecond = 60;
+        public const float DefaultHurtPoseSeconds = 0.3f;
 
         // 6 刻み (0.1 秒) に抑えるのは、止まった後の 1 フレームで進む時間を、固定の刻みに分ける前と同じだけに留めるため。
         public const int DefaultMaxStepsPerFrame = 6;
@@ -38,6 +39,18 @@ namespace TopDown.Core
             DefaultAttackRange, DefaultAttackArcDegrees, DefaultAttackDamage, DefaultAttackWindupSeconds, DefaultAttackCooldownSeconds);
 
         public static readonly HealthBarSpec DefaultHealthBar = HealthBarSpec.Default;
+
+        // 状態キーと同じ Id のクリップを流し、表に無い状態では止まるクリップへ戻す。絵を入れたクリップの Id をそろえるだけで動くようにするため。
+        public static readonly FlipbookStateMap DefaultFlipbookStates = new FlipbookStateMap(
+            new[]
+            {
+                new FlipbookStateClip(Poses.IdleKey, Poses.IdleKey),
+                new FlipbookStateClip(Poses.WalkKey, Poses.WalkKey),
+                new FlipbookStateClip(Poses.AttackKey, Poses.AttackKey),
+                new FlipbookStateClip(Poses.HurtKey, Poses.HurtKey),
+                new FlipbookStateClip(Poses.DeadKey, Poses.DeadKey),
+            },
+            Poses.IdleKey);
 
         public static readonly Spec Default = new Spec();
 
@@ -63,7 +76,9 @@ namespace TopDown.Core
             int scorePerRoom = DefaultScorePerRoom,
             HealthBarSpec healthBar = null,
             int stepsPerSecond = DefaultStepsPerSecond,
-            int maxStepsPerFrame = DefaultMaxStepsPerFrame)
+            int maxStepsPerFrame = DefaultMaxStepsPerFrame,
+            float hurtPoseSeconds = DefaultHurtPoseSeconds,
+            FlipbookStateMap flipbookStates = null)
         {
             PlayerRadius = SpecGuard.PositiveFinite(playerRadius, nameof(playerRadius));
             PlayerHeight = SpecGuard.PositiveFinite(playerHeight, nameof(playerHeight));
@@ -105,6 +120,8 @@ namespace TopDown.Core
             HealthBar = healthBar ?? DefaultHealthBar;
             StepsPerSecond = SpecGuard.AtLeast(stepsPerSecond, 1, nameof(stepsPerSecond));
             MaxStepsPerFrame = SpecGuard.AtLeast(maxStepsPerFrame, 1, nameof(maxStepsPerFrame));
+            HurtPoseSeconds = SpecGuard.NonNegativeFinite(hurtPoseSeconds, nameof(hurtPoseSeconds));
+            FlipbookStates = flipbookStates ?? DefaultFlipbookStates;
         }
 
         public float PlayerRadius { get; }
@@ -153,6 +170,12 @@ namespace TopDown.Core
 
         // 1 フレームに進める刻みの上限。超えた分は捨てる。
         public int MaxStepsPerFrame { get; }
+
+        // 当たってから被弾の姿を見せる秒。0 なら被弾の姿を出さない。
+        public float HurtPoseSeconds { get; }
+
+        // 自機と敵の姿 (Poses の状態キー) から流すコマ送りのクリップ Id を引く表。
+        public FlipbookStateMap FlipbookStates { get; }
 
         public float StepSeconds => 1f / StepsPerSecond;
 

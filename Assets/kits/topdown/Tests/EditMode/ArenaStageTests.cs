@@ -12,10 +12,21 @@ namespace TopDown.Tests
     {
         private ArenaStage _stage;
         private GameObject _prefab;
+        private readonly System.Collections.Generic.List<Object> _textures = new System.Collections.Generic.List<Object>();
 
         [TearDown]
         public void TearDown()
         {
+            foreach (var texture in _textures)
+            {
+                if (texture != null)
+                {
+                    Object.DestroyImmediate(texture);
+                }
+            }
+
+            _textures.Clear();
+
             if (_stage != null)
             {
                 Object.DestroyImmediate(_stage.gameObject);
@@ -180,6 +191,92 @@ namespace TopDown.Tests
             Assert.That(_stage.Fits(game, new Look(enemy: _prefab)), Is.False, "the grunts would use the default enemy prefab too");
         }
 
+        [Test]
+        public void ASwappedInFlipbookPlaysTheClipOfThePlayerPose()
+        {
+            _prefab = FlipbookPrefab("SpritePlayer", Poses.IdleKey, Poses.WalkKey, "walk-side");
+            var spec = new Spec(flipbookStates: new GameKit.Core.FlipbookStateMap(
+                new[]
+                {
+                    new GameKit.Core.FlipbookStateClip("walk.right", "walk-side"),
+                    new GameKit.Core.FlipbookStateClip(Poses.WalkKey, Poses.WalkKey),
+                },
+                Poses.IdleKey));
+            var game = new Game(new Content(spec, Uses.DefaultStamina, EnemyCatalog.Default, Brain.DefaultTrees, LayoutSpec.Default));
+            game.Start();
+            _stage = ArenaStage.Create(game, new Look(player: _prefab));
+            var flipbook = _stage.Player.GetComponentInChildren<SpriteFlipbook>();
+
+            Assert.That(flipbook, Is.Not.Null);
+            Assert.That(flipbook.ClipId, Is.EqualTo(Poses.IdleKey), "standing still falls back to the idle clip");
+
+            game.Step(new InputFrame(new System.Numerics.Vector2(0f, 1f), false, false), 1f / 60f);
+            _stage.Sync(game);
+            Assert.That(flipbook.ClipId, Is.EqualTo(Poses.WalkKey), "walking up has no clip of its own, so the walk clip plays");
+
+            game.Step(new InputFrame(new System.Numerics.Vector2(1f, 0f), false, false), 1f / 60f);
+            _stage.Sync(game);
+            Assert.That(flipbook.ClipId, Is.EqualTo("walk-side"));
+
+            game.Step(InputFrame.None, 1f / 60f);
+            _stage.Sync(game);
+            Assert.That(flipbook.ClipId, Is.EqualTo(Poses.IdleKey));
+        }
+
+        [Test]
+        public void TheStandInsHaveNoFlipbookToPlay()
+        {
+            var game = new Game(Content.Default);
+            game.Start();
+            _stage = ArenaStage.Create(game, null);
+
+            Assert.DoesNotThrow(() => _stage.Sync(game));
+            Assert.That(_stage.GetComponentsInChildren<SpriteFlipbook>(true), Is.Empty);
+        }
+
+        [Test]
+        public void WithoutAFacingTheBarIsTurnedBackToTheWorldEverySync()
+        {
+            var game = new Game(Content.Default);
+            game.Start();
+            _stage = ArenaStage.Create(game, null);
+            var bar = _stage.Player.Find(ArenaStage.BarName);
+            bar.rotation = Quaternion.Euler(30f, 40f, 0f);
+
+            _stage.Sync(game);
+
+            Assert.That(bar.GetComponent<FaceCamera>(), Is.Null);
+            Assert.That(Quaternion.Angle(bar.rotation, Quaternion.identity), Is.LessThan(1e-3f));
+        }
+
+        [Test]
+        public void WithAFacingTheBarIsLeftToFaceCamera()
+        {
+            var spec = new Spec(healthBar: new GameKit.Core.HealthBarSpec(facing: GameKit.Core.CameraFacing.YAxis));
+            var game = new Game(new Content(spec, Uses.DefaultStamina, EnemyCatalog.Default, Brain.DefaultTrees, LayoutSpec.Default));
+            game.Start();
+            _stage = ArenaStage.Create(game, null);
+            var bar = _stage.Player.Find(ArenaStage.BarName);
+            var turned = Quaternion.Euler(0f, 40f, 0f);
+            bar.rotation = turned;
+
+            _stage.Sync(game);
+
+            Assert.That(bar.GetComponent<FaceCamera>().Facing, Is.EqualTo(GameKit.Core.CameraFacing.YAxis));
+            Assert.That(Quaternion.Angle(bar.rotation, turned), Is.LessThan(1e-3f), "Sync leaves the turn to FaceCamera");
+            Assert.That(_stage.Enemies[0].Find(ArenaStage.BarName).GetComponent<FaceCamera>(), Is.Not.Null);
+        }
+
+        [Test]
+        public void AStageBuiltForAnotherBarFacingDoesNotFit()
+        {
+            _stage = ArenaStage.Create(new Game(Content.Default), null);
+            var spec = new Spec(healthBar: new GameKit.Core.HealthBarSpec(facing: GameKit.Core.CameraFacing.YAxis));
+            var other = new Game(new Content(spec, Uses.DefaultStamina, EnemyCatalog.Default, Brain.DefaultTrees, LayoutSpec.Default));
+
+            Assert.That(_stage.Fits(other), Is.False);
+        }
+
         [TestCase(0.5f, EnemySpec.DefaultHeight, "enemy.grunt", TestName = "Radius")]
         [TestCase(EnemySpec.DefaultRadius, 1.9f, "enemy.grunt", TestName = "Height")]
         [TestCase(EnemySpec.DefaultRadius, EnemySpec.DefaultHeight, "enemy.other", TestName = "VisualId")]
@@ -200,6 +297,24 @@ namespace TopDown.Tests
 
             Assert.That(_stage.Fits(other), Is.False);
             Assert.Throws<InvalidOperationException>(() => _stage.Place(other));
+        }
+
+        private GameObject FlipbookPrefab(string name, params string[] clipIds)
+        {
+            var prefab = new GameObject(name);
+            prefab.AddComponent<SpriteRenderer>();
+            var flipbook = prefab.AddComponent<SpriteFlipbook>();
+            foreach (var clipId in clipIds)
+            {
+                var texture = new Texture2D(2, 2);
+                _textures.Add(texture);
+                var sprite = Sprite.Create(texture, new Rect(0f, 0f, 2f, 2f), new Vector2(0.5f, 0.5f));
+                sprite.name = clipId;
+                _textures.Add(sprite);
+                flipbook.SetFrames(clipId, new[] { sprite });
+            }
+
+            return prefab;
         }
     }
 }

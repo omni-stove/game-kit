@@ -23,6 +23,28 @@ namespace Shmup.Core.Tests
             Assert.That(spec.FocusShot, Is.SameAs(ShotSpec.DefaultFocused));
             Assert.That(spec.PlayerVisualId, Is.EqualTo(Spec.DefaultPlayerVisualId));
             Assert.That(spec.BlinkSeconds, Is.EqualTo(Spec.DefaultBlinkSeconds));
+            Assert.That(spec.PlayerFlipbook, Is.SameAs(FlipbookStates.DefaultMap));
+            Assert.That(spec.EnemyFlipbook, Is.SameAs(FlipbookStates.DefaultMap));
+            Assert.That(spec.EnemyHitSeconds, Is.EqualTo(Spec.DefaultEnemyHitSeconds));
+            Assert.That(spec.EnemyDownSeconds, Is.EqualTo(Spec.DefaultEnemyDownSeconds));
+        }
+
+        [Test]
+        public void AWrittenFlipbookMapReplacesTheWholeDefault()
+        {
+            var spec = Parse(
+                "{'playerFlipbook':{'states':[{'stateKey':'bankLeft','clipId':'lean'},{'stateKey':'bankRight','clipId':'lean'}],'fallbackClipId':'cruise'}," +
+                "'enemyFlipbook':{'states':[]},'enemyHitSeconds':0.25,'enemyDownSeconds':0}");
+
+            Assert.That(spec.PlayerFlipbook.States, Has.Count.EqualTo(2));
+            Assert.That(spec.PlayerFlipbook.ClipFor(FlipbookStates.BankLeft), Is.EqualTo("lean"));
+            Assert.That(spec.PlayerFlipbook.ClipFor(FlipbookStates.BankRight), Is.EqualTo("lean"));
+            Assert.That(spec.PlayerFlipbook.ClipFor(FlipbookStates.Hit), Is.EqualTo("cruise"), "a state left out falls back");
+            Assert.That(spec.EnemyFlipbook.States, Is.Empty);
+            Assert.That(spec.EnemyFlipbook.HasFallback, Is.False, "fallbackClipId left out is empty, not the default's");
+            Assert.That(spec.EnemyFlipbook.ClipFor(FlipbookStates.Idle), Is.Empty);
+            Assert.That(spec.EnemyHitSeconds, Is.EqualTo(0.25f));
+            Assert.That(spec.EnemyDownSeconds, Is.Zero);
         }
 
         [Test]
@@ -105,6 +127,12 @@ namespace Shmup.Core.Tests
         [TestCase("{'focusShot':{'size':2}}", "focusShot.size")]
         [TestCase("{'phaseClearsBullets':1}", "phaseClearsBullets")]
         [TestCase("{'speed':1}", "speed")]
+        [TestCase("{'enemyHitSeconds':-1}", "enemyHitSeconds")]
+        [TestCase("{'enemyDownSeconds':-0.5}", "enemyDownSeconds")]
+        [TestCase("{'playerFlipbook':{}}", "playerFlipbook.states")]
+        [TestCase("{'playerFlipbook':{'states':[],'speed':1}}", "playerFlipbook.speed")]
+        [TestCase("{'enemyFlipbook':{'states':[{'stateKey':'idle'}]}}", "enemyFlipbook.states[0].clipId")]
+        [TestCase("{'enemyFlipbook':{'states':[{'stateKey':'idle','clipId':'a'},{'stateKey':'idle','clipId':'b'}]}}", "enemyFlipbook.states[1].stateKey")]
         public void AWrongItemIsRefusedWithItsPath(string json, string item)
         {
             var e = Assert.Throws<TuningJsonException>(() => Parse(json));

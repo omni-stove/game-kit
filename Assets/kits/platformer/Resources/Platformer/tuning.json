@@ -35,5 +35,16 @@
   "spikeDamage": 1,
   "cameraHeight": 12,
   "cameraDistance": 10,
-  "blinkSeconds": 0.1
+  "blinkSeconds": 0.1,
+  "flipbookStates": {
+    "states": [
+      { "stateKey": "idle", "clipId": "idle" },
+      { "stateKey": "run", "clipId": "run" },
+      { "stateKey": "jump", "clipId": "jump" },
+      { "stateKey": "fall", "clipId": "fall" },
+      { "stateKey": "attack", "clipId": "attack" },
+      { "stateKey": "defeated", "clipId": "defeated" }
+    ],
+    "fallbackClipId": ""
+  }
 }

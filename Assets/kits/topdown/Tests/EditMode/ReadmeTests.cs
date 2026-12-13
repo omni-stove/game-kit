@@ -1,6 +1,8 @@
 using System.IO;
 using NUnit.Framework;
+using TopDown.Core;
 using TopDown.Editor;
+using TopDown.Runtime;
 
 namespace TopDown.Tests
 {
@@ -29,6 +31,36 @@ namespace TopDown.Tests
             Assert.That(readme, Does.Contain("`" + SceneBuilder.DefaultScenePath + "`"));
             Assert.That(readme, Does.Contain("-executeMethod " + typeof(SceneBuilder).FullName + "." + nameof(SceneBuilder.Build) + " "));
             Assert.That(readme, Does.Contain(SceneBuilder.ScenePathArgument + " " + SceneBuilder.DefaultScenePath));
+        }
+
+        [Test]
+        public void TheReadmeNamesTheFlipbookAndBarItemsThatExist()
+        {
+            var readme = File.ReadAllText(PathOf("README.md"));
+
+            Assert.That(readme, Does.Contain("`Resources/" + ResourcePaths.TuningPath + ".json`"));
+            Assert.That(readme, Does.Contain("`" + nameof(GameKit.Runtime.SpriteFlipbook) + "`"));
+            Assert.That(readme, Does.Contain("`" + nameof(GameKit.Runtime.SpriteFlipbook.Frames) + "`"));
+            Assert.That(readme, Does.Contain("`" + nameof(Bootstrap) + "`"));
+            Assert.That(readme, Does.Contain("`" + nameof(Bootstrap.Look) + "` > `" + nameof(Look.Player) + "`"));
+            Assert.That(readme, Does.Contain("`" + nameof(Look.Enemy) + "`"));
+            Assert.That(readme, Does.Contain("`" + nameof(Look.Enemies) + "`"));
+            Assert.That(readme, Does.Contain("`" + SpecJson.FlipbookStatesItem + "`"));
+            Assert.That(readme, Does.Contain("`" + GameKit.Core.FlipbookStateMapJson.StateKeyItem + "`"));
+            Assert.That(readme, Does.Contain("`" + Poses.StateKey(Pose.Walk, Heading.Left) + "`"));
+            Assert.That(readme, Does.Contain("`" + SpecJson.HurtPoseSecondsItem + "`"));
+            Assert.That(readme, Does.Contain("`" + GameKit.Core.HealthBarJson.Item + "` > `" + GameKit.Core.HealthBarJson.FacingItem + "`"));
+            Assert.That(readme, Does.Contain("`" + nameof(GameKit.Core.CameraFacing.YAxis) + "`"));
+            Assert.That(readme, Does.Contain("`" + nameof(GameKit.Core.CameraFacing.MatchCamera) + "`"));
+            foreach (Pose pose in System.Enum.GetValues(typeof(Pose)))
+            {
+                Assert.That(readme, Does.Contain("`" + Poses.Key(pose) + "`"), pose.ToString());
+            }
+
+            foreach (Heading heading in System.Enum.GetValues(typeof(Heading)))
+            {
+                Assert.That(readme, Does.Contain("`" + Poses.Key(heading) + "`"), heading.ToString());
+            }
         }
 
         // Unity はプロジェクトのルートで走らせるが、パッケージとして入れたプロジェクトには Assets/kits/topdown が無いので、見つからなければ飛ばす。

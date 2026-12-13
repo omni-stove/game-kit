@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using GameKit.Core;
 using GameKit.Runtime;
 using Platformer.Core;
 using UnityEngine;
@@ -61,6 +62,7 @@ namespace Platformer.Runtime
         private readonly List<Transform> _enemies = new List<Transform>();
         private readonly List<Transform> _enemyBodies = new List<Transform>();
         private readonly List<Enemy> _boundEnemies = new List<Enemy>();
+        private readonly List<SpriteFlipbook> _enemyFlipbooks = new List<SpriteFlipbook>();
         private readonly List<Transform> _shots = new List<Transform>();
 
         private Look _look;
@@ -71,6 +73,7 @@ namespace Platformer.Runtime
         private Transform _player;
         private Transform _playerBody;
         private StandInTint _playerTint;
+        private SpriteFlipbook _playerFlipbook;
         private Transform _attack;
 
         public Game Game => _game;
@@ -92,6 +95,12 @@ namespace Platformer.Runtime
         public Transform Player => _player;
 
         public Transform PlayerBody => _playerBody;
+
+        // 自機の差し替えに付いた SpriteFlipbook。仮の形や、付いていない差し替えなら null。
+        public SpriteFlipbook PlayerFlipbook => _playerFlipbook;
+
+        // Enemies と同じ並び。SpriteFlipbook の付いていない敵の欄は null。
+        public IReadOnlyList<SpriteFlipbook> EnemyFlipbooks => _enemyFlipbooks;
 
         public Transform Attack => _attack;
 
@@ -175,6 +184,7 @@ namespace Platformer.Runtime
             var spec = game.Spec;
             var material = _look.Material.Asset;
             _player = Actor(PlayerName, transform, _look.Player.Asset, spec.BodyWidth, spec.BodyHeight, PlayerColor, material, out _playerTint, out _playerBody);
+            _playerFlipbook = FlipbookOf(_playerBody);
             _attack = Piece(AttackName, transform, _look.Attack.Asset, new Vector3(1f, 1f, BackdropThickness), AttackColor, material, out _, out _);
             _attack.gameObject.SetActive(false);
         }
@@ -188,6 +198,7 @@ namespace Platformer.Runtime
             _savePointTints.Clear();
             _enemies.Clear();
             _enemyBodies.Clear();
+            _enemyFlipbooks.Clear();
             _boundEnemies.Clear();
 
             var room = game.Room;
@@ -252,6 +263,7 @@ namespace Platformer.Runtime
                 var piece = Actor(EnemyNamePrefix + enemy.Index, _roomRoot, _look.Prefab(kind.VisualId), kind.Width, kind.Height, EnemyColor, material, out _, out var body);
                 _enemies.Add(piece);
                 _enemyBodies.Add(body);
+                _enemyFlipbooks.Add(FlipbookOf(body));
                 _boundEnemies.Add(enemy);
             }
         }
@@ -262,13 +274,22 @@ namespace Platformer.Runtime
             PlaceActor(_player, player.Body.Feet, player.Facing);
             if (_playerBody != null)
             {
-                _playerBody.gameObject.SetActive(game.Invulnerability.IsShown);
+                var shown = game.Invulnerability.IsShown;
+                _playerBody.gameObject.SetActive(shown);
+
+                // 切れた GameObject では SpriteFlipbook の Update が回らず秒が止まるので、点滅で隠れている間はここで進める。
+                if (!shown && _playerFlipbook != null)
+                {
+                    _playerFlipbook.Advance(Time.deltaTime);
+                }
             }
 
             if (_playerTint != null)
             {
                 _playerTint.Color = player.Dashing ? DashColor : PlayerColor;
             }
+
+            PlayState(_playerFlipbook, game.Spec.FlipbookStates, ActorStates.Of(game));
         }
 
         private void SyncAttack(Game game)
@@ -285,11 +306,17 @@ namespace Platformer.Runtime
 
         private void SyncEnemies(Game game)
         {
+            var states = game.Spec.FlipbookStates;
             for (var i = 0; i < _enemies.Count && i < game.Enemies.Count; i++)
             {
                 var enemy = game.Enemies[i];
-                _enemies[i].gameObject.SetActive(!enemy.IsDead);
-                if (!enemy.IsDead)
+                var flipbook = _enemyFlipbooks[i];
+                var played = PlayState(flipbook, states, ActorStates.Of(enemy));
+
+                // 倒れた敵は消すが、やられのクリップを流せる差し替えだけは流し終えるまで残す。
+                var shown = !enemy.IsDead || (played && flipbook.Frame >= 0 && !flipbook.IsDone);
+                _enemies[i].gameObject.SetActive(shown);
+                if (shown)
                 {
                     PlaceActor(_enemies[i], enemy.Body.Feet, enemy.Facing);
                 }
@@ -367,6 +394,24 @@ namespace Platformer.Runtime
         {
             piece.localPosition = feet.ToUnity();
             piece.localRotation = facing < 0 ? Quaternion.Euler(0f, 180f, 0f) : Quaternion.identity;
+        }
+
+        // 表に無い状態では Play を呼ばず、流しているクリップのままにする。
+        private static bool PlayState(SpriteFlipbook flipbook, FlipbookStateMap states, string state)
+        {
+            if (flipbook == null)
+            {
+                return false;
+            }
+
+            var clipId = ActorStates.ClipFor(states, state);
+            return clipId.Length > 0 && flipbook.Play(clipId);
+        }
+
+        // 仮の形には SpriteFlipbook を付けないので、差し替えの prefab に付いているときだけ見つかる。
+        private static SpriteFlipbook FlipbookOf(Transform body)
+        {
+            return body != null ? body.GetComponentInChildren<SpriteFlipbook>(true) : null;
         }
 
         private static Vector3 AtDepth(System.Numerics.Vector2 at, float depth)
