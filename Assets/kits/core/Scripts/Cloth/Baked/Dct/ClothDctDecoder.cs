@@ -46,7 +46,6 @@ namespace GameKit.Cloth
 
         public int FrameCount => _frameOffsets.Length - 1;
 
-        // まだどのフレームも展開していないときは -1。
         public int Current { get; private set; } = -1;
 
         public IReadOnlyList<float> State => _state;

@@ -17,7 +17,6 @@ namespace GameKit.Cloth.Editor
 
         public ClothDctClip Clip { get; }
 
-        // 生の位置テクスチャ（RGBAHalf、全フレーム）のバイト数。
         public long RawByteCount { get; }
 
         public int CompressedByteCount => Clip.CompressedByteCount;

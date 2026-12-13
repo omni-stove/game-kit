@@ -17,6 +17,11 @@ namespace GameKit.Cloth.Editor
             }
 
             clip.Validate();
+            if (clip.PositionTexture != null)
+            {
+                return Read(clip.PositionTexture, clip.TextureWidth, clip.TextureHeight, clip.FrameCount);
+            }
+
             var path = AssetDatabase.GetAssetPath(clip);
             if (string.IsNullOrEmpty(path))
             {

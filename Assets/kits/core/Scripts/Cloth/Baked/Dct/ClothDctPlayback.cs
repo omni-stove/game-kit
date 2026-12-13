@@ -37,7 +37,10 @@ namespace GameKit.Cloth
         private RenderTexture _scratchTarget;
         private int _gpuFrame = -1;
 
+        private int _nextStart = -1;
+        private int _nextTo = -1;
         private float[] _toState;
+        private int _toStateFrame = -1;
         private ushort[] _halfs;
         private Texture2D _upload;
 
@@ -59,7 +62,6 @@ namespace GameKit.Cloth
 
         public int FrameCount => _decoder.FrameCount;
 
-        // まだ書き出していないときは -1。
         public int DecodedFrame => UsesGpu ? _gpuFrame : _decoder.Current;
 
         public static bool TryResolve(ComputeShader shader, out ComputeShader resolved, out int kernel)
@@ -124,6 +126,9 @@ namespace GameKit.Cloth
             _scratchTarget = null;
             _upload = null;
             _gpuFrame = -1;
+            _nextStart = -1;
+            _nextTo = -1;
+            _toStateFrame = -1;
         }
 
         private void WriteGpu(ClothBakedFrame frame, RenderTexture target)
@@ -142,8 +147,14 @@ namespace GameKit.Cloth
             var nextFromZero = frame.To < frame.From;
             if (hasNext)
             {
-                _decoder.Accumulate(nextFromZero ? 0 : frame.From + 1, frame.To, _nextData);
-                _next.SetData(_nextData);
+                var nextStart = nextFromZero ? 0 : frame.From + 1;
+                if (_nextStart != nextStart || _nextTo != frame.To)
+                {
+                    _decoder.Accumulate(nextStart, frame.To, _nextData);
+                    _next.SetData(_nextData);
+                    _nextStart = nextStart;
+                    _nextTo = frame.To;
+                }
             }
 
             var grid = _decoder.Grid;
@@ -180,7 +191,11 @@ namespace GameKit.Cloth
             if (hasNext)
             {
                 _toState ??= new float[grid.StateLength];
-                _decoder.Peek(frame.To, _toState);
+                if (_toStateFrame != frame.To)
+                {
+                    _decoder.Peek(frame.To, _toState);
+                    _toStateFrame = frame.To;
+                }
             }
 
             _halfs ??= new ushort[grid.Width * grid.Height * 4];
@@ -240,6 +255,8 @@ namespace GameKit.Cloth
             _advanceData = new float[grid.CoefficientCount];
             _nextData = new float[grid.CoefficientCount];
             _gpuFrame = -1;
+            _nextStart = -1;
+            _nextTo = -1;
         }
 
         // 渡された RenderTexture が書き込み口を持たないときは、書き込める作業用へ書いてから写す。呼ぶ側の RenderTexture の作り方を縛らないため。

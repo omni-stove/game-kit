@@ -4,7 +4,6 @@ using UnityEngine;
 
 namespace GameKit.Cloth.Tests
 {
-    // 正規化した位置テクスチャの全フレームと、それを元の座標へ戻すバウンディングの組。
     public sealed class ClothDctTestFrames
     {
         public const float Amplitude = 0.1f;

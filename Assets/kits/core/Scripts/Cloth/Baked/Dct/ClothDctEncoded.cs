@@ -40,7 +40,6 @@ namespace GameKit.Cloth
 
         public double ZeroRatio => CoefficientCount > 0 ? ZeroCount / (double)CoefficientCount : 0d;
 
-        // 正規化した各軸の値で、テクスチャの中のテクセルだけを比べたずれの最大。
         public IReadOnlyList<float> MaxChannelErrors => _maxChannelErrors;
 
         public ClothDctDecoder CreateDecoder()
