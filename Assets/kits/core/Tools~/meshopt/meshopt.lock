@@ -1,0 +1,5 @@
+# meshopt.sh が使う meshoptimizer (https://github.com/zeux/meshoptimizer、MIT) の版。
+# version  取ってくるタグ。GameKit.Mesh は meshopt_simplify に options を渡すので、v0.22 より古い版は読まない
+# commit   そのタグが指すコミット。取ってきたものがこれと違えば、空であっても meshopt.sh は止まり、タグが指すコミットを出す
+version v0.22
+commit

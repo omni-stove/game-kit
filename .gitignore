@@ -51,6 +51,10 @@ bans.local.json.tmp
 /[Aa]ssets/[Ss]treaming[Aa]ssets/[Ww]hisper/
 /[Aa]ssets/[Ss]treaming[Aa]ssets/[Ww]hisper.meta
 
+# make meshopt が OS ごとにビルドするライブラリ。各自が make meshopt で置く
+/[Aa]ssets/[Pp]lugins/[Mm]eshopt/
+/[Aa]ssets/[Pp]lugins/[Mm]eshopt.meta
+
 # Claude Code の worktree
 /.claude/worktrees/
 
