@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using GameKit.Core;
 using GameKit.Editor;
 using GameKit.Navigation;
 using GameKit.Navigation.Editor;

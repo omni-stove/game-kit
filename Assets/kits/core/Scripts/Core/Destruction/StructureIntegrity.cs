@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace Shooter.Core
+namespace GameKit.Core
 {
     // 崩落の計算をするのは ApplyDamage だけ。ApplyDestroyedSet は権威側で計算済みの結果を受け取るためのもので、
     // 受け取った状態をそのまま反映する。
