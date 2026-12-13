@@ -197,6 +197,121 @@ namespace GameKit.Runtime.Tests
         }
 
         [Test]
+        public void AVaporEffectAssetWinsOverThePrefabAndIsPlayedPerPull()
+        {
+            var prefab = new GameObject("VaporPrefab");
+            _created.Add(prefab);
+            prefab.AddComponent<TrailRenderer>();
+            var asset = ScriptableObject.CreateInstance<RecordingEffectAsset>();
+            _created.Add(asset);
+            var left = Child("TipL");
+            var right = Child("TipR");
+            right.localPosition = new Vector3(4f, 0f, 0f);
+            _effects.VaporPrefab = prefab;
+            _effects.VaporEffect = asset;
+            _effects.SetVaporAnchors(new[] { left, right });
+
+            _effects.Show(VehicleMotorInput.Idle, Flying(loadFactor: 9f));
+
+            Assert.That(asset.Plays, Is.EqualTo(2), "one per wing tip");
+            Assert.That(asset.LastParent, Is.SameAs(right));
+            Assert.That(Vector3.Distance(asset.LastPosition, right.position), Is.LessThan(Epsilon));
+            Assert.That(_effects.VaporInstances, Is.Empty, "the prefab is not copied when the asset plays");
+            Assert.That(_effects.VaporHandles, Has.Count.EqualTo(2));
+
+            _effects.Show(VehicleMotorInput.Idle, Flying(loadFactor: 9f));
+            Assert.That(asset.Plays, Is.EqualTo(2), "staying past the threshold does not play again");
+
+            var handles = new List<IEffectHandle>(_effects.VaporHandles);
+            _effects.Show(VehicleMotorInput.Idle, Flying(loadFactor: 1f));
+
+            Assert.That(_effects.IsVaporOn, Is.False);
+            Assert.That(_effects.VaporHandles, Is.Empty);
+            foreach (var handle in handles)
+            {
+                var recorded = (RecordingEffectAsset.Handle)handle;
+                Assert.That(recorded.Stops, Is.EqualTo(1));
+                Assert.That(recorded.LastImmediate, Is.False, "the vapor fades out instead of vanishing");
+            }
+
+            _effects.Show(VehicleMotorInput.Idle, Flying(loadFactor: 9f));
+            Assert.That(asset.Plays, Is.EqualTo(4), "the next pull plays it again");
+        }
+
+        [Test]
+        public void ReplacingTheVaporEffectStopsTheOldOneAtOnce()
+        {
+            var asset = ScriptableObject.CreateInstance<RecordingEffectAsset>();
+            _created.Add(asset);
+            _effects.VaporEffect = asset;
+            _effects.SetVaporAnchors(new[] { Child("Tip") });
+            _effects.Show(VehicleMotorInput.Idle, Flying(loadFactor: 9f));
+            var handle = asset.LastHandle;
+
+            _effects.VaporEffect = null;
+
+            Assert.That(handle.Stops, Is.EqualTo(1));
+            Assert.That(handle.LastImmediate, Is.True);
+            Assert.That(_effects.VaporHandles, Is.Empty);
+
+            _effects.Show(VehicleMotorInput.Idle, Flying(loadFactor: 9f));
+            Assert.That(asset.Plays, Is.EqualTo(1));
+            Assert.That(Trails(), Has.Count.EqualTo(1), "without the asset the code-built trail is back");
+        }
+
+        [Test]
+        public void AVaporEffectAssetWithNothingToPlayFallsBackToThePrefab()
+        {
+            var prefab = new GameObject("VaporPrefab");
+            _created.Add(prefab);
+            prefab.AddComponent<TrailRenderer>().emitting = true;
+            var asset = ScriptableObject.CreateInstance<RecordingEffectAsset>();
+            _created.Add(asset);
+            asset.Playable = false;
+            var tip = Child("Tip");
+            _effects.VaporPrefab = prefab;
+            _effects.VaporEffect = asset;
+            _effects.SetVaporAnchors(new[] { tip });
+
+            _effects.Show(VehicleMotorInput.Idle, Flying(loadFactor: 9f));
+
+            Assert.That(asset.Plays, Is.Zero);
+            Assert.That(_effects.VaporHandles, Is.Empty);
+            Assert.That(_effects.VaporInstances, Has.Count.EqualTo(1));
+            Assert.That(_effects.VaporInstances[0].transform.parent, Is.SameAs(tip));
+            Assert.That(Trails(), Has.All.Matches<TrailRenderer>(trail => trail.emitting));
+        }
+
+        [Test]
+        public void WithNeitherAPlayableAssetNorAPrefabTheCodeBuiltTrailIsUsed()
+        {
+            var empty = ScriptableObject.CreateInstance<PrefabEffectAsset>();
+            _created.Add(empty);
+            _effects.VaporEffect = empty;
+            _effects.SetVaporAnchors(new[] { Child("Tip") });
+
+            _effects.Show(VehicleMotorInput.Idle, Flying(loadFactor: 9f));
+
+            Assert.That(_effects.VaporHandles, Is.Empty);
+            Assert.That(Trails(), Has.Count.EqualTo(1));
+            Assert.That(Trails()[0].widthMultiplier, Is.EqualTo(AircraftEffects.CodeVaporWidth).Within(Epsilon));
+            Assert.That(Trails()[0].emitting, Is.True);
+        }
+
+        [Test]
+        public void TheVaporEffectReferenceCarriesBothSlots()
+        {
+            var prefab = new GameObject("VaporPrefab");
+            _created.Add(prefab);
+            var asset = ScriptableObject.CreateInstance<RecordingEffectAsset>();
+            _created.Add(asset);
+            _effects.VaporPrefab = prefab;
+            _effects.VaporEffect = asset;
+
+            Assert.That(_effects.VaporEffectReference, Is.EqualTo(new EffectReference(asset, prefab)));
+        }
+
+        [Test]
         public void TheCodeBuiltVaporSitsAtTheWingEnds()
         {
             var wing = GameObject.CreatePrimitive(PrimitiveType.Cube);

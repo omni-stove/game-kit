@@ -92,7 +92,7 @@ namespace GameKit.Runtime.Surfaces
                     problems.Add($"{label} uses a material id already used by another entry");
                 }
 
-                if (entry.Decal == null && entry.Effect == null && entry.Sound == null)
+                if (entry.Decal == null && !entry.EffectReference.IsSet && entry.Sound == null)
                 {
                     problems.Add($"{label} has no decal, effect or sound");
                 }
@@ -129,7 +129,11 @@ namespace GameKit.Runtime.Surfaces
         [SerializeField, Min(0.001f), Tooltip("着弾の跡の一辺の長さ (m)")]
         private float _decalSize = DefaultDecalSize;
 
-        [SerializeField, Tooltip("当たったところに出すエフェクト。+Z を面の法線に向けて置く。空なら出さない")]
+        // 素のプレハブの欄を残したのは、この欄が入る前に作ったカタログの参照を外さないため。
+        [SerializeField, Tooltip("当たったところに出すエフェクトのアセット。+Z を面の法線に向けて出す。置いてあれば下のプレハブより先に使う")]
+        private EffectAsset _effectAsset;
+
+        [SerializeField, Tooltip("当たったところに出すエフェクトのプレハブ。+Z を面の法線に向けて置く。エフェクトのアセットもこれも空なら出さない")]
         private GameObject _effect;
 
         [SerializeField, Tooltip("当たったときの音。空なら鳴らさない")]
@@ -148,6 +152,12 @@ namespace GameKit.Runtime.Surfaces
             _sound = sound;
         }
 
+        public SurfaceImpactAssets(string materialId, Material decal, float decalSize, EffectAsset effectAsset, GameObject effect, AudioClip sound)
+            : this(materialId, decal, decalSize, effect, sound)
+        {
+            _effectAsset = effectAsset;
+        }
+
         public string MaterialId => SurfaceMaterialId.Normalize(_materialId);
 
         // 破棄されたアセットや参照切れも空とみなし、使う側が ?. や is null で比べても黙れるよう、Unity の == null で null にそろえる。
@@ -155,7 +165,14 @@ namespace GameKit.Runtime.Surfaces
 
         public float DecalSize => _decalSize;
 
+        public EffectAsset EffectAsset => _effectAsset != null ? _effectAsset : null;
+
         public GameObject Effect => _effect != null ? _effect : null;
+
+        public EffectReference EffectReference => new EffectReference(_effectAsset, _effect);
+
+        // 中身の無いアセット (プレハブの空の PrefabEffectAsset など) は置かれていないとみなし、プレハブに回す。
+        public EffectAsset PlayableEffectAsset => _effectAsset != null && _effectAsset.IsPlayable ? _effectAsset : null;
 
         public AudioClip Sound => _sound != null ? _sound : null;
     }

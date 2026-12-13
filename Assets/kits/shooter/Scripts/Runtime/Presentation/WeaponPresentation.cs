@@ -51,6 +51,8 @@ namespace Shooter.Runtime
         private static WeaponPresentation _lastShotPresenter;
         private static bool _warnedMissingCatalog;
 
+        private readonly List<KeyValuePair<IEffectHandle, float>> _assetEffects =
+            new List<KeyValuePair<IEffectHandle, float>>();
         private readonly Dictionary<GameObject, PresentationPool<PooledEffect>> _effectPools =
             new Dictionary<GameObject, PresentationPool<PooledEffect>>();
 
@@ -332,11 +334,13 @@ namespace Shooter.Runtime
                 RetargetTracer(tracer, impact.Point, now);
             }
 
+            EffectAsset effectAsset = null;
             GameObject effect;
             AudioClip sound;
             if (surfaces != null)
             {
-                effect = surface?.Effect;
+                effectAsset = surface?.PlayableEffectAsset;
+                effect = effectAsset == null ? surface?.Effect : null;
                 sound = surface?.Sound;
                 if (surface != null && surface.Decal != null && !impact.IsCharacter)
                 {
@@ -350,9 +354,25 @@ namespace Shooter.Runtime
             }
 
             var normal = impact.Normal.sqrMagnitude > 0f ? impact.Normal.normalized : Vector3.up;
-            if (effect != null)
+            var facing = Quaternion.LookRotation(normal);
+            if (effectAsset != null)
             {
-                SpawnEffect(effect, ImpactSparkCapacity, impact.Point, Quaternion.LookRotation(normal), now);
+                // 終わらないアセットでも複製がたまらないよう、プールと同じ秒数と件数で呼び手が Stop する。親は撃った者が消えても見せるため付けない。
+                var handle = effectAsset.Play(impact.Point, facing, null);
+                if (handle != null)
+                {
+                    if (_assetEffects.Count >= ImpactSparkCapacity)
+                    {
+                        _assetEffects[0].Key.Stop(true);
+                        _assetEffects.RemoveAt(0);
+                    }
+
+                    _assetEffects.Add(new KeyValuePair<IEffectHandle, float>(handle, now + PooledEffect.DefaultSeconds));
+                }
+            }
+            else if (effect != null)
+            {
+                SpawnEffect(effect, ImpactSparkCapacity, impact.Point, facing, now);
             }
 
             if (sound != null && TakeImpactSoundSlot(catalog))
@@ -391,6 +411,15 @@ namespace Shooter.Runtime
             }
 
             _sounds?.ReleaseDue(now);
+
+            for (var i = _assetEffects.Count - 1; i >= 0; i--)
+            {
+                if (_assetEffects[i].Value <= now)
+                {
+                    _assetEffects[i].Key.Stop(false);
+                    _assetEffects.RemoveAt(i);
+                }
+            }
 
             if (_tracers == null)
             {
@@ -765,6 +794,12 @@ namespace Shooter.Runtime
                 pool.ReleaseDue(float.PositiveInfinity);
             }
 
+            foreach (var entry in _assetEffects)
+            {
+                entry.Key.Stop(true);
+            }
+
+            _assetEffects.Clear();
             _tracers?.ReleaseDue(float.PositiveInfinity);
             _sounds?.ReleaseDue(float.PositiveInfinity);
             _pendingTracer = null;

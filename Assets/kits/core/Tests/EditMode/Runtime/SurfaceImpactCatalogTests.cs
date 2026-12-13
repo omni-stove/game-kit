@@ -99,6 +99,64 @@ namespace GameKit.Runtime.Tests
         }
 
         [Test]
+        public void AnEffectAssetIsPlayableOnlyWhenItHasSomethingToPlay()
+        {
+            var prefab = Track(new GameObject("MetalHit"));
+            var asset = Track(ScriptableObject.CreateInstance<RecordingEffectAsset>());
+            var entry = new SurfaceImpactAssets("metal", null, 0.1f, asset, prefab, null);
+
+            Assert.That(entry.EffectAsset, Is.SameAs(asset));
+            Assert.That(entry.Effect, Is.SameAs(prefab), "the prefab slot is kept next to the asset");
+            Assert.That(entry.PlayableEffectAsset, Is.SameAs(asset));
+            Assert.That(entry.EffectReference, Is.EqualTo(new EffectReference(asset, prefab)));
+
+            asset.Playable = false;
+            Assert.That(entry.PlayableEffectAsset, Is.Null, "an asset with nothing to play leaves the prefab in charge");
+            Assert.That(entry.EffectAsset, Is.SameAs(asset));
+
+            var prefabOnly = new SurfaceImpactAssets("metal", null, 0.1f, prefab, null);
+            Assert.That(prefabOnly.EffectAsset, Is.Null);
+            Assert.That(prefabOnly.PlayableEffectAsset, Is.Null);
+            Assert.That(prefabOnly.EffectReference, Is.EqualTo(new EffectReference(prefab)));
+
+            var bare = new SurfaceImpactAssets("metal", null, 0.1f, null, null);
+            Assert.That(bare.PlayableEffectAsset, Is.Null);
+            Assert.That(bare.EffectReference.IsSet, Is.False);
+        }
+
+        [Test]
+        public void ADestroyedEffectAssetReadsAsEmpty()
+        {
+            var asset = Track(ScriptableObject.CreateInstance<RecordingEffectAsset>());
+            var entry = new SurfaceImpactAssets("metal", null, 0.1f, asset, null, null);
+            Object.DestroyImmediate(asset);
+
+            Assert.That(ReferenceEquals(entry.EffectAsset, null), Is.True);
+            Assert.That(ReferenceEquals(entry.PlayableEffectAsset, null), Is.True);
+        }
+
+        [Test]
+        public void AnEntryWithOnlyAnEffectAssetPassesValidation()
+        {
+            var asset = Track(ScriptableObject.CreateInstance<RecordingEffectAsset>());
+            var effectOnly = new SurfaceImpactAssets("metal", null, 0.1f, asset, null, null);
+
+            Assert.DoesNotThrow(() => Catalog(Entry("default"), effectOnly).Validate());
+        }
+
+        [Test]
+        public void AnEntryWhoseOnlyEffectAssetHasNothingToPlayFailsValidation()
+        {
+            var asset = Track(ScriptableObject.CreateInstance<RecordingEffectAsset>());
+            asset.Playable = false;
+            var catalog = Catalog(Entry("default"), new SurfaceImpactAssets("metal", null, 0.1f, asset, null, null));
+
+            var thrown = Assert.Throws<CatalogValidationException>(() => catalog.Validate());
+
+            Assert.That(thrown.Message, Does.Contain("surface #1 ('metal') has no decal, effect or sound"));
+        }
+
+        [Test]
         public void EntriesNormalizeTheirMaterialId()
         {
             Assert.That(new SurfaceImpactAssets(" wood ", null, 0.1f, null, null).MaterialId, Is.EqualTo("wood"));
