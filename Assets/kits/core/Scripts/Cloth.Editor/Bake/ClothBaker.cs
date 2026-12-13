@@ -125,10 +125,18 @@ namespace GameKit.Cloth.Editor
             }
 
             // 焼き直しても clip と位置テクスチャを指している参照が切れないよう、同じアセットの中身だけを入れ替える。
-            Undo.RecordObject(target, "Bake Cloth");
+            var positions = FindPositions(target);
+            if (positions == null)
+            {
+                Undo.RecordObject(target, "Bake Cloth");
+            }
+            else
+            {
+                Undo.RecordObjects(new UnityEngine.Object[] { target, positions }, "Bake Cloth");
+            }
+
             EditorUtility.CopySerialized(clip, target);
             target.name = name;
-            var positions = FindPositions(target);
             if (positions == null)
             {
                 result.Positions.name = name + PositionsNameSuffix;

@@ -15,9 +15,12 @@ namespace GameKit.Cloth.Editor
         }
 
         [MenuItem(MenuPath, true)]
-        private static bool CanBakeFromMenu()
+        private static bool CanBakeFromMenu(MenuCommand command)
         {
-            return !EditorApplication.isPlayingOrWillChangePlaymode;
+            // Prefab アセットはそのまま揺らせない（親の設定や骨の書き換えが起きる）ので、シーン上のものだけを対象にする。
+            return !EditorApplication.isPlayingOrWillChangePlaymode
+                && command.context != null
+                && !EditorUtility.IsPersistent(command.context);
         }
 
         public static ClothBakedClip Bake(ClothDeformer deformer)
