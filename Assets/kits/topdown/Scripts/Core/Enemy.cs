@@ -64,6 +64,14 @@ namespace TopDown.Core
 
         public bool IsDashing => Dash.IsActive;
 
+        // 溜めの間は Game.Step が動かさないので、歩いていないとみなす。
+        public bool IsMoving => MoveSpeed > 0f && !IsAttacking;
+
+        // 被弾の姿を見せる残りの秒。
+        public float HurtSeconds { get; internal set; }
+
+        public bool IsHurt => HurtSeconds > 0f;
+
         // 毎フレーム動く向き (水平・長さ 1) と速さ。止まるなら速さが 0。
         public Vector3 MoveDirection { get; private set; }
 

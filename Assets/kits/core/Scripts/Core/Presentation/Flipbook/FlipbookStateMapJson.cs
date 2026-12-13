@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 
 namespace GameKit.Core
@@ -21,14 +22,33 @@ namespace GameKit.Core
 
         public static FlipbookStateMap Parse(string text, string sourceName)
         {
-            return SpecJsonReader.Read(text, sourceName, _kind, ItemNames, fields =>
+            return SpecJsonReader.Read(text, sourceName, _kind, ItemNames, ReadMap);
+        }
+
+        // キットの調整値の JSON に囲みとして書いた表を読む。囲みが無ければ fallback をそのまま返す。
+        public static FlipbookStateMap Read(ServerDataJson.Fields parent, string name, FlipbookStateMap fallback)
+        {
+            if (parent == null)
             {
-                // 配列の書き忘れを空の表と取り違えないよう、項目は必ず書かせる。
-                var states = SpecJsonReader.ReadUniqueList(
-                    fields, StatesItem, StateKeyItem, StateItemNames, ReadState, s => s.StateKey, "state", MissingList.Required);
-                var fallback = fields.ReadString(FallbackClipIdItem, string.Empty);
-                return SpecJsonReader.Build(fields, ItemNames, () => new FlipbookStateMap(states, fallback));
-            });
+                throw new ArgumentNullException(nameof(parent));
+            }
+
+            if (fallback == null)
+            {
+                throw new ArgumentNullException(nameof(fallback));
+            }
+
+            var fields = parent.Object(name, ItemNames);
+            return fields == null ? fallback : ReadMap(fields);
+        }
+
+        private static FlipbookStateMap ReadMap(ServerDataJson.Fields fields)
+        {
+            // 配列の書き忘れを空の表と取り違えないよう、項目は必ず書かせる。
+            var states = SpecJsonReader.ReadUniqueList(
+                fields, StatesItem, StateKeyItem, StateItemNames, ReadState, s => s.StateKey, "state", MissingList.Required);
+            var fallback = fields.ReadString(FallbackClipIdItem, string.Empty);
+            return SpecJsonReader.Build(fields, ItemNames, () => new FlipbookStateMap(states, fallback));
         }
 
         private static FlipbookStateClip ReadState(ServerDataJson.Fields entry)
