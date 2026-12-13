@@ -60,6 +60,25 @@ namespace GameKit.Cloth.Editor.Tests
         }
 
         [Test]
+        public void TheLodStepNamesTheKeyAndFieldsAndItsJsonReads()
+        {
+            const string json = "{ \"_frameRate\": 30, \"_duration\": 2, \"_lod\": { \"_levels\": [ { \"_ratio\": 0.5, \"_maxError\": 0.01 } ] } }";
+            var readme = ReadReadme();
+
+            Assert.That(readme, Does.Contain("`_lod`"));
+            Assert.That(typeof(ClothBakeSpec).GetField("_lod", Fields), Is.Not.Null);
+            Assert.That(typeof(ClothPlaybackSpec).GetField("_lodTransitionHeights", Fields), Is.Not.Null);
+            Assert.That(readme, Does.Contain("`" + ObjectNames.NicifyVariableName("_lodTransitionHeights") + "`"));
+            Assert.That(readme, Does.Contain(json));
+
+            var spec = ClothBakeCommandLine.ParseSpec(json, "README");
+
+            Assert.That(spec.MakesLods, Is.True);
+            Assert.That(spec.Lod.Levels.Count, Is.EqualTo(1));
+            Assert.That(spec.Lod.Levels[0].Ratio, Is.EqualTo(0.5f));
+        }
+
+        [Test]
         public void TheDemoStepNamesItsMenuAndMethod()
         {
             var readme = ReadReadme();
