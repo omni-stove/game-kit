@@ -1,0 +1,35 @@
+{
+    "name": "GameKit.Effekseer.Tests",
+    "rootNamespace": "GameKit.Effekseer.Tests",
+    "references": [
+        "GameKit.Runtime",
+        "GameKit.Editor",
+        "GameKit.Effekseer",
+        "GameKit.Effekseer.Editor",
+        "Effekseer",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS",
+        "GAMEKIT_EFFEKSEER"
+    ],
+    "versionDefines": [
+        {
+            "name": "com.effekseer.effekseer",
+            "expression": "",
+            "define": "GAMEKIT_EFFEKSEER"
+        }
+    ],
+    "noEngineReferences": false
+}
