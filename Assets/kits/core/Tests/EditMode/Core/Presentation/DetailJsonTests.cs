@@ -14,7 +14,9 @@ namespace GameKit.Core.Tests
         private static readonly float[] _descending = { 5f, 3f };
         private static readonly float[] _single = { 5f };
         private static readonly float[] _pair = { 10f, 20f };
-        private static readonly DetailSpec _kitDefault = new DetailSpec(new[] { 15f }, cullDistance: 40f, hysteresis: 2f, checksPerFrame: 16);
+        private static readonly float[] _twoLevels = { 20f, 40f };
+        private static readonly float[] _kitLevels = { 15f };
+        private static readonly DetailSpec _kitDefault = new DetailSpec(_kitLevels,cullDistance: 40f, hysteresis: 2f, checksPerFrame: 16);
 
         private static readonly string[] _itemNames = { "levels", "cullDistance", "hysteresis", "checksPerFrame" };
 
@@ -37,7 +39,7 @@ namespace GameKit.Core.Tests
         {
             var spec = Parse("{\"detail\": {\"levels\": [20, 40], \"cullDistance\": 60, \"hysteresis\": 1.5, \"checksPerFrame\": 32}}");
 
-            Assert.That(spec.LevelDistances, Is.EqualTo(new[] { 20f, 40f }));
+            Assert.That(spec.LevelDistances, Is.EqualTo(_twoLevels));
             Assert.That(spec.LevelCount, Is.EqualTo(3));
             Assert.That(spec.CullDistance, Is.EqualTo(60f));
             Assert.That(spec.Culls, Is.True);
@@ -59,7 +61,7 @@ namespace GameKit.Core.Tests
             var spec = Parse("{\"detail\": {\"cullDistance\": 25}}");
 
             Assert.That(spec.CullDistance, Is.EqualTo(25f));
-            Assert.That(spec.LevelDistances, Is.EqualTo(new[] { 15f }));
+            Assert.That(spec.LevelDistances, Is.EqualTo(_kitLevels));
             Assert.That(spec.Hysteresis, Is.EqualTo(2f));
             Assert.That(spec.ChecksPerFrame, Is.EqualTo(16));
         }

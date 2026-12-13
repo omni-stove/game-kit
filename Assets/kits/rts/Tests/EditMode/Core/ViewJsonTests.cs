@@ -10,6 +10,8 @@ namespace Rts.Core.Tests
     {
         private const string _source = "Rts/view";
 
+        private static readonly float[] _twelve = { 12f };
+
         [Test]
         public void TheShippedViewMatchesTheDefault()
         {
@@ -33,7 +35,7 @@ namespace Rts.Core.Tests
         {
             var view = ViewJson.Parse(Json.Of("{ 'detail': { 'levels': [12], 'cullDistance': 30 } }"), _source);
 
-            Assert.That(view.Detail.LevelDistances, Is.EqualTo(new[] { 12f }));
+            Assert.That(view.Detail.LevelDistances, Is.EqualTo(_twelve));
             Assert.That(view.Detail.CullDistance, Is.EqualTo(30f));
             Assert.That(view.Detail.Hysteresis, Is.EqualTo(DetailSpec.DefaultHysteresis));
             Assert.That(view.Detail.ChecksPerFrame, Is.EqualTo(DetailSpec.DefaultChecksPerFrame));

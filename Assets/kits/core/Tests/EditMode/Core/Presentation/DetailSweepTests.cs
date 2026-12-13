@@ -10,6 +10,7 @@ namespace GameKit.Core.Tests
         private static readonly int[] _afterRefusal = { 0, 4 };
         private static readonly int[] _listAfterRefusal = { 0, 4, 2, 3 };
         private static readonly int[] _fromTheTop = { 7 };
+        private static readonly int[] _wrapped = { 4, 0 };
 
         [Test]
         public void EachStepVisitsNoMoreThanTheLimitAndCarriesOn()
@@ -28,7 +29,7 @@ namespace GameKit.Core.Tests
 
             visited.Clear();
             Assert.That(sweep.Step(items, 2, Record(visited)), Is.EqualTo(2));
-            Assert.That(visited, Is.EqualTo(new[] { 4, 0 }), "wraps around to the start");
+            Assert.That(visited, Is.EqualTo(_wrapped), "wraps around to the start");
             Assert.That(sweep.Cursor, Is.EqualTo(1));
         }
 

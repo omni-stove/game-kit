@@ -7,6 +7,7 @@ namespace GameKit.Core.Tests
     public sealed class DetailLevelsTests
     {
         // 段の境目は 10 と 20、30 より遠いと描かない。境目を 1 越えるまで段を変えない。
+        private static readonly float[] _oneLevel = { 10f };
         private static readonly DetailSpec _spec = new DetailSpec(new[] { 10f, 20f }, cullDistance: 30f, hysteresis: 1f);
 
         [Test]
@@ -86,7 +87,7 @@ namespace GameKit.Core.Tests
         [Test]
         public void WithoutACullDistanceNothingIsEverHidden()
         {
-            var spec = new DetailSpec(new[] { 10f });
+            var spec = new DetailSpec(_oneLevel);
 
             Assert.That(DetailLevels.Next(spec, 1e6f, DetailStep.Unknown), Is.EqualTo(new DetailStep(1, true)));
             Assert.That(DetailLevels.Next(spec, float.PositiveInfinity, new DetailStep(0, true)), Is.EqualTo(new DetailStep(1, true)));
@@ -108,7 +109,7 @@ namespace GameKit.Core.Tests
         [Test]
         public void AStepFromOtherDataIsPulledIntoRange()
         {
-            var spec = new DetailSpec(new[] { 10f });
+            var spec = new DetailSpec(_oneLevel);
 
             Assert.That(DetailLevels.Next(spec, 15f, new DetailStep(5, true)), Is.EqualTo(new DetailStep(1, true)));
             Assert.That(DetailLevels.Next(spec, 15f, new DetailStep(1, false)), Is.EqualTo(new DetailStep(1, true)), "the data no longer hides");
