@@ -97,10 +97,13 @@ namespace GameKit.Mesh.Editor
             for (var i = 1; i < result.Levels.Count; i++)
             {
                 var level = result.Levels[i];
-                if (i - 1 < oldChildren.Count)
+                // 読み込み順は段の順と一致しないので、名前 (_LOD{i}) で子を引き当てる。
+                var matched = oldChildren.FindIndex(child => child.name == level.Mesh.name);
+                if (matched >= 0)
                 {
                     // 既にある子へ写して localFileID を残し、置いた LOD からの参照を切らない。
-                    var target = oldChildren[i - 1];
+                    var target = oldChildren[matched];
+                    oldChildren.RemoveAt(matched);
                     EditorUtility.CopySerialized(level.Mesh, target);
                     target.name = level.Mesh.name;
                     UnityObject.DestroyImmediate(level.Mesh);
@@ -114,10 +117,10 @@ namespace GameKit.Mesh.Editor
                 }
             }
 
-            for (var i = result.Levels.Count - 1; i < oldChildren.Count; i++)
+            foreach (var stale in oldChildren)
             {
-                AssetDatabase.RemoveObjectFromAsset(oldChildren[i]);
-                UnityObject.DestroyImmediate(oldChildren[i], true);
+                AssetDatabase.RemoveObjectFromAsset(stale);
+                UnityObject.DestroyImmediate(stale, true);
             }
 
             EditorUtility.SetDirty(saved);
@@ -126,7 +129,7 @@ namespace GameKit.Mesh.Editor
             return new MeshLodResult(levels, null);
         }
 
-        // 読み込んだ順に LOD0, LOD1, ... と並べて返す。
+        // 主を LOD0 に、子を名前の _LOD{n} の番号順に並べて返す。
         public static IReadOnlyList<UnityMesh> Load(string path)
         {
             var meshes = new List<UnityMesh>();
@@ -135,15 +138,25 @@ namespace GameKit.Mesh.Editor
                 meshes.Add(main);
             }
 
+            var children = new List<UnityMesh>();
             foreach (var child in AssetDatabase.LoadAllAssetRepresentationsAtPath(path))
             {
                 if (child is UnityMesh mesh)
                 {
-                    meshes.Add(mesh);
+                    children.Add(mesh);
                 }
             }
 
+            children.Sort((a, b) => LodNumber(a.name).CompareTo(LodNumber(b.name)));
+            meshes.AddRange(children);
             return meshes;
+        }
+
+        private static int LodNumber(string meshName)
+        {
+            const string marker = "_LOD";
+            var at = meshName == null ? -1 : meshName.LastIndexOf(marker, StringComparison.Ordinal);
+            return at >= 0 && int.TryParse(meshName.Substring(at + marker.Length), out var number) ? number : int.MaxValue;
         }
 
         public static string DefaultOutPath(UnityMesh source)
