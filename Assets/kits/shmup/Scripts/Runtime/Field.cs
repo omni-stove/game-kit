@@ -194,6 +194,12 @@ namespace Shmup.Runtime
                 return false;
             }
 
+            // フォールバックの Id では倒れる前と同じ絵のまま残るので、表に down がある時だけ残す。
+            if (_spec.EnemyFlipbook == null || !_spec.EnemyFlipbook.TryGet(FlipbookStates.Down, out _))
+            {
+                return false;
+            }
+
             var clipId = FlipbookStates.ClipFor(_spec.EnemyFlipbook, FlipbookStates.State(enemy, _spec.EnemyHitSeconds, true));
             if (clipId.Length == 0 || !piece.Flipbook.Play(clipId))
             {

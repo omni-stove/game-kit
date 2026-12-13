@@ -326,6 +326,22 @@ namespace Shmup.Tests
         }
 
         [Test]
+        public void AFallenEnemyGoesAtOnceWhenTheMapHasNoDownStateEvenWithAFallbackClip()
+        {
+            var map = new GameKit.Core.FlipbookStateMap(
+                new[] { new GameKit.Core.FlipbookStateClip(FlipbookStates.Idle, FlipbookStates.Idle) },
+                FlipbookStates.Idle);
+            var game = GameWithAWeakEnemyAbove(new Spec(enemyFlipbook: map));
+            var look = new Look(new[] { new LookEntry<GameObject>(WeakEnemyVisualId, FlipbookPrefab("FlipbookEnemy")) });
+            _field = Field.Create(game, look);
+
+            ShootUntilKilled(game);
+
+            Assert.That(_field.FallingCount, Is.Zero);
+            Assert.That(_field.EnemyViewCount, Is.Zero);
+        }
+
+        [Test]
         public void AFallenStandInOrADownTimeOfZeroGoesAtOnce()
         {
             var standIn = GameWithAWeakEnemyAbove(Spec.Default);
