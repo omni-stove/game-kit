@@ -27,6 +27,11 @@ namespace GameKit.Core.Tests
                 typeof(SoundCueSubtitleJson),
                 typeof(HealthBarSpec),
                 typeof(HealthBarJson),
+                typeof(DetailSpec),
+                typeof(DetailJson),
+                typeof(DetailStep),
+                typeof(DetailLevels),
+                typeof(DetailSweep),
             },
             new[]
             {
@@ -35,6 +40,11 @@ namespace GameKit.Core.Tests
                 typeof(MenuFocus),
                 typeof(HealthBarSpec),
                 typeof(HealthBarJson),
+                typeof(DetailSpec),
+                typeof(DetailJson),
+                typeof(DetailStep),
+                typeof(DetailLevels),
+                typeof(DetailSweep),
             });
 
         [Test]

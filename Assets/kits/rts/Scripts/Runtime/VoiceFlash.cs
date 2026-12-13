@@ -30,6 +30,7 @@ namespace Rts.Runtime
 
         private GameObject _root;
         private GameObject _mark;
+        private BattleStage _stage;
         private MapPoint? _target;
         private float _seconds;
         private float _blinkSeconds;
@@ -84,6 +85,7 @@ namespace Rts.Runtime
             _blinkSeconds = float.IsNaN(blinkSeconds) || float.IsInfinity(blinkSeconds) ? 0f : Mathf.Max(0f, blinkSeconds);
             _elapsed = 0f;
             _target = target;
+            _stage = stage;
             EnsureRoot(stage);
 
             foreach (var id in ids)
@@ -161,6 +163,7 @@ namespace Rts.Runtime
             UnityObjects.DestroySafely(_mark);
             _mark = null;
             _target = null;
+            _stage = null;
             _seconds = 0f;
             _elapsed = 0f;
         }
@@ -236,7 +239,7 @@ namespace Rts.Runtime
             {
                 if (flashed.Ring != null)
                 {
-                    flashed.Ring.SetActive(lit);
+                    flashed.Ring.SetActive(lit && (_stage == null || !_stage.IsCulled(flashed.Id)));
                 }
             }
 
