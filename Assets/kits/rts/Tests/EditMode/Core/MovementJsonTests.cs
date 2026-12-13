@@ -70,6 +70,19 @@ namespace Rts.Core.Tests
             Assert.That(movement.SlotSearchRadius, Is.EqualTo(expected.SlotSearchRadius));
             Assert.That(movement.MaxUnits, Is.EqualTo(expected.MaxUnits));
             Assert.That(movement.DirectRange, Is.EqualTo(expected.DirectRange));
+            Assert.That(movement.MaxFlowFieldBuildsPerUpdate, Is.EqualTo(0));
+            Assert.That(movement.MaxSightLooksPerUpdate, Is.EqualTo(0));
+        }
+
+        [Test]
+        public void TheWorkLimitsPerTickAreReadFromTheData()
+        {
+            var movement = MovementJson.Parse(Json.Of("{ 'maxFlowFieldBuildsPerUpdate': 1, 'maxSightLooksPerUpdate': 20 }"), _source);
+
+            Assert.That(movement.MaxFlowFieldBuildsPerUpdate, Is.EqualTo(1));
+            Assert.That(movement.MaxSightLooksPerUpdate, Is.EqualTo(20));
+            Assert.That(MovementJson.Parse("{}", _source).MaxFlowFieldBuildsPerUpdate, Is.EqualTo(MovementSpec.DefaultMaxFlowFieldBuildsPerUpdate));
+            Assert.That(MovementJson.Parse("{}", _source).MaxSightLooksPerUpdate, Is.EqualTo(MovementSpec.DefaultMaxSightLooksPerUpdate));
         }
 
         [TestCase("{ 'formations': [ { 'id': 'cluster', 'shape': 'triangle' } ] }", "formations[0].shape")]
@@ -84,6 +97,8 @@ namespace Rts.Core.Tests
         [TestCase("{ 'approachCells': 0 }", "approachCells")]
         [TestCase("{ 'slotSearchRadius': -1 }", "slotSearchRadius")]
         [TestCase("{ 'directRange': -1 }", "directRange")]
+        [TestCase("{ 'maxFlowFieldBuildsPerUpdate': -1 }", "maxFlowFieldBuildsPerUpdate")]
+        [TestCase("{ 'maxSightLooksPerUpdate': -1 }", "maxSightLooksPerUpdate")]
         [TestCase("{ 'speed': 1 }", "speed")]
         public void ABadValueIsRefusedAtItsItem(string text, string item)
         {

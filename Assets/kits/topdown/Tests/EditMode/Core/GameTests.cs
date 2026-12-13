@@ -120,6 +120,73 @@ namespace TopDown.Core.Tests
         }
 
         [Test]
+        public void ThePlayerIsMovingOnlyInTheStepItWalks()
+        {
+            var game = Started(Make(new[] { Room("only", At(DummyKind, 5f, 5f)) }, new[] { Dummy() }));
+            Assert.That(game.Player.IsMoving, Is.False);
+
+            game.Step(Move(1f, 0f), _frame);
+            Assert.That(game.Player.IsMoving, Is.True);
+            Assert.That(Poses.Of(game.Player), Is.EqualTo(Pose.Walk));
+
+            game.Step(InputFrame.None, _frame);
+            Assert.That(game.Player.IsMoving, Is.False);
+            Assert.That(Poses.Of(game.Player), Is.EqualTo(Pose.Idle));
+        }
+
+        [Test]
+        public void AStrikeShowsThePlayerHurtForTheTunedSeconds()
+        {
+            var game = Started(Make(new[] { Room("only", At(BiterKind, 0f, -3f)) }, new[] { BiterSpec(10) }, new Spec(hurtPoseSeconds: 0.5f)));
+            Assert.That(game.Player.IsHurt, Is.False);
+
+            for (var i = 0; i < 30 && game.Player.Health.Current == Spec.DefaultPlayerMaxHealth; i++)
+            {
+                game.Step(InputFrame.None, _frame);
+            }
+
+            Assert.That(game.Player.Health.Current, Is.EqualTo(Spec.DefaultPlayerMaxHealth - 10), "the biter has struck");
+            Assert.That(game.Player.HurtSeconds, Is.EqualTo(0.5f).Within(1e-5f));
+            Assert.That(Poses.Of(game.Player), Is.EqualTo(Pose.Hurt));
+
+            Run(game, InputFrame.None, 0.45f);
+            Assert.That(game.Player.IsHurt, Is.True);
+
+            Run(game, InputFrame.None, 0.1f);
+            Assert.That(game.Player.IsHurt, Is.False);
+            Assert.That(game.Player.HurtSeconds, Is.Zero);
+        }
+
+        [Test]
+        public void WithNoHurtSecondsAStrikeShowsNoHurtPose()
+        {
+            var game = Started(Make(new[] { Room("only", At(BiterKind, 0f, -3f)) }, new[] { BiterSpec(10) }, new Spec(hurtPoseSeconds: 0f)));
+
+            Run(game, InputFrame.None, 0.2f);
+
+            Assert.That(game.Player.Health.Current, Is.EqualTo(Spec.DefaultPlayerMaxHealth - 10));
+            Assert.That(game.Player.IsHurt, Is.False);
+        }
+
+        [Test]
+        public void ASwingThatLeavesTheEnemyStandingShowsItHurt()
+        {
+            var game = Started(Make(new[] { Room("only", At(DummyKind, 0f, -3.5f)) }, new[] { Dummy(100) }));
+            Assert.That(game.Enemies[0].IsHurt, Is.False);
+
+            game.Step(Swing, _frame);
+            Run(game, InputFrame.None, 0.2f);
+
+            Assert.That(game.Enemies[0].Health.Current, Is.EqualTo(100 - Spec.DefaultAttackDamage));
+            Assert.That(game.Enemies[0].IsHurt, Is.True);
+            Assert.That(Poses.Of(game.Enemies[0]), Is.EqualTo(Pose.Hurt));
+
+            Run(game, InputFrame.None, Spec.DefaultHurtPoseSeconds);
+            Assert.That(game.Enemies[0].IsHurt, Is.False);
+            Assert.That(Poses.Of(game.Enemies[0]), Is.EqualTo(Pose.Idle), "the dummy holds still");
+        }
+
+        [Test]
         public void APoisonedStrikeKeepsHurtingUntilItWearsOff()
         {
             var poison = new StatusEffectSpec("poison", 1f, 0.5f, 3);

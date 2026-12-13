@@ -28,6 +28,7 @@ namespace Rts.Core
         {
             PanSpeedItem, EdgePanPixelsItem, RotateSpeedItem, ZoomStepItem, MinDistanceItem, MaxDistanceItem, StartDistanceItem, PitchItem,
             BoundsMarginItem, DragPixelsItem, DoubleClickSecondsItem, PickRadiusItem, MinimapSizeItem, MinimapMarginItem, HealthBarJson.Item,
+            DetailJson.Item,
         };
 
         public static ViewSpec Parse(string text, string sourceName)
@@ -49,9 +50,10 @@ namespace Rts.Core
                 var minimapSize = fields.ReadFloat(MinimapSizeItem, ViewSpec.DefaultMinimapSize);
                 var minimapMargin = fields.ReadFloat(MinimapMarginItem, ViewSpec.DefaultMinimapMargin);
                 var healthBar = HealthBarJson.Read(fields, ViewSpec.DefaultHealthBar);
+                var detail = DetailJson.Read(fields, ViewSpec.DefaultDetail);
                 return SpecJsonReader.Build(fields, ItemNames, () => new ViewSpec(
                     panSpeed, edgePanPixels, rotateSpeed, zoomStep, minDistance, maxDistance, startDistance, pitch,
-                    boundsMargin, dragPixels, doubleClickSeconds, pickRadius, minimapSize, minimapMargin, healthBar));
+                    boundsMargin, dragPixels, doubleClickSeconds, pickRadius, minimapSize, minimapMargin, healthBar, detail));
             });
         }
 

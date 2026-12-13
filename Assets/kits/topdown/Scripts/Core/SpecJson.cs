@@ -29,6 +29,8 @@ namespace TopDown.Core
         public const string ScorePerRoomItem = "scorePerRoom";
         public const string StepsPerSecondItem = "stepsPerSecond";
         public const string MaxStepsPerFrameItem = "maxStepsPerFrame";
+        public const string HurtPoseSecondsItem = "hurtPoseSeconds";
+        public const string FlipbookStatesItem = "flipbookStates";
 
         private const string _kind = "top-down tuning JSON";
 
@@ -56,6 +58,8 @@ namespace TopDown.Core
             HealthBarJson.Item,
             StepsPerSecondItem,
             MaxStepsPerFrameItem,
+            HurtPoseSecondsItem,
+            FlipbookStatesItem,
         };
 
         public static Spec Parse(string text, string sourceName)
@@ -64,6 +68,7 @@ namespace TopDown.Core
             {
                 var attack = JsonParts.ReadAttack(fields, AttackItem, Spec.DefaultAttack);
                 var healthBar = HealthBarJson.Read(fields, Spec.DefaultHealthBar);
+                var flipbookStates = FlipbookStateMapJson.Read(fields, FlipbookStatesItem, Spec.DefaultFlipbookStates);
                 return SpecJsonReader.Build(fields, ItemNames, () => new Spec(
                     fields.ReadFloat(PlayerRadiusItem, Spec.DefaultPlayerRadius),
                     fields.ReadFloat(PlayerHeightItem, Spec.DefaultPlayerHeight),
@@ -86,7 +91,9 @@ namespace TopDown.Core
                     fields.ReadInt(ScorePerRoomItem, Spec.DefaultScorePerRoom),
                     healthBar,
                     fields.ReadInt(StepsPerSecondItem, Spec.DefaultStepsPerSecond),
-                    fields.ReadInt(MaxStepsPerFrameItem, Spec.DefaultMaxStepsPerFrame)));
+                    fields.ReadInt(MaxStepsPerFrameItem, Spec.DefaultMaxStepsPerFrame),
+                    fields.ReadFloat(HurtPoseSecondsItem, Spec.DefaultHurtPoseSeconds),
+                    flipbookStates));
             });
         }
 

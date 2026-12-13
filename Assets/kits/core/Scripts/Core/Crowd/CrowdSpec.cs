@@ -17,6 +17,8 @@ namespace GameKit.Core
         public const float DefaultSeparationRadius = 1f;
         public const float DefaultSeparationStrength = 1f;
         public const int DefaultMaxNeighbors = 16;
+        public const int DefaultMaxFlowFieldBuildsPerUpdate = 0;
+        public const int DefaultMaxSightLooksPerUpdate = 0;
 
         // 流れ場と視界は陣営や目的地ごとにマスの数だけ配列を持つので、1 つの格子が数 MB を超えないようマスの数を抑える。
         public const int MaxCells = 1 << 20;
@@ -36,7 +38,9 @@ namespace GameKit.Core
             int maxUnits = DefaultMaxUnits,
             float separationRadius = DefaultSeparationRadius,
             float separationStrength = DefaultSeparationStrength,
-            int maxNeighbors = DefaultMaxNeighbors)
+            int maxNeighbors = DefaultMaxNeighbors,
+            int maxFlowFieldBuildsPerUpdate = DefaultMaxFlowFieldBuildsPerUpdate,
+            int maxSightLooksPerUpdate = DefaultMaxSightLooksPerUpdate)
         {
             CellSize = SpecGuard.PositiveFinite(cellSize, nameof(cellSize));
             OriginX = SpecGuard.Finite(originX, nameof(originX));
@@ -67,6 +71,8 @@ namespace GameKit.Core
             SeparationRadius = SpecGuard.NonNegativeFinite(separationRadius, nameof(separationRadius));
             SeparationStrength = SpecGuard.NonNegativeFinite(separationStrength, nameof(separationStrength));
             MaxNeighbors = SpecGuard.AtLeast(maxNeighbors, 1, nameof(maxNeighbors));
+            MaxFlowFieldBuildsPerUpdate = SpecGuard.AtLeast(maxFlowFieldBuildsPerUpdate, 0, nameof(maxFlowFieldBuildsPerUpdate));
+            MaxSightLooksPerUpdate = SpecGuard.AtLeast(maxSightLooksPerUpdate, 0, nameof(maxSightLooksPerUpdate));
         }
 
         public float CellSize { get; }
@@ -100,6 +106,12 @@ namespace GameKit.Core
         public float SeparationStrength { get; }
 
         public int MaxNeighbors { get; }
+
+        // FlowFieldCache が 1 回の更新で作る流れ場の数の上限。0 なら上限なし。
+        public int MaxFlowFieldBuildsPerUpdate { get; }
+
+        // VisionGrid が 1 回の更新で視界を計算する見る側 (ユニットや建物) の数の上限。0 なら上限なし。
+        public int MaxSightLooksPerUpdate { get; }
 
         public override string ToString()
         {

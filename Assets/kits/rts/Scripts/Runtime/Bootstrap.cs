@@ -310,7 +310,7 @@ namespace Rts.Runtime
             Mode = PointerMode.Select;
             PlacingBuildingId = null;
 
-            Stage = BattleStage.Create(Match, _look, _text, View.HealthBar);
+            Stage = BattleStage.Create(Match, _look, _text, View.HealthBar, View.Detail);
             Minimap = new GridMinimap(Match.Game.Map.Width, Match.Game.Map.Height);
             MinimapPaint.Repaint(Minimap, Match, PlayerFactionId, _look.Colors);
             CameraRig = new OverheadCamera(View.Camera, Stage.Frame, StartFocus());
@@ -1075,6 +1075,7 @@ namespace Rts.Runtime
             var selected = Selection.BuildingId != 0 ? new[] { Selection.BuildingId } : (IReadOnlyCollection<int>)Selection.Units;
             Stage.Sync(Match, PlayerFactionId, selected, alpha, _previous);
             Stage.FaceLabels(_camera);
+            Stage.ShowDetail(_camera);
         }
 
         private MapPoint StartFocus()

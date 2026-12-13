@@ -62,6 +62,13 @@ namespace TopDown.Runtime
         [SerializeField]
         private List<StandInTint> _enemyTints = new List<StandInTint>();
 
+        // 差し替えたプレハブが SpriteFlipbook を持つときだけ入り、ほかは空のまま残る。
+        [SerializeField]
+        private SpriteFlipbook _playerFlipbook;
+
+        [SerializeField]
+        private List<SpriteFlipbook> _enemyFlipbooks = new List<SpriteFlipbook>();
+
         // 体の形 (半径・高さ・差し替えの Id) は作るときに一度だけ決まるので、組んだときの値を控えて Fits で比べる。
         [SerializeField]
         private string _shape;
@@ -111,6 +118,7 @@ namespace TopDown.Runtime
             var spec = game.Content.Spec;
             stage._player = Actor(
                 PlayerName, root.transform, look.Player.Asset, spec.PlayerRadius, spec.PlayerHeight, PlayerColor, material, out stage._playerTint);
+            stage._playerFlipbook = FlipbookOf(stage._player);
             stage._playerBar = HealthBars.Create(stage._player, spec.PlayerHeight, spec.HealthBar, look.HealthBar.Asset, BarColor, material);
 
             foreach (var enemy in game.Enemies)
@@ -120,6 +128,7 @@ namespace TopDown.Runtime
                     EnemyNamePrefix + enemy.Index, root.transform, look.EnemyPrefab(kind.VisualId), kind.Radius, kind.Height, EnemyColor, material, out var tint);
                 stage._enemies.Add(piece);
                 stage._enemyTints.Add(tint);
+                stage._enemyFlipbooks.Add(FlipbookOf(piece));
                 stage._enemyBars.Add(HealthBars.Create(piece, kind.Height, spec.HealthBar, look.HealthBar.Asset, BarColor, material));
                 stage._enemyKinds.Add(kind.Id);
             }
@@ -137,7 +146,7 @@ namespace TopDown.Runtime
             var text = new System.Text.StringBuilder();
             text.Append(Number(spec.PlayerRadius)).Append('/').Append(Number(spec.PlayerHeight));
             text.Append('|').Append(Number(bar.Width)).Append('/').Append(Number(bar.Height)).Append('/').Append(Number(bar.Depth))
-                .Append('/').Append(Number(bar.Gap));
+                .Append('/').Append(Number(bar.Gap)).Append('/').Append(bar.Facing);
             foreach (var enemy in game.Enemies)
             {
                 var kind = enemy.Spec;
@@ -205,6 +214,7 @@ namespace TopDown.Runtime
                 || !AllSet(_enemies, game.Enemies.Count) || !AllSet(_enemyBars, game.Enemies.Count)
                 || _enemyKinds == null || _enemyKinds.Count != game.Enemies.Count
                 || _enemyTints == null || _enemyTints.Count != game.Enemies.Count
+                || _enemyFlipbooks == null || _enemyFlipbooks.Count != game.Enemies.Count
                 || !string.Equals(_shape, ShapeOf(game), StringComparison.Ordinal))
             {
                 return false;
@@ -256,9 +266,12 @@ namespace TopDown.Runtime
                 _doors[i].gameObject.SetActive(!game.IsDoorOpen(i));
             }
 
+            var spec = game.Content.Spec;
+            var screenUp = Poses.ScreenUp(spec.CameraOffset);
             var player = game.Player;
             PlaceActor(_player, player.Position, player.Facing);
-            ScaleBar(_playerBar, player.Health);
+            ScaleBar(_playerBar, player.Health, spec.HealthBar);
+            Animate(_playerFlipbook, spec.FlipbookStates, Poses.Of(player), Poses.HeadingOf(player.Facing, screenUp));
             if (_playerTint != null)
             {
                 _playerTint.Color = player.IsDodging ? DodgeColor
@@ -276,7 +289,12 @@ namespace TopDown.Runtime
                 }
 
                 PlaceActor(_enemies[i], enemy.Position, enemy.Facing);
-                ScaleBar(_enemyBars[i], enemy.Health);
+                ScaleBar(_enemyBars[i], enemy.Health, spec.HealthBar);
+                if (i < _enemyFlipbooks.Count)
+                {
+                    Animate(_enemyFlipbooks[i], spec.FlipbookStates, Poses.Of(enemy), Poses.HeadingOf(enemy.Facing, screenUp));
+                }
+
                 if (i < _enemyTints.Count && _enemyTints[i] != null)
                 {
                     _enemyTints[i].Color = enemy.IsAttacking ? WindupColor
@@ -325,12 +343,40 @@ namespace TopDown.Runtime
             }
         }
 
-        private static void ScaleBar(Transform bar, GameKit.Core.Health health)
+        private static void ScaleBar(Transform bar, GameKit.Core.Health health, GameKit.Core.HealthBarSpec spec)
         {
             HealthBars.Show(bar, health.Current, health.Max);
 
+            // 向き方を選んだときは HealthBars が付けた FaceCamera が LateUpdate でカメラへ向ける。ここで世界の向きへ戻すと、その間に向きを読む物へ違う向きを見せてしまう。
+            if (spec.Facing != GameKit.Core.CameraFacing.None)
+            {
+                return;
+            }
+
             // 体の向きに合わせて回ると、上から見たときに長さで残りを読めなくなるので、世界の向きにそろえる。
             bar.rotation = Quaternion.identity;
+        }
+
+        // 表に当てはまるクリップが無ければ、今のクリップのまま流し続ける。
+        private static void Animate(SpriteFlipbook flipbook, GameKit.Core.FlipbookStateMap states, Pose pose, Heading heading)
+        {
+            if (flipbook == null)
+            {
+                return;
+            }
+
+            // 体は向きに合わせて Y 軸まわりに回るが、画面上の向きでクリップを選ぶので、絵は体の回転から外して世界の向きにそろえる。
+            flipbook.transform.rotation = Quaternion.identity;
+            var clipId = Poses.ClipFor(states, pose, heading);
+            if (clipId.Length > 0)
+            {
+                flipbook.Play(clipId);
+            }
+        }
+
+        private static SpriteFlipbook FlipbookOf(Transform piece)
+        {
+            return piece.GetComponentInChildren<SpriteFlipbook>(true);
         }
 
         // 床・壁・扉は根を箱の大きさに伸ばすので、中身は 1 x 1 x 1 で作る。

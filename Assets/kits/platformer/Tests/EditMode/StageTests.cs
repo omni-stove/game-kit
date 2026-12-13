@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using GameKit.Core;
 using GameKit.Runtime;
 using NUnit.Framework;
 using Platformer.Core;
@@ -222,6 +223,119 @@ namespace Platformer.Tests
             Assert.That(stage.PlayerBody.Find(MarkerName), Is.Not.Null);
         }
 
+        [Test]
+        public void StandInsHaveNoFlipbookToPlay()
+        {
+            var game = new Game(Content.Default);
+            var stage = Create(game, new Look());
+
+            game.Step(new InputFrame(1f, false, false, false));
+            stage.Sync(game);
+
+            Assert.That(stage.PlayerFlipbook, Is.Null);
+            Assert.That(stage.EnemyFlipbooks, Has.Count.EqualTo(stage.Enemies.Count));
+            Assert.That(stage.EnemyFlipbooks, Has.All.Null);
+            Assert.That(IsStandIn(stage.Player), Is.True);
+        }
+
+        [Test]
+        public void ASwappedInModelWithoutAFlipbookHasNoneToPlay()
+        {
+            var game = new Game(TwoRooms());
+
+            var stage = Create(game, new Look(player: Prefab("CustomPlayer")));
+
+            Assert.That(stage.PlayerFlipbook, Is.Null);
+        }
+
+        [Test]
+        public void ThePlayerFlipbookFollowsTheStateOfTheGame()
+        {
+            var game = new Game(TwoRooms());
+            var stage = Create(game, new Look(player: FlipbookPrefab("FlipbookPlayer", ActorStates.All)));
+            var flipbook = stage.PlayerFlipbook;
+            Assert.That(flipbook, Is.Not.Null);
+
+            game.Step(InputFrame.None);
+            stage.Sync(game);
+            Assert.That(flipbook.ClipId, Is.EqualTo(ActorStates.Idle));
+            Assert.That(flipbook.Renderer.sprite.name, Is.EqualTo(ActorStates.Idle));
+
+            for (var i = 0; i < 3; i++)
+            {
+                game.Step(new InputFrame(1f, false, false, false));
+            }
+
+            stage.Sync(game);
+            Assert.That(flipbook.ClipId, Is.EqualTo(ActorStates.Run));
+
+            game.Step(new InputFrame(0f, true, true, false));
+            stage.Sync(game);
+            Assert.That(flipbook.ClipId, Is.EqualTo(ActorStates.Jump));
+
+            game.Step(new InputFrame(0f, false, true, false, true));
+            stage.Sync(game);
+            Assert.That(flipbook.ClipId, Is.EqualTo(ActorStates.Attack));
+            Assert.That(flipbook.Renderer.sprite.name, Is.EqualTo(ActorStates.Attack));
+        }
+
+        [Test]
+        public void AStateMissingFromTheTableKeepsTheClipPlaying()
+        {
+            var states = new FlipbookStateMap(new[] { new FlipbookStateClip(ActorStates.Idle, "stand") });
+            var game = new Game(TwoRooms(new Spec(flipbookStates: states)));
+            var stage = Create(game, new Look(player: FlipbookPrefab("FlipbookPlayer", "stand")));
+            var flipbook = stage.PlayerFlipbook;
+
+            Assert.That(flipbook.ClipId, Is.Empty, "falling at the start is not in the table");
+
+            game.Step(InputFrame.None);
+            stage.Sync(game);
+            Assert.That(flipbook.ClipId, Is.EqualTo("stand"));
+
+            game.Step(new InputFrame(0f, true, true, false));
+            stage.Sync(game);
+            Assert.That(ActorStates.Of(game), Is.EqualTo(ActorStates.Jump));
+            Assert.That(flipbook.ClipId, Is.EqualTo("stand"));
+        }
+
+        [Test]
+        public void ADefeatedEnemyStaysUntilItsDefeatClipEnds()
+        {
+            var prefab = FlipbookPrefab("FlipbookWalker", ActorStates.All);
+            var clips = new TextAsset("{\"clips\": [{\"id\": \"defeated\", \"wrap\": \"Once\"}]}");
+            _made.Add(clips);
+            prefab.GetComponent<SpriteFlipbook>().Clips = clips;
+            var game = new Game(Content.Default);
+            var stage = Create(game, new Look(entries: new[] { new LookEntry<GameObject>("enemy.walker", prefab) }));
+            var enemy = game.Enemies[0];
+            var flipbook = stage.EnemyFlipbooks[0];
+            Assert.That(flipbook, Is.Not.Null);
+
+            enemy.Health.TakeDamage(enemy.Health.Max);
+            stage.Sync(game);
+            Assert.That(flipbook.ClipId, Is.EqualTo(ActorStates.Defeated));
+            Assert.That(stage.Enemies[0].gameObject.activeSelf, Is.True, "the defeat clip is still playing");
+
+            flipbook.Advance(1f);
+            stage.Sync(game);
+            Assert.That(stage.Enemies[0].gameObject.activeSelf, Is.False, "the defeat clip has ended");
+        }
+
+        [Test]
+        public void ADefeatedEnemyWithoutADefeatClipIsHiddenAtOnce()
+        {
+            var prefab = FlipbookPrefab("FlipbookWalker", ActorStates.Idle, ActorStates.Run, ActorStates.Fall);
+            var game = new Game(Content.Default);
+            var stage = Create(game, new Look(entries: new[] { new LookEntry<GameObject>("enemy.walker", prefab) }));
+            var enemy = game.Enemies[0];
+
+            enemy.Health.TakeDamage(enemy.Health.Max);
+            stage.Sync(game);
+
+            Assert.That(stage.Enemies[0].gameObject.activeSelf, Is.False);
+        }
+
         private static Content TwoRooms()
         {
             return TwoRooms(Spec.Default);
@@ -308,6 +422,30 @@ namespace Platformer.Tests
             var prefab = new GameObject(name);
             new GameObject(MarkerName).transform.SetParent(prefab.transform, false);
             _made.Add(prefab);
+            return prefab;
+        }
+
+        private GameObject FlipbookPrefab(string name, params string[] clipIds)
+        {
+            return FlipbookPrefab(name, (IReadOnlyList<string>)clipIds);
+        }
+
+        // クリップごとに 1 コマの絵を入れ、絵の名前をクリップの Id にして、どのクリップの絵が出ているかを見分ける。
+        private GameObject FlipbookPrefab(string name, IReadOnlyList<string> clipIds)
+        {
+            var prefab = Prefab(name);
+            prefab.AddComponent<SpriteRenderer>();
+            var flipbook = prefab.AddComponent<SpriteFlipbook>();
+            var texture = new Texture2D(2, 2);
+            _made.Add(texture);
+            foreach (var clipId in clipIds)
+            {
+                var sprite = Sprite.Create(texture, new Rect(0f, 0f, 2f, 2f), Vector2.zero);
+                sprite.name = clipId;
+                _made.Add(sprite);
+                flipbook.SetFrames(clipId, new[] { sprite });
+            }
+
             return prefab;
         }
     }

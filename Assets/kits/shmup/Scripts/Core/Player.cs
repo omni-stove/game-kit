@@ -28,6 +28,9 @@ namespace Shmup.Core
 
         public bool Focused { get; internal set; }
 
+        // 最後の刻みで動かそうとした向き (長さ 1 か 0)。壁で止まっていても倒した向きを残し、見た目を押している側へ傾け続けるため。
+        public Vector2 Heading { get; private set; }
+
         // 被弾の後の無敵だけを持つ。ボムの無敵は IsBombing で別に出し、見た目を点滅させるのを被弾の後だけにするため。
         public HitInvulnerability HitInvulnerability { get; }
 
@@ -65,7 +68,8 @@ namespace Shmup.Core
         {
             Focused = input.Focus;
             var speed = Focused ? Spec.FocusSpeed : Spec.MoveSpeed;
-            var next = Position + (Direction(input.Move, Spec.StickDeadZone) * (speed * stepSeconds));
+            Heading = Direction(input.Move, Spec.StickDeadZone);
+            var next = Position + (Heading * (speed * stepSeconds));
             var edge = Spec.PlayerEdge;
             Position = new Vector2(
                 Math.Clamp(next.X, edge, Spec.FieldWidth - edge),
