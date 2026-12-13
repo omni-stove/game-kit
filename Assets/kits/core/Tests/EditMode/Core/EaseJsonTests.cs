@@ -81,7 +81,10 @@ namespace GameKit.Core.Tests
         [Test]
         public void EveryKindHasAKey()
         {
-            var kinds = Enum.GetValues<EaseKind>();
+            // Unity の .NET には Enum.GetValues<TEnum>() が無いので、dotnet でだけ出る CA2263 を止める
+#pragma warning disable CA2263
+            var kinds = (EaseKind[])Enum.GetValues(typeof(EaseKind));
+#pragma warning restore CA2263
 
             Assert.That(EaseJson.Keys.Count, Is.EqualTo(kinds.Length));
             Assert.That(EaseJson.Keys, Is.Unique);
