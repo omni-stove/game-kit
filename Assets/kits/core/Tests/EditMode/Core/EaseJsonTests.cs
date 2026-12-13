@@ -12,6 +12,8 @@ namespace GameKit.Core.Tests
 
         private static readonly string[] _expectedItemNames = { "backOvershoot", "elasticPeriod" };
         private static readonly string[] _curveItem = { "curve" };
+        private static readonly string[] _introItem = { "intro" };
+        private static readonly string[] _unknownWobble = { "[Test] 'intro.curve' has the unknown key 'wobble'; using 'linear'" };
 
         [Test]
         public void ReadsEveryItem()
@@ -79,7 +81,7 @@ namespace GameKit.Core.Tests
         [Test]
         public void EveryKindHasAKey()
         {
-            var kinds = (EaseKind[])Enum.GetValues(typeof(EaseKind));
+            var kinds = Enum.GetValues<EaseKind>();
 
             Assert.That(EaseJson.Keys.Count, Is.EqualTo(kinds.Length));
             Assert.That(EaseJson.Keys, Is.Unique);
@@ -119,11 +121,11 @@ namespace GameKit.Core.Tests
         public void AnUnknownKeyInAnItemNamesItsPath()
         {
             var problems = new List<string>();
-            var root = Fields("{\"intro\": {\"curve\": \"wobble\"}}", new[] { "intro" });
+            var root = Fields("{\"intro\": {\"curve\": \"wobble\"}}", _introItem);
             var intro = root.Object("intro", _curveItem);
 
             Assert.That(EaseJson.ReadKind(intro, "curve", EaseKind.EaseOutQuad, _tag, problems), Is.EqualTo(EaseKind.Linear));
-            Assert.That(problems, Is.EqualTo(new[] { "[Test] 'intro.curve' has the unknown key 'wobble'; using 'linear'" }));
+            Assert.That(problems, Is.EqualTo(_unknownWobble));
         }
 
         [Test]
