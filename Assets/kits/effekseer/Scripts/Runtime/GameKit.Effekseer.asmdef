@@ -1,0 +1,25 @@
+{
+    "name": "GameKit.Effekseer",
+    "rootNamespace": "GameKit.Effekseer",
+    "references": [
+        "GameKit.Runtime",
+        "Effekseer"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [
+        "GAMEKIT_EFFEKSEER"
+    ],
+    "versionDefines": [
+        {
+            "name": "com.effekseer.effekseer",
+            "expression": "",
+            "define": "GAMEKIT_EFFEKSEER"
+        }
+    ],
+    "noEngineReferences": false
+}

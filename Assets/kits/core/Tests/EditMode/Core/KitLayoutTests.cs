@@ -17,7 +17,11 @@ namespace GameKit.Core.Tests
         private const string _action3DKit = "action3d";
         private const string _brawlerKit = "brawler";
         private const string _railShooterKit = "railshooter";
+        private const string _effekseerKit = "effekseer";
         private const string _engineFreeSuffix = ".Core";
+
+        // ジャンルを持たず、外のパッケージを core の口につなぐだけのキット。遊びの芯が無いので、エンジンに依らない .Core を求めない。
+        private static readonly string[] _adapterKits = { _effekseerKit };
 
         // 決まりはどのキットにも同じに当てるが、キットのフォルダが消えても黙って通らないよう、今あるジャンルのキットを名前で挙げる。
         private static readonly string[] _genreKits = { _action3DKit, "adv", _brawlerKit, _platformerKit, _railShooterKit, "rpg", _rtsKit, _shmupKit, "shooter", "tactics", _topDownKit };
@@ -53,7 +57,7 @@ namespace GameKit.Core.Tests
         [Test]
         public void EveryGenreKitHasAnEngineFreeCoreAssembly()
         {
-            foreach (var kit in KitFolders().Where(kit => Path.GetFileName(kit) != _coreKit))
+            foreach (var kit in KitFolders().Where(kit => Path.GetFileName(kit) != _coreKit && !_adapterKits.Contains(Path.GetFileName(kit))))
             {
                 var engineFree = Asmdefs(kit)
                     .Where(asmdef => !asmdef.Key.Contains("Samples~", StringComparison.Ordinal))
@@ -63,6 +67,45 @@ namespace GameKit.Core.Tests
                     .ToArray();
                 Assert.That(engineFree, Is.Not.Empty, kit + " has no *" + _engineFreeSuffix + " assembly with noEngineReferences");
             }
+        }
+
+        [Test]
+        public void TheAdapterKitsAreAllChecked()
+        {
+            var names = KitFolders().Select(Path.GetFileName).ToArray();
+
+            foreach (var kit in _adapterKits)
+            {
+                Assert.That(names, Does.Contain(kit));
+            }
+        }
+
+        // 外のパッケージが入っていないプロジェクトでも、キットを入れただけでコンパイルが通るよう、アダプタのキットの asmdef はどれもそのパッケージの define が無ければ外れるようにする。
+        [Test]
+        public void EveryAdapterKitAssemblyBuildsOnlyWithItsPackage()
+        {
+            foreach (var kit in KitFolders().Where(kit => _adapterKits.Contains(Path.GetFileName(kit))))
+            {
+                var asmdefs = Asmdefs(kit).ToArray();
+                Assert.That(asmdefs, Is.Not.Empty, kit);
+                foreach (var asmdef in asmdefs)
+                {
+                    var constraints = (Member(asmdef.Value, "defineConstraints")?.Elements ?? new List<JsonNode>()).Select(node => node.Text).ToArray();
+                    var defines = (Member(asmdef.Value, "versionDefines")?.Elements ?? new List<JsonNode>()).Select(node => Member(node, "define")?.Text).ToArray();
+
+                    Assert.That(defines, Is.Not.Empty, asmdef.Key);
+                    Assert.That(constraints.Intersect(defines), Is.Not.Empty, asmdef.Key);
+                }
+            }
+        }
+
+        [TestCase(_effekseerKit)]
+        public void TheAdapterKitDependsOnTheCoreKitAlone(string name)
+        {
+            var kit = KitFolders().First(folder => Path.GetFileName(folder) == name);
+            var dependencies = Member(Package(kit), "dependencies").Members.Select(member => member.Key).ToArray();
+
+            Assert.That(dependencies, Is.EqualTo(new[] { _corePackage }));
         }
 
         [TestCase(_topDownKit)]
