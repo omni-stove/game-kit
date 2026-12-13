@@ -57,6 +57,10 @@ namespace Shmup.Core.Tests
             Assert.That(spec.PlayerVisualId, Is.EqualTo(expected.PlayerVisualId));
             Assert.That(spec.HitboxVisualId, Is.EqualTo(expected.HitboxVisualId));
             Assert.That(spec.BombVisualId, Is.EqualTo(expected.BombVisualId));
+            AssertSameFlipbook(spec.PlayerFlipbook, expected.PlayerFlipbook, "playerFlipbook");
+            AssertSameFlipbook(spec.EnemyFlipbook, expected.EnemyFlipbook, "enemyFlipbook");
+            Assert.That(spec.EnemyHitSeconds, Is.EqualTo(expected.EnemyHitSeconds));
+            Assert.That(spec.EnemyDownSeconds, Is.EqualTo(expected.EnemyDownSeconds));
         }
 
         [Test]
@@ -231,6 +235,17 @@ namespace Shmup.Core.Tests
             Assert.That(actual.Interval, Is.EqualTo(expected.Interval), owner);
             Assert.That(actual.Radius, Is.EqualTo(expected.Radius), owner);
             Assert.That(actual.VisualId, Is.EqualTo(expected.VisualId), owner);
+        }
+
+        private static void AssertSameFlipbook(FlipbookStateMap actual, FlipbookStateMap expected, string owner)
+        {
+            Assert.That(actual.FallbackClipId, Is.EqualTo(expected.FallbackClipId), owner);
+            Assert.That(actual.States, Has.Count.EqualTo(expected.States.Count), owner);
+            for (var i = 0; i < expected.States.Count; i++)
+            {
+                Assert.That(actual.States[i].StateKey, Is.EqualTo(expected.States[i].StateKey), owner);
+                Assert.That(actual.States[i].ClipId, Is.EqualTo(expected.States[i].ClipId), owner);
+            }
         }
 
         private static void AssertSameSpawn(SpawnSpec actual, SpawnSpec expected, string where)
