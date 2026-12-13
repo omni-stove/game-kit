@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace Shooter.Core
+namespace GameKit.Core
 {
     // どの部品とも地面ともつながっていない部品も作れるが、StructureIntegrity では最初にどこかの部品が壊れた時点で崩落する。
     public sealed class StructureLayout

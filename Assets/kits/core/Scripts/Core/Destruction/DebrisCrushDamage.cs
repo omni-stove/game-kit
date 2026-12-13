@@ -1,6 +1,6 @@
 using System;
 
-namespace Shooter.Core
+namespace GameKit.Core
 {
     // 速さから MinSpeed を引くのは、床に転がっている破片や飛び散る小さな破片が触れただけで体力を減らさないため。
     public sealed class DebrisCrushDamage
