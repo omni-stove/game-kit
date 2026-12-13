@@ -101,7 +101,7 @@ namespace Shooter.Editor
 
             var structure = pillarObject.AddComponent<DestructibleStructure>();
             structure.DestructionEnabled = destructionEnabled;
-            structure.DebrisCrushEnabled = true;
+            pillarObject.AddComponent<StructureDebrisCrush>().CrushEnabled = true;
             return structure;
         }
 

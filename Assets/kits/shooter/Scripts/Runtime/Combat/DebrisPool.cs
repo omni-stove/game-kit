@@ -7,7 +7,7 @@ using UnityEngine;
 namespace Shooter.Runtime
 {
     // 時間を Tick で自分で数えるのは、Update が走らない Edit Mode のテストでも直接進められるようにするため。
-    // 破片の GameObject を使い回さず出すたびに作るのは、出すたびに見た目・重さ・下敷きのダメージ (DebrisCrusher) が違い、前の破片の状態を残さないようにするため。
+    // 破片の GameObject を使い回さず出すたびに作るのは、出すたびに見た目・重さ・後から付けられる部品が違い、前の破片の状態を残さないようにするため。
     // PresentationPool が使い回すのは、破片を入れる枠 (Slot) だけにする。
     [DisallowMultipleComponent]
     public sealed class DebrisPool : MonoBehaviour
@@ -138,19 +138,6 @@ namespace Shooter.Runtime
 
         public GameObject Spawn(Vector3 position, Quaternion rotation, Vector3 size, Material material, Vector3 velocity)
         {
-            return Spawn(position, rotation, size, material, velocity, null, null, null);
-        }
-
-        public GameObject Spawn(
-            Vector3 position,
-            Quaternion rotation,
-            Vector3 size,
-            Material material,
-            Vector3 velocity,
-            DebrisCrushDamage crushDamage,
-            ShotAttribution? attribution,
-            string source)
-        {
             if (!(size.x > 0f) || !(size.y > 0f) || !(size.z > 0f))
             {
                 throw new System.ArgumentOutOfRangeException(nameof(size), size, "size must be positive on every axis");
@@ -180,7 +167,7 @@ namespace Shooter.Runtime
                 debris.transform.localScale = size;
                 if (_debrisPrefab != null)
                 {
-                    // 当たり判定が無いと床をすり抜けて落ち続け、下敷きのダメージ (DebrisCrusher) も起きない。
+                    // 当たり判定が無いと床をすり抜けて落ち続け、下敷きのような当たったときの処理も起きない。
                     if (debris.GetComponentInChildren<Collider>(true) == null)
                     {
                         debris.AddComponent<BoxCollider>();
@@ -199,11 +186,6 @@ namespace Shooter.Runtime
 
                 body.mass = Mathf.Max(0.05f, size.x * size.y * size.z * 100f);
                 body.linearVelocity = velocity;
-
-                if (crushDamage != null)
-                {
-                    debris.AddComponent<DebrisCrusher>().Initialize(crushDamage, attribution, source);
-                }
             }
             catch
             {

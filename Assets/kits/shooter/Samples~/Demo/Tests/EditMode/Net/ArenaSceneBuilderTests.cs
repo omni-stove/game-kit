@@ -381,6 +381,8 @@ namespace Shooter.Net.Tests
                 Assert.That(structure.transform.parent, Is.Null, structure.name + " is numbered in scene order like the export");
                 Assert.That(structure.DestructionEnabled, Is.False, "the server decides destruction from its rules");
                 Assert.That(structure.DebrisPool, Is.Not.Null, structure.name);
+                Assert.That(structure.GetComponent<StructureDebrisCrush>(), Is.Not.Null, structure.name);
+                Assert.That(structure.GetComponent<StructureDebrisCrush>().CrushEnabled, Is.False, structure.name);
 
                 var pieces = structure.Pieces;
                 Assert.That(pieces.Count(), Is.EqualTo(ArenaSceneBuilder.BuildingPieceCount), structure.name);
