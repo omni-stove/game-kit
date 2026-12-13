@@ -7,13 +7,15 @@ namespace GameKit.Core.Tests
     public sealed class FlipbookJsonTests
     {
         private const string _source = "flipbook.json";
+        private static readonly string[] _expectedItemNames = { "clips" };
+        private static readonly string[] _expectedClipItemNames = { "id", "framesPerSecond", "wrap" };
 
         [Test]
         public void TheResourcePathAndItemNamesStayPut()
         {
             Assert.That(FlipbookJson.ResourcePath, Is.EqualTo("Tuning/flipbook"));
-            Assert.That(FlipbookJson.ItemNames, Is.EqualTo(new[] { "clips" }));
-            Assert.That(FlipbookJson.ClipItemNames, Is.EqualTo(new[] { "id", "framesPerSecond", "wrap" }));
+            Assert.That(FlipbookJson.ItemNames, Is.EqualTo(_expectedItemNames));
+            Assert.That(FlipbookJson.ClipItemNames, Is.EqualTo(_expectedClipItemNames));
             Assert.That(FlipbookJson.DefaultClips, Is.Empty);
         }
 

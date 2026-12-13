@@ -7,6 +7,8 @@ namespace GameKit.Core.Tests
     public sealed class FlipbookStateMapTests
     {
         private const string _source = "flipbook-states.json";
+        private static readonly string[] _expectedItemNames = { "states", "fallbackClipId" };
+        private static readonly string[] _expectedStateItemNames = { "stateKey", "clipId" };
 
         [Test]
         public void EachStateLeadsToItsClip()
@@ -55,8 +57,8 @@ namespace GameKit.Core.Tests
                 _source);
 
             Assert.That(FlipbookStateMapJson.ResourcePath, Is.EqualTo("Tuning/flipbook-states"));
-            Assert.That(FlipbookStateMapJson.ItemNames, Is.EqualTo(new[] { "states", "fallbackClipId" }));
-            Assert.That(FlipbookStateMapJson.StateItemNames, Is.EqualTo(new[] { "stateKey", "clipId" }));
+            Assert.That(FlipbookStateMapJson.ItemNames, Is.EqualTo(_expectedItemNames));
+            Assert.That(FlipbookStateMapJson.StateItemNames, Is.EqualTo(_expectedStateItemNames));
             Assert.That(map.ClipFor("moving"), Is.EqualTo("run"));
             Assert.That(map.ClipFor("airborne"), Is.EqualTo("jump"));
             Assert.That(map.ClipFor("stunned"), Is.EqualTo("idle"));
