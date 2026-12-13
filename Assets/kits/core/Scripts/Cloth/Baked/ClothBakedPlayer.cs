@@ -66,6 +66,7 @@ namespace GameKit.Cloth
         private readonly List<Mesh> _lodMeshes = new List<Mesh>();
         private GameObject _lodRoot;
         private LODGroup _lodGroup;
+        private float[] _appliedLodHeights = System.Array.Empty<float>();
         private bool _previousForceRenderingOff;
         private bool _hidesOwnRenderer;
 
@@ -347,6 +348,7 @@ namespace GameKit.Cloth
             _hidesOwnRenderer = false;
             _lodRoot = null;
             _lodGroup = null;
+            _appliedLodHeights = System.Array.Empty<float>();
             _lodRenderers.Clear();
             _lodMeshes.Clear();
 
@@ -595,22 +597,32 @@ namespace GameKit.Cloth
                 return;
             }
 
-            var groupLods = _lodGroup.GetLODs();
+            // GetLODs は呼ぶたびに配列を作るので、入れた高さを持っておき、違うときだけ呼ぶ。
+            var applied = _appliedLodHeights;
             var changed = false;
-            for (var level = 0; level < groupLods.Length; level++)
+            for (var level = 0; level < applied.Length; level++)
             {
-                var height = Playback.LodTransitionHeight(level, groupLods.Length);
-                if (groupLods[level].screenRelativeTransitionHeight != height)
+                if (applied[level] != Playback.LodTransitionHeight(level, applied.Length))
                 {
-                    groupLods[level].screenRelativeTransitionHeight = height;
                     changed = true;
+                    break;
                 }
             }
 
-            if (changed)
+            if (!changed)
             {
-                _lodGroup.SetLODs(groupLods);
+                return;
             }
+
+            var groupLods = _lodGroup.GetLODs();
+            for (var level = 0; level < groupLods.Length; level++)
+            {
+                var height = Playback.LodTransitionHeight(level, groupLods.Length);
+                groupLods[level].screenRelativeTransitionHeight = height;
+                applied[level] = height;
+            }
+
+            _lodGroup.SetLODs(groupLods);
         }
 
         // Mesh LOD (Mesh.lodCount と Mesh.SetLod) を使わないのは、切り替わる距離が Unity の作った段の誤差から決めた選び方の曲線に任され、
@@ -626,6 +638,7 @@ namespace GameKit.Cloth
             _lodRoot.transform.SetParent(transform, false);
 
             var groupLods = new LOD[lods.Count];
+            _appliedLodHeights = new float[lods.Count];
             for (var level = 0; level < lods.Count; level++)
             {
                 Mesh mesh;
@@ -650,7 +663,8 @@ namespace GameKit.Cloth
                 CopyRendererSettings(_renderer, lodRenderer);
                 lodRenderer.sharedMaterials = materials;
                 _lodRenderers.Add(lodRenderer);
-                groupLods[level] = new LOD(Playback.LodTransitionHeight(level, lods.Count), new Renderer[] { lodRenderer });
+                _appliedLodHeights[level] = Playback.LodTransitionHeight(level, lods.Count);
+                groupLods[level] = new LOD(_appliedLodHeights[level], new Renderer[] { lodRenderer });
             }
 
             _lodGroup = _lodRoot.AddComponent<LODGroup>();
