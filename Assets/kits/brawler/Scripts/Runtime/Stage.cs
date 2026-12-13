@@ -244,7 +244,15 @@ namespace Brawler.Runtime
                 if (clipId.Length > 0)
                 {
                     actor.Flipbook.Play(clipId);
+
+                    // 連携技は同じクリップ Id のまま技だけ替わり、Play は Id が同じだと何もしないので、技が替わったら頭から流し直す。
+                    if (fighter.Move != null && actor.LastMove != null && !ReferenceEquals(actor.LastMove, fighter.Move))
+                    {
+                        actor.Flipbook.Restart();
+                    }
                 }
+
+                actor.LastMove = fighter.Move;
             }
         }
 
@@ -325,6 +333,8 @@ namespace Brawler.Runtime
             public StandInTint Tint { get; }
 
             public SpriteFlipbook Flipbook { get; }
+
+            public MoveSpec LastMove { get; set; }
         }
     }
 }

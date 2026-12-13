@@ -92,7 +92,7 @@ namespace Brawler.Core.Tests
         public void EveryStateHasItsOwnKey()
         {
             var keys = new System.Collections.Generic.HashSet<string>(StringComparer.Ordinal);
-            foreach (FighterState state in Enum.GetValues(typeof(FighterState)))
+            foreach (var state in Enum.GetValues<FighterState>())
             {
                 Assert.That(keys.Add(FighterClips.KeyOf(state)), Is.True, state.ToString());
             }
