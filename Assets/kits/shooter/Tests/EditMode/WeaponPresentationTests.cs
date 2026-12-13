@@ -4,6 +4,7 @@ using GameKit.Core;
 using GameKit.Core.Surfaces;
 using GameKit.Runtime;
 using GameKit.Runtime.Surfaces;
+using GameKit.Runtime.Tests;
 using Shooter.Runtime;
 using NUnit.Framework;
 using UnityEngine;
@@ -526,6 +527,135 @@ namespace Shooter.Tests.EditMode
 
             Assert.That(presenter.EffectPoolFor(metal.Effect).ActiveCount, Is.EqualTo(1));
             Assert.That(presenter.Decals.ActiveCount, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void AnEffectAssetOnTheSurfaceWinsOverItsPrefab()
+        {
+            var presenter = Presenter("Shooter");
+            var asset = Track(ScriptableObject.CreateInstance<RecordingEffectAsset>());
+            var prefab = Effect("MetalHit");
+            var metal = new SurfaceImpactAssets("metal", DecalMaterial("Metal"), 0.08f, asset, prefab, Clip("MetalHit"));
+            var surfaces = Track(ScriptableObject.CreateInstance<SurfaceImpactCatalog>());
+            surfaces.SetSurfaces(new[] { metal });
+            presenter.SurfaceImpacts = surfaces;
+            var point = new Vector3(1f, 1f, 8f);
+
+            presenter.PlayImpact(new ImpactInfo(point, Vector3.back, null, "metal", false, null));
+
+            Assert.That(asset.Plays, Is.EqualTo(1));
+            AssertNear(asset.LastPosition, point);
+            AssertNear(asset.LastRotation * Vector3.forward, Vector3.back, "the effect faces away from the surface");
+            Assert.That(asset.LastParent, Is.Null, "the effect outlives the shooter");
+            Assert.That(presenter.EffectPoolFor(prefab), Is.Null, "the prefab is not pooled when the asset plays");
+            Assert.That(presenter.Sounds.Items[0].clip, Is.SameAs(metal.Sound), "the sound and decal still come from the surface");
+            Assert.That(presenter.Decals.ActiveCount, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void AnEffectAssetHandleIsStoppedGentlyOnceItsSecondsHavePassed()
+        {
+            var presenter = Presenter("Shooter");
+            var asset = Track(ScriptableObject.CreateInstance<RecordingEffectAsset>());
+            presenter.SurfaceImpacts = AssetSurfaceCatalog(asset);
+
+            presenter.PlayImpact(new ImpactInfo(Vector3.forward, Vector3.back, null, "metal", false, null));
+            var handle = asset.LastHandle;
+            presenter.Tick(Time.time);
+
+            Assert.That(handle.Stops, Is.Zero, "the effect is left alone before its seconds pass");
+
+            presenter.Tick(Time.time + PooledEffect.DefaultSeconds + 1f);
+
+            Assert.That(handle.Stops, Is.EqualTo(1));
+            Assert.That(handle.LastImmediate, Is.False);
+        }
+
+        [Test]
+        public void AnEffectAssetBeyondTheCapacityStopsTheOldestHandleAtOnce()
+        {
+            var presenter = Presenter("Shooter");
+            var asset = Track(ScriptableObject.CreateInstance<RecordingEffectAsset>());
+            presenter.SurfaceImpacts = AssetSurfaceCatalog(asset);
+
+            presenter.PlayImpact(new ImpactInfo(Vector3.forward, Vector3.back, null, "metal", false, null));
+            var first = asset.LastHandle;
+            for (var i = 1; i < WeaponPresentation.ImpactSparkCapacity; i++)
+            {
+                presenter.PlayImpact(new ImpactInfo(Vector3.forward, Vector3.back, null, "metal", false, null));
+            }
+
+            Assert.That(first.Stops, Is.Zero, "a full set still keeps every handle");
+
+            presenter.PlayImpact(new ImpactInfo(Vector3.forward, Vector3.back, null, "metal", false, null));
+
+            Assert.That(first.Stops, Is.EqualTo(1));
+            Assert.That(first.LastImmediate, Is.True);
+        }
+
+        [Test]
+        public void DisablingThePresentationStopsEveryEffectAssetHandleAtOnce()
+        {
+            var presenter = Presenter("Shooter");
+            var asset = Track(ScriptableObject.CreateInstance<RecordingEffectAsset>());
+            presenter.SurfaceImpacts = AssetSurfaceCatalog(asset);
+            var handles = new List<RecordingEffectAsset.Handle>();
+            for (var i = 0; i < 3; i++)
+            {
+                presenter.PlayImpact(new ImpactInfo(Vector3.forward, Vector3.back, null, "metal", false, null));
+                handles.Add(asset.LastHandle);
+            }
+
+            // Edit Mode では OnDisable が走らないので、無効化の後始末を直接呼ぶ。
+            typeof(WeaponPresentation)
+                .GetMethod("ReleaseAll", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+                .Invoke(presenter, null);
+
+            foreach (var handle in handles)
+            {
+                Assert.That(handle.Stops, Is.EqualTo(1));
+                Assert.That(handle.LastImmediate, Is.True);
+            }
+        }
+
+        private SurfaceImpactCatalog AssetSurfaceCatalog(EffectAsset asset)
+        {
+            var surfaces = Track(ScriptableObject.CreateInstance<SurfaceImpactCatalog>());
+            surfaces.SetSurfaces(new[] { new SurfaceImpactAssets("metal", null, 0.08f, asset, null, null) });
+            return surfaces;
+        }
+
+        [Test]
+        public void AnEffectAssetWithNothingToPlayFallsBackToThePrefab()
+        {
+            var presenter = Presenter("Shooter");
+            var asset = Track(ScriptableObject.CreateInstance<RecordingEffectAsset>());
+            asset.Playable = false;
+            var prefab = Effect("MetalHit");
+            var surfaces = Track(ScriptableObject.CreateInstance<SurfaceImpactCatalog>());
+            surfaces.SetSurfaces(new[] { new SurfaceImpactAssets("metal", null, 0.08f, asset, prefab, null) });
+            presenter.SurfaceImpacts = surfaces;
+
+            presenter.PlayImpact(new ImpactInfo(Vector3.forward, Vector3.back, null, "metal", false, null));
+
+            Assert.That(asset.Plays, Is.Zero);
+            Assert.That(presenter.EffectPoolFor(prefab).ActiveCount, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void ASurfaceWithNeitherAnEffectAssetNorAPrefabShowsNoEffect()
+        {
+            var presenter = Presenter("Shooter");
+            var empty = Track(ScriptableObject.CreateInstance<PrefabEffectAsset>());
+            var surfaces = Track(ScriptableObject.CreateInstance<SurfaceImpactCatalog>());
+            surfaces.SetSurfaces(new[] { new SurfaceImpactAssets("metal", null, 0.08f, empty, null, Clip("MetalHit")) });
+            presenter.SurfaceImpacts = surfaces;
+
+            presenter.PlayImpact(new ImpactInfo(Vector3.forward, Vector3.back, null, "metal", false, null));
+
+            Assert.That(presenter.EffectPoolFor(_spark), Is.Null, "the legacy spark is not used as a fallback");
+            Assert.That(presenter.PoolRoot.childCount, Is.EqualTo(1), "only the impact sound is made");
+            Assert.That(presenter.Sounds.ActiveCount, Is.EqualTo(1));
         }
 
         [Test]
