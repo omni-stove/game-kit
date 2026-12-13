@@ -1,0 +1,18 @@
+{
+    "name": "GameKit.Mesh.Editor",
+    "rootNamespace": "GameKit.Mesh.Editor",
+    "references": [
+        "GameKit.Mesh"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
