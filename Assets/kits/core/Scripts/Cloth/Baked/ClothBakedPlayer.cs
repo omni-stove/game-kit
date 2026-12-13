@@ -62,6 +62,13 @@ namespace GameKit.Cloth
         private ClothBakedFrame? _writtenFrame;
         private ClothDctPositionSampler _sampler;
 
+        private readonly List<MeshRenderer> _lodRenderers = new List<MeshRenderer>();
+        private readonly List<Mesh> _lodMeshes = new List<Mesh>();
+        private GameObject _lodRoot;
+        private LODGroup _lodGroup;
+        private bool _previousForceRenderingOff;
+        private bool _hidesOwnRenderer;
+
         public ClothBakedClip Clip
         {
             get => _clip;
@@ -135,6 +142,15 @@ namespace GameKit.Cloth
         public Mesh PlaybackMesh => IsActive ? _mesh : null;
 
         public Material PlaybackMaterial => IsActive ? _playbackMaterial : null;
+
+        // 流している clip の LOD の段の数。clip が LOD を持たなければ 0。
+        public int LodCount { get; private set; }
+
+        // 段が 2 つ以上あるときに、隠した子に置いて距離で切り替えさせている LODGroup。
+        public LODGroup LodGroup => IsActive ? _lodGroup : null;
+
+        // LOD0 から順に、各段を描く隠した子のレンダラー。段が 2 つ以上無ければ空で、自分のレンダラーが LOD0 を描く。
+        public IReadOnlyList<MeshRenderer> LodRenderers => _lodRenderers;
 
         public IClothBakedFrameSource FrameSource => !IsActive ? null : _usesCompressed ? _activeCompressed : (IClothBakedFrameSource)_vat;
 
@@ -257,7 +273,8 @@ namespace GameKit.Cloth
                 _vat = new ClothVatSource(_clip);
             }
 
-            _mesh = BuildMesh(timing, channel);
+            var lods = timing.Lods;
+            _mesh = BuildMesh(timing, channel, lods.Count > 0 ? lods[0] : null);
             _playbackMaterial = BuildMaterial(_material, shader, channel);
             var materials = new Material[Mathf.Max(1, _mesh.subMeshCount)];
             for (var i = 0; i < materials.Length; i++)
@@ -267,6 +284,12 @@ namespace GameKit.Cloth
 
             _filter.sharedMesh = _mesh;
             _renderer.sharedMaterials = materials;
+            LodCount = lods.Count;
+            if (lods.Count > 1)
+            {
+                BuildLodGroup(timing, materials);
+            }
+
             _block ??= new MaterialPropertyBlock();
             TexelChannel = channel;
             IsActive = true;
@@ -280,6 +303,7 @@ namespace GameKit.Cloth
             IsPlaying = false;
             TexelChannel = NoTexelChannel;
             CurrentFrame = default;
+            LodCount = 0;
 
             // 壊される途中では MeshFilter や MeshRenderer が先に消えていることがある。
             if (_filter != null && _filter.sharedMesh == _mesh)
@@ -294,8 +318,25 @@ namespace GameKit.Cloth
                     _renderer.sharedMaterials = _previousMaterials;
                 }
 
+                if (_hidesOwnRenderer)
+                {
+                    _renderer.forceRenderingOff = _previousForceRenderingOff;
+                }
+
                 _renderer.SetPropertyBlock(null);
             }
+
+            DestroyOwned(_lodRoot);
+            foreach (var lodMesh in _lodMeshes)
+            {
+                DestroyOwned(lodMesh);
+            }
+
+            _hidesOwnRenderer = false;
+            _lodRoot = null;
+            _lodGroup = null;
+            _lodRenderers.Clear();
+            _lodMeshes.Clear();
 
             // clip は書き出し先ごとに展開の途中結果を持つので、作った書き出し先を壊す前に手放させる。
             if (!(_activeCompressed is null) && !(_frameTarget is null))
@@ -520,6 +561,65 @@ namespace GameKit.Cloth
             _block.SetVector(BoundsMinId, timing.BoundsMin);
             _block.SetVector(BoundsSizeId, timing.BoundsMax - timing.BoundsMin);
             _renderer.SetPropertyBlock(_block);
+
+            // どの段も同じ頂点を同じ位置テクスチャで動かすので、切り替わっても揺れが途切れないよう全段に同じ値を渡す。
+            foreach (var lodRenderer in _lodRenderers)
+            {
+                if (lodRenderer != null)
+                {
+                    lodRenderer.SetPropertyBlock(_block);
+                }
+            }
+        }
+
+        // Mesh LOD (Mesh.lodCount と Mesh.SetLod) を使わないのは、切り替わる距離が Unity の作った段の誤差から決めた選び方の曲線に任され、
+        // meshopt で作った段を画面の高さの割合で切り替えるようデータで決められないため。
+        private void BuildLodGroup(ClothBakedClip clip, Material[] materials)
+        {
+            var lods = clip.Lods;
+            _lodRoot = new GameObject($"{name} (baked LODs)")
+            {
+                hideFlags = HideFlags.HideAndDontSave,
+                layer = gameObject.layer,
+            };
+            _lodRoot.transform.SetParent(transform, false);
+
+            var groupLods = new LOD[lods.Count];
+            for (var level = 0; level < lods.Count; level++)
+            {
+                Mesh mesh;
+                if (level == 0)
+                {
+                    mesh = _mesh;
+                }
+                else
+                {
+                    mesh = Instantiate(_mesh);
+                    mesh.name = $"{clip.SourceMesh.name} (baked playback LOD{level})";
+                    mesh.hideFlags = HideFlags.DontSave;
+                    ApplyIndices(mesh, clip.SourceMesh, lods[level]);
+                    mesh.bounds = _mesh.bounds;
+                    _lodMeshes.Add(mesh);
+                }
+
+                var child = new GameObject($"LOD{level}") { hideFlags = HideFlags.HideAndDontSave, layer = gameObject.layer };
+                child.transform.SetParent(_lodRoot.transform, false);
+                child.AddComponent<MeshFilter>().sharedMesh = mesh;
+                var lodRenderer = child.AddComponent<MeshRenderer>();
+                CopyRendererSettings(_renderer, lodRenderer);
+                lodRenderer.sharedMaterials = materials;
+                _lodRenderers.Add(lodRenderer);
+                groupLods[level] = new LOD(Playback.LodTransitionHeight(level, lods.Count), new Renderer[] { lodRenderer });
+            }
+
+            _lodGroup = _lodRoot.AddComponent<LODGroup>();
+            _lodGroup.SetLODs(groupLods);
+            _lodGroup.RecalculateBounds();
+
+            // 子が LOD0 から描くので、自分のレンダラーで同じ布を二重に描かないよう止める。
+            _previousForceRenderingOff = _renderer.forceRenderingOff;
+            _renderer.forceRenderingOff = true;
+            _hidesOwnRenderer = true;
         }
 
         // 止めている間も毎フレーム呼ばれるので、同じフレームはもう一度展開しない。書き出し先が失われたときだけ書き直す。
@@ -615,12 +715,16 @@ namespace GameKit.Cloth
         }
 
         // 元のメッシュはほかでも使うアセットなので、テクセル座標は複製に書く。
-        private static Mesh BuildMesh(ClothBakedClip clip, int channel)
+        private static Mesh BuildMesh(ClothBakedClip clip, int channel, ClothBakedLod lod)
         {
             var source = clip.SourceMesh;
             var mesh = Object.Instantiate(source);
             mesh.name = $"{source.name} (baked playback)";
             mesh.hideFlags = HideFlags.DontSave;
+            if (lod != null)
+            {
+                ApplyIndices(mesh, source, lod);
+            }
 
             var texels = new Vector2[clip.VertexCount];
             for (var i = 0; i < texels.Length; i++)
@@ -636,6 +740,29 @@ namespace GameKit.Cloth
             bounds.SetMinMax(clip.BoundsMin, clip.BoundsMax);
             mesh.bounds = bounds;
             return mesh;
+        }
+
+        // 見切りは焼いた範囲で後から決め直すので、index を入れ替えるときに形から計算し直させない。
+        private static void ApplyIndices(Mesh mesh, Mesh source, ClothBakedLod lod)
+        {
+            for (var subMesh = 0; subMesh < lod.SubMeshCount; subMesh++)
+            {
+                mesh.SetIndices(lod.CopySubMeshIndices(subMesh), source.GetTopology(subMesh), subMesh, false);
+            }
+        }
+
+        private static void CopyRendererSettings(MeshRenderer from, MeshRenderer to)
+        {
+            to.shadowCastingMode = from.shadowCastingMode;
+            to.receiveShadows = from.receiveShadows;
+            to.lightProbeUsage = from.lightProbeUsage;
+            to.reflectionProbeUsage = from.reflectionProbeUsage;
+            to.probeAnchor = from.probeAnchor;
+            to.motionVectorGenerationMode = from.motionVectorGenerationMode;
+            to.allowOcclusionWhenDynamic = from.allowOcclusionWhenDynamic;
+            to.renderingLayerMask = from.renderingLayerMask;
+            to.sortingLayerID = from.sortingLayerID;
+            to.sortingOrder = from.sortingOrder;
         }
 
         // キーワードは MaterialPropertyBlock で渡せず、差し替えたマテリアルのアセットも書き換えたくないので、複製に付ける。

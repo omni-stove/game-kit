@@ -35,6 +35,9 @@ namespace GameKit.Cloth
         [SerializeField, Tooltip("焼いた元のメッシュ")]
         private Mesh _sourceMesh;
 
+        [SerializeField, Tooltip("焼いた clip から引き継いだ LOD の段。頂点は共有するので、どの段も同じ位置で動く。空なら LOD を持たない")]
+        private ClothBakedLod[] _lods = Array.Empty<ClothBakedLod>();
+
         [SerializeField, Min(0), Tooltip("横に並ぶ 8x8 ブロックの数")]
         private int _blocksX;
 
@@ -77,6 +80,8 @@ namespace GameKit.Cloth
         public IReadOnlyList<int2> Texels => _texels ?? Array.Empty<int2>();
 
         public Mesh SourceMesh => _sourceMesh;
+
+        public IReadOnlyList<ClothBakedLod> Lods => _lods ?? Array.Empty<ClothBakedLod>();
 
         public int BlocksX => _blocksX;
 
@@ -159,6 +164,7 @@ namespace GameKit.Cloth
             _boundsMax = source.BoundsMax;
             _texels = texels;
             _sourceMesh = source.SourceMesh;
+            _lods = CloneLods(source.Lods);
             _blocksX = encoded.Grid.BlocksX;
             _blocksY = encoded.Grid.BlocksY;
             _steps = new Vector3(steps[0], steps[1], steps[2]);
@@ -191,6 +197,7 @@ namespace GameKit.Cloth
             _boundsMax = other._boundsMax;
             _texels = (int2[])other._texels.Clone();
             _sourceMesh = other._sourceMesh;
+            _lods = CloneLods(other.Lods);
             _blocksX = other._blocksX;
             _blocksY = other._blocksY;
             _steps = other._steps;
@@ -312,6 +319,7 @@ namespace GameKit.Cloth
             {
                 clip.Set(
                     _frameRate, _frameCount, _vertexCount, _textureWidth, _textureHeight, _boundsMin, _boundsMax, _texels ?? Array.Empty<int2>(), _sourceMesh);
+                clip.SetLods(Lods);
                 return clip;
             }
             catch (ArgumentException e)
@@ -351,6 +359,17 @@ namespace GameKit.Cloth
             }
 
             return ClothDctDecoder.CheckOffsets(offsets, data.Length);
+        }
+
+        private static ClothBakedLod[] CloneLods(IReadOnlyList<ClothBakedLod> lods)
+        {
+            var copies = new ClothBakedLod[lods.Count];
+            for (var i = 0; i < copies.Length; i++)
+            {
+                copies[i] = lods[i]?.Clone();
+            }
+
+            return copies;
         }
 
         private float[] StepArray()

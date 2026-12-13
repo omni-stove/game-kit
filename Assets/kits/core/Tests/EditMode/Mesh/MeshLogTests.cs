@@ -1,6 +1,6 @@
 using NUnit.Framework;
 
-namespace GameKit.Mesh.Tests
+namespace GameKit.Meshes.Tests
 {
     public sealed class MeshLogTests
     {

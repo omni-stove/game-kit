@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using UnityEngine;
 
-namespace GameKit.Mesh
+namespace GameKit.Meshes
 {
     // meshopt のライブラリを探す場所。make meshopt (Tools~/meshopt.sh) が置く場所と合わせる。
     public static class MeshoptPaths

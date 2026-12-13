@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
+using GameKit.Meshes;
 using Unity.Collections;
 using Unity.Mathematics;
 using UnityEditor;
@@ -90,7 +92,128 @@ namespace GameKit.Cloth.Editor
             }
 
             var frames = Simulate(deformer, spec.FrameRate, spec.WarmUpFrameCount, frameCount, source.vertexCount, frameBaked);
-            return Encode(frames, spec.FrameRate, placement, source);
+            var result = Encode(frames, spec.FrameRate, placement, source);
+            if (!spec.MakesLods)
+            {
+                return result;
+            }
+
+            try
+            {
+                result.Clip.SetLods(BuildLods(source, spec.Lod));
+                return result;
+            }
+            catch
+            {
+                result.Dispose();
+                throw;
+            }
+        }
+
+        // 頂点は元のメッシュのまま index だけを減らした段を作る。meshopt が使えなければ入れ方を [Cloth] の行で出し、空を返して LOD なしで焼かせる。
+        public static IReadOnlyList<ClothBakedLod> BuildLods(Mesh source, MeshLodSpec spec)
+        {
+            if (source == null)
+            {
+                throw new ArgumentNullException(nameof(source));
+            }
+
+            if (spec == null)
+            {
+                throw new ArgumentNullException(nameof(spec));
+            }
+
+            if (spec.IsEmpty)
+            {
+                return Array.Empty<ClothBakedLod>();
+            }
+
+            ClothBakeSpec.ValidateLod(spec);
+            var built = MeshLodBuilder.Build(source, spec);
+            if (!built.Simplified)
+            {
+                Debug.LogWarning(NoLodLine(source.name, built.Failure), source);
+                return Array.Empty<ClothBakedLod>();
+            }
+
+            try
+            {
+                return ToBakedLods(built, source);
+            }
+            finally
+            {
+                foreach (var level in built.Levels)
+                {
+                    if (level.Mesh != source)
+                    {
+                        UnityEngine.Object.DestroyImmediate(level.Mesh);
+                    }
+                }
+            }
+        }
+
+        public static ClothBakedLod[] ToBakedLods(MeshLodResult result, Mesh source)
+        {
+            if (result == null)
+            {
+                throw new ArgumentNullException(nameof(result));
+            }
+
+            if (source == null)
+            {
+                throw new ArgumentNullException(nameof(source));
+            }
+
+            var lods = new ClothBakedLod[result.Levels.Count];
+            for (var level = 0; level < lods.Length; level++)
+            {
+                var mesh = result.Levels[level].Mesh;
+                if (mesh.vertexCount != source.vertexCount || mesh.subMeshCount != source.subMeshCount)
+                {
+                    throw new InvalidOperationException(
+                        $"LOD{level} of '{source.name}' has {mesh.vertexCount} vertices in {mesh.subMeshCount} sub-meshes, "
+                        + $"but the baked mesh has {source.vertexCount} in {source.subMeshCount}; the LOD must share the vertices of the baked mesh");
+                }
+
+                var indices = new int[mesh.subMeshCount][];
+                for (var subMesh = 0; subMesh < indices.Length; subMesh++)
+                {
+                    indices[subMesh] = mesh.GetIndices(subMesh, true);
+                }
+
+                var lod = result.Levels[level];
+                lods[level] = new ClothBakedLod(indices, lod.TriangleCount, lod.Error, lod.TargetRatio);
+            }
+
+            return lods;
+        }
+
+        public static string LodLine(string clipName, int level, ClothBakedLod lod, int sourceTriangles)
+        {
+            if (lod == null)
+            {
+                throw new ArgumentNullException(nameof(lod));
+            }
+
+            var percent = sourceTriangles == 0 ? 100f : 100f * lod.TriangleCount / sourceTriangles;
+            return string.Format(
+                CultureInfo.InvariantCulture,
+                "{0} '{1}' LOD{2}: {3} triangles ({4:0.#}% of {5}, target {6:0.#}%), error {7:0.#####}",
+                LogTag,
+                clipName,
+                level,
+                lod.TriangleCount,
+                percent,
+                sourceTriangles,
+                lod.TargetRatio * 100f,
+                lod.Error);
+        }
+
+        public static string NoLodLine(string meshName, string failure)
+        {
+            var reason = string.IsNullOrEmpty(failure) ? "meshopt is unavailable" : failure;
+            var hint = reason.Contains(MeshoptLibrary.InstallHint) ? string.Empty : "; " + MeshoptLibrary.InstallHint;
+            return $"{LogTag} '{meshName}' is baked without LODs because meshopt is unavailable: {reason}{hint}, then bake again to add the LODs";
         }
 
         public static ClothBakedClip Save(ClothBakeResult result, string outPath)
@@ -189,6 +312,12 @@ namespace GameKit.Cloth.Editor
             Debug.Log(
                 $"{LogTag} baked {saved.FrameCount} frames of {saved.VertexCount} vertices from '{deformer.name}' to '{AssetDatabase.GetAssetPath(saved)}'",
                 saved);
+            var lods = saved.Lods;
+            for (var level = 0; level < lods.Count; level++)
+            {
+                Debug.Log(LodLine(saved.name, level, lods[level], lods[0].TriangleCount), saved);
+            }
+
             return saved;
         }
 

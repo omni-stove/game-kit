@@ -1,9 +1,9 @@
 using System;
-using GameKit.Mesh.Editor;
+using GameKit.Meshes.Editor;
 using NUnit.Framework;
 using UnityEngine;
 
-namespace GameKit.Mesh.Tests
+namespace GameKit.Meshes.Tests
 {
     public sealed class MeshLodCommandLineTests
     {

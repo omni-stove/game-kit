@@ -2,7 +2,7 @@ using System;
 using NUnit.Framework;
 using UnityEngine;
 
-namespace GameKit.Mesh.Tests
+namespace GameKit.Meshes.Tests
 {
     public sealed class MeshLodSpecTests
     {
@@ -149,6 +149,18 @@ namespace GameKit.Mesh.Tests
             level.Ratio = 0.1f;
 
             Assert.AreEqual(0.5f, spec.Levels[0].Ratio);
+        }
+
+        [Test]
+        public void EmptyHasNoLevelsAndDoesNotValidate()
+        {
+            var spec = MeshLodSpec.Empty();
+
+            Assert.IsTrue(spec.IsEmpty);
+            Assert.AreEqual(0, spec.Levels.Count);
+            Assert.AreEqual("Plugins/Meshopt", spec.LibraryFolder);
+            Assert.IsFalse(new MeshLodSpec().IsEmpty);
+            Assert.Throws<ArgumentException>(spec.Validate);
         }
 
         [Test]

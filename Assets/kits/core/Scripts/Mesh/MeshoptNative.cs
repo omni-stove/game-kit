@@ -3,7 +3,7 @@ using System.ComponentModel;
 using System.Runtime.InteropServices;
 using System.Text;
 
-namespace GameKit.Mesh
+namespace GameKit.Meshes
 {
     // Tools~/meshopt が作る gamekit_meshopt の関数。meshoptimizer.h の C API をそのまま呼ぶ。
     // 置き場所をデータで替えられるよう、[DllImport] の決まった名前で探させず、パスを指して開いて関数を引く。

@@ -1,6 +1,6 @@
 {
     "name": "GameKit.Mesh.Tests",
-    "rootNamespace": "GameKit.Mesh.Tests",
+    "rootNamespace": "GameKit.Meshes.Tests",
     "references": [
         "GameKit.Mesh",
         "GameKit.Mesh.Editor",

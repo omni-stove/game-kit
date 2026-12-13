@@ -1,6 +1,6 @@
 {
     "name": "GameKit.Mesh",
-    "rootNamespace": "GameKit.Mesh",
+    "rootNamespace": "GameKit.Meshes",
     "references": [],
     "includePlatforms": [],
     "excludePlatforms": [],

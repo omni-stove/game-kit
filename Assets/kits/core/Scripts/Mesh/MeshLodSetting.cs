@@ -1,7 +1,7 @@
 using System;
 using UnityEngine;
 
-namespace GameKit.Mesh
+namespace GameKit.Meshes
 {
     [CreateAssetMenu(fileName = "MeshLodSetting", menuName = "Game Kit/Mesh LOD Setting")]
     public sealed class MeshLodSetting : ScriptableObject

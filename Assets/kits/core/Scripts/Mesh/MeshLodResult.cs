@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace GameKit.Mesh
+namespace GameKit.Meshes
 {
     public sealed class MeshLodResult
     {

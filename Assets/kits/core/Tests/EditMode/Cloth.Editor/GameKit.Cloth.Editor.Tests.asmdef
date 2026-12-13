@@ -5,6 +5,7 @@
         "GameKit.Cloth",
         "GameKit.Cloth.Editor",
         "GameKit.Cloth.Tests",
+        "GameKit.Mesh",
         "Unity.Mathematics",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
