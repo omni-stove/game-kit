@@ -112,7 +112,10 @@ namespace TopDown.Core.Tests
         [Test]
         public void TheDefaultTableNamesEachPoseByItsKey()
         {
-            foreach (Pose pose in Enum.GetValues<Pose>())
+            // Unity の .NET には Enum.GetValues<TEnum>() が無いので、dotnet でだけ出る CA2263 を止める
+#pragma warning disable CA2263
+            foreach (Pose pose in Enum.GetValues(typeof(Pose)))
+#pragma warning restore CA2263
             {
                 Assert.That(Poses.ClipFor(Spec.DefaultFlipbookStates, pose, Heading.Left), Is.EqualTo(Poses.Key(pose)), pose.ToString());
             }
