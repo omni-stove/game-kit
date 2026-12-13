@@ -12,6 +12,7 @@ namespace GameKit.Core.Tests
         {
             "cellSize", "originX", "originZ", "columns", "rows", "maxFlowFields", "sightRadius", "eyeHeight",
             "neighborCellSize", "maxUnits", "separationRadius", "separationStrength", "maxNeighbors",
+            "maxFlowFieldBuildsPerUpdate", "maxSightLooksPerUpdate",
         };
 
         [Test]
@@ -20,7 +21,8 @@ namespace GameKit.Core.Tests
             var spec = CrowdJson.Parse(
                 "{\"cellSize\": 2, \"originX\": -10, \"originZ\": -20, \"columns\": 30, \"rows\": 40, \"maxFlowFields\": 3," +
                 " \"sightRadius\": 12, \"eyeHeight\": 2.5, \"neighborCellSize\": 4, \"maxUnits\": 500," +
-                " \"separationRadius\": 1.5, \"separationStrength\": 3, \"maxNeighbors\": 6}",
+                " \"separationRadius\": 1.5, \"separationStrength\": 3, \"maxNeighbors\": 6," +
+                " \"maxFlowFieldBuildsPerUpdate\": 2, \"maxSightLooksPerUpdate\": 50}",
                 _source);
 
             Assert.That(spec.CellSize, Is.EqualTo(2f));
@@ -38,6 +40,8 @@ namespace GameKit.Core.Tests
             Assert.That(spec.SeparationRadius, Is.EqualTo(1.5f));
             Assert.That(spec.SeparationStrength, Is.EqualTo(3f));
             Assert.That(spec.MaxNeighbors, Is.EqualTo(6));
+            Assert.That(spec.MaxFlowFieldBuildsPerUpdate, Is.EqualTo(2));
+            Assert.That(spec.MaxSightLooksPerUpdate, Is.EqualTo(50));
         }
 
         [Test]
@@ -57,6 +61,8 @@ namespace GameKit.Core.Tests
             Assert.That(spec.MaxUnits, Is.EqualTo(CrowdSpec.DefaultMaxUnits));
             Assert.That(spec.SeparationRadius, Is.EqualTo(CrowdSpec.DefaultSeparationRadius));
             Assert.That(spec.SeparationStrength, Is.EqualTo(CrowdSpec.DefaultSeparationStrength));
+            Assert.That(spec.MaxFlowFieldBuildsPerUpdate, Is.EqualTo(0));
+            Assert.That(spec.MaxSightLooksPerUpdate, Is.EqualTo(0));
             Assert.That(spec.MaxNeighbors, Is.EqualTo(CrowdSpec.DefaultMaxNeighbors));
         }
 
