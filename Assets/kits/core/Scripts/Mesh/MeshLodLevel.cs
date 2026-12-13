@@ -1,7 +1,7 @@
 using System;
 using UnityEngine;
 
-namespace GameKit.Mesh
+namespace GameKit.Meshes
 {
     // LOD の 1 段。元のメッシュの三角形をどこまで減らすかと、そのとき許す形の崩れ。
     [Serializable]

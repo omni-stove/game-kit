@@ -6,7 +6,7 @@ using UnityEngine;
 using UnityMesh = UnityEngine.Mesh;
 using UnityObject = UnityEngine.Object;
 
-namespace GameKit.Mesh.Editor
+namespace GameKit.Meshes.Editor
 {
     // LOD を作ってアセットに書き、各段の三角形の数と誤差を [Mesh] の行で出す。メニューとコマンドラインの両方が使う。
     public static class MeshLodAssets

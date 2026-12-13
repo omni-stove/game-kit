@@ -1,7 +1,7 @@
 using System;
 using UnityMesh = UnityEngine.Mesh;
 
-namespace GameKit.Mesh
+namespace GameKit.Meshes
 {
     // 作った LOD の 1 段。Level 0 は元のメッシュ (最適化だけをかけたもの)。
     public sealed class MeshLod

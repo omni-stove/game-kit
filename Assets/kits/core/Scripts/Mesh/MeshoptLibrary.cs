@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using System.IO;
 using UnityEngine;
 
-namespace GameKit.Mesh
+namespace GameKit.Meshes
 {
     // meshopt のライブラリを開き、開けたものはパスごとに持ち続ける。
     // 開けなかったときは持たないので、make meshopt でライブラリを置いた後は Editor を開き直さずに使える。

@@ -4,7 +4,7 @@ using UnityEditor;
 using UnityEngine;
 using UnityMesh = UnityEngine.Mesh;
 
-namespace GameKit.Mesh.Editor
+namespace GameKit.Meshes.Editor
 {
     public sealed class MeshLodCommandLine
     {
@@ -28,7 +28,7 @@ namespace GameKit.Mesh.Editor
         // 無ければ MeshLodAssets.DefaultOutPath。
         public string OutPath { get; }
 
-        // -executeMethod GameKit.Mesh.Editor.MeshLodCommandLine.Run で呼べるよう、引数の無い public static にする。
+        // -executeMethod GameKit.Meshes.Editor.MeshLodCommandLine.Run で呼べるよう、引数の無い public static にする。
         // meshopt が使えず何も書けなかったときは、バッチが成功したように見えないよう投げる。
         public static void Run()
         {

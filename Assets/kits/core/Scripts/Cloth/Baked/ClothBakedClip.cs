@@ -41,6 +41,9 @@ namespace GameKit.Cloth
         [SerializeField, Tooltip("各フレームの正規化した位置を下のフレームから順に縦に積んだ RGBAHalf のテクスチャ。圧縮して持つ clip では空")]
         private Texture2D _positionTexture;
 
+        [SerializeField, Tooltip("LOD の段。0 番が元のメッシュの index で、後ろほど三角形が少ない。どの段も元のメッシュの頂点を共有する。空なら LOD を持たない")]
+        private ClothBakedLod[] _lods = Array.Empty<ClothBakedLod>();
+
         public float FrameRate => _frameRate;
 
         public int FrameCount => _frameCount;
@@ -60,6 +63,8 @@ namespace GameKit.Cloth
         public Mesh SourceMesh => _sourceMesh;
 
         public Texture2D PositionTexture => _positionTexture;
+
+        public IReadOnlyList<ClothBakedLod> Lods => _lods ?? Array.Empty<ClothBakedLod>();
 
         public void Set(
             float frameRate,
@@ -113,7 +118,7 @@ namespace GameKit.Cloth
             }
 
             var error = Check(
-                frameRate, frameCount, vertexCount, textureWidth, textureHeight, boundsMin, boundsMax, texels, sourceMesh, positionTexture);
+                frameRate, frameCount, vertexCount, textureWidth, textureHeight, boundsMin, boundsMax, texels, sourceMesh, positionTexture, Lods);
             if (error != null)
             {
                 throw new ArgumentException($"cloth baked clip '{SourceName}' {error}");
@@ -131,6 +136,29 @@ namespace GameKit.Cloth
             _positionTexture = positionTexture;
         }
 
+        // 空を渡すと LOD を持たない clip に戻る。どれかが元のメッシュと食い違えば何も書き換えない。
+        public void SetLods(IReadOnlyList<ClothBakedLod> lods)
+        {
+            if (lods == null)
+            {
+                throw new ArgumentNullException(nameof(lods));
+            }
+
+            var copies = new ClothBakedLod[lods.Count];
+            for (var i = 0; i < copies.Length; i++)
+            {
+                copies[i] = lods[i]?.Clone() ?? throw new ArgumentException($"LOD {i} is null", nameof(lods));
+            }
+
+            var error = CheckLods(copies, _sourceMesh, _vertexCount);
+            if (error != null)
+            {
+                throw new ArgumentException($"cloth baked clip '{SourceName}' {error}", nameof(lods));
+            }
+
+            _lods = copies;
+        }
+
         // アセットに保存された中身は Unity が直に書き戻すので、再生や書き出しを始める前にここで確かめる。
         public void Validate()
         {
@@ -144,7 +172,8 @@ namespace GameKit.Cloth
                 _boundsMax,
                 _texels ?? Array.Empty<int2>(),
                 _sourceMesh,
-                _positionTexture);
+                _positionTexture,
+                Lods);
             if (error != null)
             {
                 throw new InvalidOperationException($"cloth baked clip '{SourceName}' {error}");
@@ -209,7 +238,8 @@ namespace GameKit.Cloth
             Vector3 boundsMax,
             int2[] texels,
             Mesh sourceMesh,
-            Texture2D positionTexture)
+            Texture2D positionTexture,
+            IReadOnlyList<ClothBakedLod> lods)
         {
             if (!(frameRate > 0f) || float.IsInfinity(frameRate))
             {
@@ -265,7 +295,42 @@ namespace GameKit.Cloth
                 return $"has {vertexCount} vertices, but source mesh '{sourceMesh.name}' has {sourceMesh.vertexCount}";
             }
 
+            var lodError = CheckLods(lods, sourceMesh, vertexCount);
+            if (lodError != null)
+            {
+                return lodError;
+            }
+
             return positionTexture != null ? CheckPositionTexture(positionTexture, frameCount, textureWidth, textureHeight) : null;
+        }
+
+        private static string CheckLods(IReadOnlyList<ClothBakedLod> lods, Mesh sourceMesh, int vertexCount)
+        {
+            if (lods.Count == 0)
+            {
+                return null;
+            }
+
+            if (sourceMesh == null)
+            {
+                return "has LODs but no source mesh";
+            }
+
+            for (var i = 0; i < lods.Count; i++)
+            {
+                if (lods[i] == null)
+                {
+                    return $"is missing LOD {i}";
+                }
+
+                var error = lods[i].Check(sourceMesh.subMeshCount, vertexCount);
+                if (error != null)
+                {
+                    return $"LOD {i} {error}";
+                }
+            }
+
+            return null;
         }
 
         private static string CheckPositionTexture(Texture2D texture, int frameCount, int textureWidth, int textureHeight)

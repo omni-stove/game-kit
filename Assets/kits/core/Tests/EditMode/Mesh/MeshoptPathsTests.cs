@@ -3,7 +3,7 @@ using System.IO;
 using NUnit.Framework;
 using UnityEngine;
 
-namespace GameKit.Mesh.Tests
+namespace GameKit.Meshes.Tests
 {
     public sealed class MeshoptPathsTests
     {

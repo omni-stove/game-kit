@@ -6,7 +6,7 @@ using UnityEngine.Rendering;
 using UnityMesh = UnityEngine.Mesh;
 using UnityObject = UnityEngine.Object;
 
-namespace GameKit.Mesh
+namespace GameKit.Meshes
 {
     // meshopt で LOD を作る。どの段も index だけを替え、頂点は元のメッシュと同じものを同じ並びで持つ
     // (焼いた布の位置テクスチャのように、頂点の番号で引くデータをどの段でもそのまま使うため)。

@@ -1,7 +1,7 @@
 using UnityEngine;
 using UnityMesh = UnityEngine.Mesh;
 
-namespace GameKit.Mesh.Tests
+namespace GameKit.Meshes.Tests
 {
     internal static class MeshTestShapes
     {

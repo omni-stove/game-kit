@@ -1,6 +1,6 @@
 {
     "name": "GameKit.Mesh.Editor",
-    "rootNamespace": "GameKit.Mesh.Editor",
+    "rootNamespace": "GameKit.Meshes.Editor",
     "references": [
         "GameKit.Mesh"
     ],

@@ -3,7 +3,7 @@ using UnityEditor;
 using UnityEngine;
 using UnityMesh = UnityEngine.Mesh;
 
-namespace GameKit.Mesh.Editor
+namespace GameKit.Meshes.Editor
 {
     public static class MeshLodMenu
     {

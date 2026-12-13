@@ -4,6 +4,7 @@
     "references": [
         "GameKit.Cloth",
         "GameKit.Editor",
+        "GameKit.Mesh",
         "Unity.Mathematics"
     ],
     "includePlatforms": [

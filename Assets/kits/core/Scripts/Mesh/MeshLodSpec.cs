@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace GameKit.Mesh
+namespace GameKit.Meshes
 {
     // LOD の作り方。JSON (FromJson) と MeshLodSetting のどちらからでも読み、コードには既定値だけを持つ。
     [Serializable]
@@ -38,6 +38,9 @@ namespace GameKit.Mesh
         private string _libraryFolder = DefaultLibraryFolder;
 
         public IReadOnlyList<MeshLodLevel> Levels => _levels ?? Array.Empty<MeshLodLevel>();
+
+        // 段を 1 つも持たない作り方。LOD を作るかどうかを欄の中身で選ぶ側 (焼いた布など) の既定値に使う。Validate は通らない。
+        public bool IsEmpty => Levels.Count == 0;
 
         public bool OptimizeVertexCache
         {
@@ -89,6 +92,11 @@ namespace GameKit.Mesh
 
                 _libraryFolder = value;
             }
+        }
+
+        public static MeshLodSpec Empty()
+        {
+            return new MeshLodSpec { _levels = Array.Empty<MeshLodLevel>() };
         }
 
         public static MeshLodLevel[] DefaultLevels()

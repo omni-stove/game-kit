@@ -6,7 +6,7 @@ using UnityEngine;
 using UnityEngine.TestTools;
 using UnityObject = UnityEngine.Object;
 
-namespace GameKit.Mesh.Tests
+namespace GameKit.Meshes.Tests
 {
     public sealed class MeshLodBuilderTests
     {

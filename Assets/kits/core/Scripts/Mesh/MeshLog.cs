@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace GameKit.Mesh
+namespace GameKit.Meshes
 {
     // GameKit.Mesh が Console に出す行。どれも [Mesh] で始め、grep で拾えるようにする。
     public static class MeshLog

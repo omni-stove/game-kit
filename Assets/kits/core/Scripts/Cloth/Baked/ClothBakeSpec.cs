@@ -1,4 +1,5 @@
 using System;
+using GameKit.Meshes;
 using UnityEngine;
 
 namespace GameKit.Cloth
@@ -26,6 +27,9 @@ namespace GameKit.Cloth
 
         [SerializeField, Tooltip("頂点を位置テクスチャのどこに置くか")]
         private ClothTexelLayoutKind _texelLayout = DefaultTexelLayout;
+
+        [SerializeField, Tooltip("焼いた clip に持たせる LOD の作り方。段が空なら LOD を作らない。頂点の番号で位置テクスチャを引くので、頂点の並べ替え (OptimizeVertexFetch) は切っておく")]
+        private MeshLodSpec _lod = MeshLodSpec.Empty();
 
         public float FrameRate
         {
@@ -73,6 +77,23 @@ namespace GameKit.Cloth
             }
         }
 
+        public MeshLodSpec Lod
+        {
+            get => _lod ??= MeshLodSpec.Empty();
+            set
+            {
+                if (value == null)
+                {
+                    throw new ArgumentNullException(nameof(Lod));
+                }
+
+                ValidateLod(value);
+                _lod = value.Clone();
+            }
+        }
+
+        public bool MakesLods => !Lod.IsEmpty;
+
         // 0.7 秒 × 30fps のように割り切れるはずの積が float で 20.99... になり 1 枚欠けるので、わずかに足してから切り捨てる。
         public int FrameCount => Mathf.FloorToInt(_duration * _frameRate + FrameCountEpsilon) + 1;
 
@@ -89,11 +110,44 @@ namespace GameKit.Cloth
             WarmUpSeconds = _warmUpSeconds;
             ToleranceMillimeters = _toleranceMillimeters;
             TexelLayout = _texelLayout;
+            ValidateLod(Lod);
         }
 
         public ClothBakeSpec Clone()
         {
-            return (ClothBakeSpec)MemberwiseClone();
+            var clone = (ClothBakeSpec)MemberwiseClone();
+            clone._lod = Lod.Clone();
+            return clone;
+        }
+
+        // 空なら LOD を作らないだけなので通す。
+        public static void ValidateLod(MeshLodSpec lod)
+        {
+            if (lod == null)
+            {
+                throw new ArgumentNullException(nameof(lod));
+            }
+
+            if (lod.IsEmpty)
+            {
+                return;
+            }
+
+            try
+            {
+                lod.Validate();
+            }
+            catch (ArgumentException e)
+            {
+                throw new ArgumentException($"{nameof(Lod)}: {e.Message}", nameof(Lod), e);
+            }
+
+            // 頂点を並べ替えると、位置テクスチャのテクセルと頂点の番号の対応が崩れる。
+            if (lod.OptimizeVertexFetch)
+            {
+                throw new ArgumentException(
+                    $"{nameof(Lod)} must keep the vertex order of the baked mesh; turn {nameof(MeshLodSpec.OptimizeVertexFetch)} off", nameof(Lod));
+            }
         }
 
         private static float NonNegative(float value, string name)
