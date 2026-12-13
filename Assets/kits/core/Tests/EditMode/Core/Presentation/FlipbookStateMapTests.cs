@@ -1,0 +1,84 @@
+using System;
+using NUnit.Framework;
+
+namespace GameKit.Core.Tests
+{
+    // Unity の EditMode テストと dotnet/GameKit.Core.Tests の両方でコンパイルする。どちらの NUnit でも通る書き方に留める
+    public sealed class FlipbookStateMapTests
+    {
+        private const string _source = "flipbook-states.json";
+        private static readonly string[] _expectedItemNames = { "states", "fallbackClipId" };
+        private static readonly string[] _expectedStateItemNames = { "stateKey", "clipId" };
+
+        [Test]
+        public void EachStateLeadsToItsClip()
+        {
+            var map = new FlipbookStateMap(
+                new[] { new FlipbookStateClip("moving", "run"), new FlipbookStateClip(" airborne ", " jump ") },
+                "idle");
+
+            Assert.That(map.ClipFor("moving"), Is.EqualTo("run"));
+            Assert.That(map.ClipFor("airborne"), Is.EqualTo("jump"));
+            Assert.That(map.ClipFor("stunned"), Is.EqualTo("idle"));
+            Assert.That(map.ClipFor(null), Is.EqualTo("idle"));
+            Assert.That(map.HasFallback, Is.True);
+            Assert.That(map.TryGet("stunned", out _), Is.False);
+            Assert.That(map.States.Count, Is.EqualTo(2));
+        }
+
+        [Test]
+        public void WithoutAFallbackAnUnlistedStateGivesNoClip()
+        {
+            var map = new FlipbookStateMap(new[] { new FlipbookStateClip("moving", "run") });
+
+            Assert.That(map.ClipFor("stunned"), Is.Empty);
+            Assert.That(map.HasFallback, Is.False);
+            Assert.That(FlipbookStateMap.Empty.ClipFor("moving"), Is.Empty);
+        }
+
+        [Test]
+        public void TheMapRejectsBadEntries()
+        {
+            Assert.Throws<ArgumentNullException>(() => new FlipbookStateMap(null));
+            Assert.Throws<ArgumentException>(() => new FlipbookStateMap(new FlipbookStateClip[] { null }));
+            Assert.Throws<ArgumentException>(() => new FlipbookStateMap(
+                new[] { new FlipbookStateClip("moving", "run"), new FlipbookStateClip("moving", "walk") }));
+            Assert.Throws<ArgumentException>(() => new FlipbookStateClip(" ", "run"));
+            Assert.Throws<ArgumentException>(() => new FlipbookStateClip("moving", ""));
+        }
+
+        [Test]
+        public void TheJsonReadsTheTableAndTheFallback()
+        {
+            var map = FlipbookStateMapJson.Parse(
+                "{\"fallbackClipId\": \"idle\", \"states\": ["
+                + "{\"stateKey\": \"moving\", \"clipId\": \"run\"},"
+                + "{\"stateKey\": \"airborne\", \"clipId\": \"jump\"}]}",
+                _source);
+
+            Assert.That(FlipbookStateMapJson.ResourcePath, Is.EqualTo("Tuning/flipbook-states"));
+            Assert.That(FlipbookStateMapJson.ItemNames, Is.EqualTo(_expectedItemNames));
+            Assert.That(FlipbookStateMapJson.StateItemNames, Is.EqualTo(_expectedStateItemNames));
+            Assert.That(map.ClipFor("moving"), Is.EqualTo("run"));
+            Assert.That(map.ClipFor("airborne"), Is.EqualTo("jump"));
+            Assert.That(map.ClipFor("stunned"), Is.EqualTo("idle"));
+            Assert.That(FlipbookStateMapJson.Parse("{\"states\": []}", _source).HasFallback, Is.False);
+        }
+
+        [TestCase("{}", "states")]
+        [TestCase("{\"states\": [{\"clipId\": \"run\"}]}", "states[0].stateKey")]
+        [TestCase("{\"states\": [{\"stateKey\": \"moving\"}]}", "states[0].clipId")]
+        [TestCase("{\"states\": [{\"stateKey\": \"moving\", \"clipId\": \" \"}]}", "states[0].clipId")]
+        [TestCase("{\"states\": [{\"stateKey\": \"moving\", \"clipId\": \"run\"}, {\"stateKey\": \"moving\", \"clipId\": \"walk\"}]}", "states[1].stateKey")]
+        [TestCase("{\"states\": [], \"fallbackClipId\": 3}", "fallbackClipId")]
+        [TestCase("{\"states\": [], \"fallback\": \"idle\"}", "fallback")]
+        public void AWrongItemIsRejectedAtItsPlace(string json, string item)
+        {
+            var rejected = Assert.Throws<TuningJsonException>(() => FlipbookStateMapJson.Parse(json, _source));
+
+            Assert.That(rejected.SourceName, Is.EqualTo(_source));
+            Assert.That(rejected.Item, Is.EqualTo(item));
+            Assert.That(rejected.Message, Does.StartWith("flipbook state map JSON '" + _source + "'"));
+        }
+    }
+}

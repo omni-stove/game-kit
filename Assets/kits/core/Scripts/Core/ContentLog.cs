@@ -21,6 +21,17 @@ namespace GameKit.Core
             return Checked(tag) + " the JSON files do not fit together (" + message + "); using the built-in defaults for all of them";
         }
 
+        // 引いた Id が data に無く、今のものをそのまま使い続けるとき。what は何を引いたか (clip など)。
+        public static string UnknownId(string tag, string what, string id)
+        {
+            if (what == null)
+            {
+                throw new ArgumentNullException(nameof(what));
+            }
+
+            return Checked(tag) + " no " + what + " '" + id + "' was found; keeping the current one";
+        }
+
         private static string Checked(string tag)
         {
             return tag ?? throw new ArgumentNullException(nameof(tag));
