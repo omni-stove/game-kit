@@ -21,6 +21,12 @@ namespace GameKit.Core
             return Checked(tag) + " the JSON files do not fit together (" + message + "); using the built-in defaults for all of them";
         }
 
+        // ファイルは読めたが、キーの文字列で書く項目に知らないキーがあり、その項目だけ既定のキーに戻したとき。
+        public static string UnknownKey(string tag, string item, string key, string fallbackKey)
+        {
+            return Checked(tag) + " '" + item + "' has the unknown key '" + key + "'; using '" + fallbackKey + "'";
+        }
+
         // 引いた Id が data に無く、今のものをそのまま使い続けるとき。what は何を引いたか (clip など)。
         public static string UnknownId(string tag, string what, string id)
         {
