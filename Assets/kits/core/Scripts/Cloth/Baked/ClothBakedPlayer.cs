@@ -562,6 +562,8 @@ namespace GameKit.Cloth
             _block.SetVector(BoundsSizeId, timing.BoundsMax - timing.BoundsMin);
             _renderer.SetPropertyBlock(_block);
 
+            SyncLodRenderers();
+
             // どの段も同じ頂点を同じ位置テクスチャで動かすので、切り替わっても揺れが途切れないよう全段に同じ値を渡す。
             foreach (var lodRenderer in _lodRenderers)
             {
@@ -751,8 +753,46 @@ namespace GameKit.Cloth
             }
         }
 
+        // 自分のレンダラーは LOD の子に描かせる間ずっと止めているので、隠したいかどうかはここで受け、子へ写す。
+        public bool ForceRenderingOff
+        {
+            get => _hidesOwnRenderer || _renderer == null ? _previousForceRenderingOff : _renderer.forceRenderingOff;
+            set
+            {
+                _previousForceRenderingOff = value;
+                if (_renderer != null && !_hidesOwnRenderer)
+                {
+                    _renderer.forceRenderingOff = value;
+                }
+
+                SyncLodRenderers();
+            }
+        }
+
+        private void SyncLodRenderers()
+        {
+            if (!_hidesOwnRenderer || _renderer == null)
+            {
+                return;
+            }
+
+            _renderer.forceRenderingOff = true;
+            foreach (var lodRenderer in _lodRenderers)
+            {
+                if (lodRenderer == null)
+                {
+                    continue;
+                }
+
+                CopyRendererSettings(_renderer, lodRenderer);
+                lodRenderer.enabled = _renderer.enabled;
+                lodRenderer.forceRenderingOff = _previousForceRenderingOff;
+            }
+        }
+
         private static void CopyRendererSettings(MeshRenderer from, MeshRenderer to)
         {
+            to.gameObject.layer = from.gameObject.layer;
             to.shadowCastingMode = from.shadowCastingMode;
             to.receiveShadows = from.receiveShadows;
             to.lightProbeUsage = from.lightProbeUsage;
