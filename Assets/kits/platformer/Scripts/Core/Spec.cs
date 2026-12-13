@@ -47,6 +47,17 @@ namespace Platformer.Core
         // Default より先に置くのは、静的な値は書いた順に作られ、Default を作るときに要るため。
         public static readonly JumpArc DefaultJump = new JumpArc(DefaultJumpHeight, DefaultJumpApexSeconds);
 
+        // 状態キーと同じ Id のクリップを流す。差し替えの prefab のクリップを状態の名前で作れば、表を書かずに済む。
+        public static readonly FlipbookStateMap DefaultFlipbookStates = new FlipbookStateMap(new[]
+        {
+            new FlipbookStateClip(ActorStates.Idle, ActorStates.Idle),
+            new FlipbookStateClip(ActorStates.Run, ActorStates.Run),
+            new FlipbookStateClip(ActorStates.Jump, ActorStates.Jump),
+            new FlipbookStateClip(ActorStates.Fall, ActorStates.Fall),
+            new FlipbookStateClip(ActorStates.Attack, ActorStates.Attack),
+            new FlipbookStateClip(ActorStates.Defeated, ActorStates.Defeated),
+        });
+
         public static readonly Spec Default = new Spec();
 
         public Spec(
@@ -85,7 +96,8 @@ namespace Platformer.Core
             int spikeDamage = DefaultSpikeDamage,
             float cameraHeight = DefaultCameraHeight,
             float cameraDistance = DefaultCameraDistance,
-            float blinkSeconds = DefaultBlinkSeconds)
+            float blinkSeconds = DefaultBlinkSeconds,
+            FlipbookStateMap flipbookStates = null)
         {
             StepsPerSecond = SpecGuard.AtLeast(stepsPerSecond, 1, nameof(stepsPerSecond));
             MaxStepsPerFrame = SpecGuard.AtLeast(maxStepsPerFrame, 1, nameof(maxStepsPerFrame));
@@ -123,6 +135,7 @@ namespace Platformer.Core
             CameraHeight = SpecGuard.PositiveFinite(cameraHeight, nameof(cameraHeight));
             CameraDistance = SpecGuard.PositiveFinite(cameraDistance, nameof(cameraDistance));
             BlinkSeconds = SpecGuard.PositiveFinite(blinkSeconds, nameof(blinkSeconds));
+            FlipbookStates = flipbookStates ?? DefaultFlipbookStates;
 
             WallJumpVerticalSpeed = Jump.SpeedFor(WallJumpHeight, nameof(wallJumpHeight));
             DoubleJumpSpeed = Jump.SpeedFor(DoubleJumpHeight, nameof(doubleJumpHeight));
@@ -208,6 +221,9 @@ namespace Platformer.Core
         public float CameraDistance { get; }
 
         public float BlinkSeconds { get; }
+
+        // 自機と敵の差し替えに SpriteFlipbook があるとき、ActorStates のキーから流すクリップの Id を引く表。自機と敵で同じ表を使う。
+        public FlipbookStateMap FlipbookStates { get; }
 
         public float StepSeconds => 1f / StepsPerSecond;
 

@@ -224,6 +224,7 @@ namespace Shmup.Core
                     continue;
                 }
 
+                enemy.Struck();
                 enemy.Health.TakeDamage(damage);
                 if (!enemy.Health.IsDead)
                 {

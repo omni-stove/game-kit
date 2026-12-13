@@ -12,5 +12,11 @@
   "doubleClickSeconds": 0.3,
   "pickRadius": 0.4,
   "minimapSize": 0.28,
-  "minimapMargin": 12
+  "minimapMargin": 12,
+  "detail": {
+    "levels": [],
+    "cullDistance": 0,
+    "hysteresis": 1,
+    "checksPerFrame": 64
+  }
 }

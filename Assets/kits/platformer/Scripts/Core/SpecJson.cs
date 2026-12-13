@@ -43,6 +43,7 @@ namespace Platformer.Core
         public const string CameraHeightItem = "cameraHeight";
         public const string CameraDistanceItem = "cameraDistance";
         public const string BlinkSecondsItem = "blinkSeconds";
+        public const string FlipbookStatesItem = "flipbookStates";
 
         private const string _kind = "platformer tuning JSON";
 
@@ -85,12 +86,16 @@ namespace Platformer.Core
             CameraHeightItem,
             CameraDistanceItem,
             BlinkSecondsItem,
+            FlipbookStatesItem,
         };
 
         public static Spec Parse(string text, string sourceName)
         {
             return SpecJsonReader.Read(text, sourceName, _kind, ItemNames, fields =>
-                SpecJsonReader.Build(fields, ItemNames, () => new Spec(
+            {
+                var flipbookFields = fields.Object(FlipbookStatesItem, FlipbookStateMapJson.ItemNames);
+                var flipbookStates = flipbookFields == null ? null : FlipbookStateMapJson.Read(flipbookFields);
+                return SpecJsonReader.Build(fields, ItemNames, () => new Spec(
                     fields.ReadInt(StepsPerSecondItem, Spec.DefaultStepsPerSecond),
                     fields.ReadInt(MaxStepsPerFrameItem, Spec.DefaultMaxStepsPerFrame),
                     fields.ReadFloat(BodyWidthItem, Spec.DefaultBodyWidth),
@@ -126,7 +131,9 @@ namespace Platformer.Core
                     fields.ReadInt(SpikeDamageItem, Spec.DefaultSpikeDamage),
                     fields.ReadFloat(CameraHeightItem, Spec.DefaultCameraHeight),
                     fields.ReadFloat(CameraDistanceItem, Spec.DefaultCameraDistance),
-                    fields.ReadFloat(BlinkSecondsItem, Spec.DefaultBlinkSeconds))));
+                    fields.ReadFloat(BlinkSecondsItem, Spec.DefaultBlinkSeconds),
+                    flipbookStates));
+            });
         }
 
         // 調整値の誤りで遊べなくならないよう、読めなければ既定値で続け、理由を problems に 1 行残す (呼ぶ側がログに出す)。text が null なら見つからなかった。

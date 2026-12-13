@@ -42,5 +42,27 @@
   },
   "playerVisualId": "player.ship",
   "hitboxVisualId": "player.hitbox",
-  "bombVisualId": "player.bomb"
+  "bombVisualId": "player.bomb",
+  "playerFlipbook": {
+    "states": [
+      { "stateKey": "idle", "clipId": "idle" },
+      { "stateKey": "bankLeft", "clipId": "bankLeft" },
+      { "stateKey": "bankRight", "clipId": "bankRight" },
+      { "stateKey": "hit", "clipId": "hit" },
+      { "stateKey": "down", "clipId": "down" }
+    ],
+    "fallbackClipId": "idle"
+  },
+  "enemyFlipbook": {
+    "states": [
+      { "stateKey": "idle", "clipId": "idle" },
+      { "stateKey": "bankLeft", "clipId": "bankLeft" },
+      { "stateKey": "bankRight", "clipId": "bankRight" },
+      { "stateKey": "hit", "clipId": "hit" },
+      { "stateKey": "down", "clipId": "down" }
+    ],
+    "fallbackClipId": "idle"
+  },
+  "enemyHitSeconds": 0.1,
+  "enemyDownSeconds": 1
 }

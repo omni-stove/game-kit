@@ -65,6 +65,7 @@ namespace Rts.Runtime
         private TeamPalette _teams;
         private Material _material;
         private HealthBarSpec _bar;
+        private DistanceDetails _details;
         private MapFrame _frame;
         private Transform[] _tiles;
         private StandInTint[] _tileTints;
@@ -86,8 +87,11 @@ namespace Rts.Runtime
 
         public Transform Placement => _placement;
 
-        // healthBar は view の JSON から読んだ体力バーの寸法。null なら ViewSpec の既定を使う。
-        public static BattleStage Create(StandardMatch match, Look look, TextLookup text, HealthBarSpec healthBar = null)
+        // ユニットと建物の見た目に付けた DistanceDetail の一覧。
+        public DistanceDetails Details => _details;
+
+        // healthBar と detail は view の JSON から読んだ体力バーの寸法と、距離で切り替える詳細度。null なら ViewSpec の既定を使う。
+        public static BattleStage Create(StandardMatch match, Look look, TextLookup text, HealthBarSpec healthBar = null, DetailSpec detail = null)
         {
             _ = match ?? throw new ArgumentNullException(nameof(match));
             look ??= new Look();
@@ -100,6 +104,7 @@ namespace Rts.Runtime
             stage._teams = Palette.Teams;
             stage._material = look.Material.Asset;
             stage._bar = healthBar ?? ViewSpec.DefaultHealthBar;
+            stage._details = new DistanceDetails(detail ?? ViewSpec.DefaultDetail);
             var game = match.Game;
             var map = game.Map;
             stage._frame = new MapFrame(map.Width, map.Height);
@@ -200,6 +205,12 @@ namespace Rts.Runtime
             }
         }
 
+        // カメラからの距離で、ユニットと建物の見た目の詳細度と描くかどうかを替える。1 回に調べる数は view の detail の上限まで。
+        public int ShowDetail(Camera camera)
+        {
+            return camera != null ? _details.Step(camera.transform.position) : 0;
+        }
+
         public void ShowPlacement(BuildingSpec building, Cell origin, bool placeable)
         {
             _ = building ?? throw new ArgumentNullException(nameof(building));
@@ -253,6 +264,17 @@ namespace Rts.Runtime
             var found = _buildings.TryGet(id, out var building);
             piece = found ? building.Root : null;
             return found;
+        }
+
+        // ユニットか建物の見た目が、カメラから遠く描かれない間か。
+        public bool IsCulled(int id)
+        {
+            if (_units.TryGet(id, out var unit))
+            {
+                return unit.Culled;
+            }
+
+            return _buildings.TryGet(id, out var building) && building.Culled;
         }
 
         public bool TryFindSite(int id, out Transform piece)
@@ -426,16 +448,16 @@ namespace Rts.Runtime
 
             foreach (var id in selected)
             {
-                Transform host;
+                Piece host;
                 float size;
                 if (_units.TryGet(id, out var unit) && game.TryFindUnit(id, out var found))
                 {
-                    host = unit.Root;
+                    host = unit;
                     size = (found.Spec.Radius + RingPadding) * 2f;
                 }
                 else if (_buildings.TryGet(id, out var building) && game.TryFindBuilding(id, out var placed))
                 {
-                    host = building.Root;
+                    host = building;
                     size = Mathf.Max(placed.Spec.Width, placed.Spec.Height) + (RingPadding * 2f);
                 }
                 else
@@ -449,10 +471,10 @@ namespace Rts.Runtime
                     _rings[id] = ring;
                 }
 
-                ring.transform.SetParent(host, false);
+                ring.transform.SetParent(host.Root, false);
                 ring.transform.localPosition = new Vector3(0f, RingThickness * 0.5f, 0f);
                 ring.transform.localScale = new Vector3(size, 1f, size);
-                ring.SetActive(host.gameObject.activeSelf);
+                ring.SetActive(host.Root.gameObject.activeSelf && !host.Culled);
             }
 
             // 選択から外れ、倒れた物の輪は、持ち主と一緒に消えるか、ここで消す。
@@ -490,21 +512,23 @@ namespace Rts.Runtime
             piece.Root.SetParent(transform, false);
             piece.Body = piece.Root;
             var top = UnitHeight;
+            GameObject shape;
             if (prefab != null)
             {
-                var shape = Instantiate(prefab, piece.Root, false);
+                shape = Instantiate(prefab, piece.Root, false);
                 shape.name = ShapeName;
                 piece.Prefab = true;
                 top = TopOf(piece.Root, shape, UnitHeight);
             }
             else
             {
-                var shape = StandInShapes.Capsule(ShapeName, piece.Root, radius, UnitHeight, Palette.Faction(_teams, game, factionId), _material);
+                shape = StandInShapes.Capsule(ShapeName, piece.Root, radius, UnitHeight, Palette.Faction(_teams, game, factionId), _material);
                 shape.transform.localPosition = new Vector3(0f, UnitHeight * 0.5f, 0f);
                 piece.Tint = shape.GetComponent<StandInTint>();
             }
 
             piece.Bar = Bar(piece.Root, top);
+            AddDetail(piece, shape);
             return piece;
         }
 
@@ -518,16 +542,17 @@ namespace Rts.Runtime
             piece.Body.SetParent(piece.Root, false);
             var top = BuildingHeight;
             var prefab = _look.BuildingPrefab(spec.VisualId);
+            GameObject shape;
             if (prefab != null)
             {
-                var shape = Instantiate(prefab, piece.Body, false);
+                shape = Instantiate(prefab, piece.Body, false);
                 shape.name = ShapeName;
                 piece.Prefab = true;
                 top = TopOf(piece.Root, shape, BuildingHeight);
             }
             else
             {
-                var shape = StandInShapes.Box(
+                shape = StandInShapes.Box(
                     ShapeName,
                     piece.Body,
                     new Vector3(spec.Width * BuildingInset, BuildingHeight, spec.Height * BuildingInset),
@@ -538,7 +563,23 @@ namespace Rts.Runtime
             }
 
             piece.Bar = Bar(piece.Root, top);
+            AddDetail(piece, shape);
             return piece;
+        }
+
+        // 盤の部品の根に付け、描かない距離では体力バーと選択の輪も一緒に切る。
+        // 差し替えたプレハブが詳細度ごとの見た目を DistanceDetail に持っていれば、その段を根の部品へ移す。
+        private void AddDetail(Piece piece, GameObject shape)
+        {
+            var detail = piece.Root.gameObject.AddComponent<DistanceDetail>();
+            var authored = shape.GetComponent<DistanceDetail>();
+            if (authored != null)
+            {
+                detail.SetLevels(authored.Levels);
+            }
+
+            piece.Detail = detail;
+            _details.Add(detail);
         }
 
         private void Recolor(Game game)
@@ -681,6 +722,11 @@ namespace Rts.Runtime
             public string FactionId { get; set; }
 
             public StandInTint Tint { get; set; }
+
+            public DistanceDetail Detail { get; set; }
+
+            // 描かない距離にいる間は、後から付ける選択の輪も出さない。
+            public bool Culled => Detail != null && Detail.Step.Known && !Detail.Step.Visible;
 
             public static GameObject ObjectOf(Piece piece)
             {

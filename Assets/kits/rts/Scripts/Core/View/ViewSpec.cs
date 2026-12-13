@@ -24,6 +24,9 @@ namespace Rts.Core
         // マス 1 つの幅に収まるよう、core の既定より短く低くする。
         public static readonly HealthBarSpec DefaultHealthBar = new HealthBarSpec(width: 0.8f, height: 0.08f, depth: 0.1f, gap: 0.25f);
 
+        // 描かない距離を持たず段も 1 つにして、距離でユニットと建物の見え方を変えない。
+        public static readonly DetailSpec DefaultDetail = DetailSpec.Default;
+
         public ViewSpec(
             float panSpeed = DefaultPanSpeed,
             float edgePanPixels = DefaultEdgePanPixels,
@@ -39,7 +42,8 @@ namespace Rts.Core
             float pickRadius = DefaultPickRadius,
             float minimapSize = DefaultMinimapSize,
             float minimapMargin = DefaultMinimapMargin,
-            HealthBarSpec healthBar = null)
+            HealthBarSpec healthBar = null,
+            DetailSpec detail = null)
         {
             Camera = new OverheadCameraSpec(panSpeed, edgePanPixels, rotateSpeed, zoomStep, minDistance, maxDistance, startDistance, pitch, boundsMargin);
             DragPixels = SpecGuard.NonNegativeFinite(dragPixels, nameof(dragPixels));
@@ -50,6 +54,7 @@ namespace Rts.Core
             Minimap = new GridMinimapSpec(
                 SpecGuard.Fraction(minimapSize, nameof(minimapSize)), SpecGuard.NonNegativeFinite(minimapMargin, nameof(minimapMargin)));
             HealthBar = healthBar ?? DefaultHealthBar;
+            Detail = detail ?? DefaultDetail;
         }
 
         public static ViewSpec Default { get; } = new ViewSpec();
@@ -60,6 +65,9 @@ namespace Rts.Core
 
         // ユニットと建物の上に浮かべる仮の体力バーの寸法と、頭との隙間。
         public HealthBarSpec HealthBar { get; }
+
+        // ユニットと建物の見た目を、カメラからの距離で切り替える段と描かない距離。
+        public DetailSpec Detail { get; }
 
         // キーで動かすときの、1 秒に進むマスの数。画面の端に触れたときも同じ速さで動く。
         public float PanSpeed => Camera.PanSpeed;

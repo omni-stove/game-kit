@@ -100,6 +100,12 @@ namespace GameKit.Core.Tests
             return SpecJsonReader.Read(json, _source, "kit tuning JSON", _nestedItemNames, fields => FlipbookStateMapJson.Read(fields, "flipbook", fallback));
         }
 
+        [Test]
+        public void TheNestedReaderRefusesNoFields()
+        {
+            Assert.Throws<ArgumentNullException>(() => FlipbookStateMapJson.Read(null));
+        }
+
         [TestCase("{}", "states")]
         [TestCase("{\"states\": [{\"clipId\": \"run\"}]}", "states[0].stateKey")]
         [TestCase("{\"states\": [{\"stateKey\": \"moving\"}]}", "states[0].clipId")]

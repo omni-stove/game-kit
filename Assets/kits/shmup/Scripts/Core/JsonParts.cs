@@ -3,7 +3,7 @@ using GameKit.Core;
 
 namespace Shmup.Core
 {
-    // ショットの読み方。tuning.json の shot と focusShot が同じ形なので、1 か所にまとめる。
+    // ショットとコマ送りの表の読み方。tuning.json の shot と focusShot、playerFlipbook と enemyFlipbook がそれぞれ同じ形なので、1 か所にまとめる。
     public static class JsonParts
     {
         public const string CountItem = "count";
@@ -38,6 +38,37 @@ namespace Shmup.Core
             var radius = fields.ReadFloat(RadiusItem, fallback.Radius);
             var visualId = fields.ReadString(VisualIdItem, fallback.VisualId);
             return SpecJsonReader.Build(fields, ShotItemNames, () => new ShotSpec(count, spread, gap, speed, damage, interval, radius, visualId));
+        }
+
+        // 項目の形は core の FlipbookStateMapJson にそろえる。書いた表は fallback と混ぜずに丸ごと替える。
+        // 混ぜると、既定の表にある状態を消す書き方が無くなるため。
+        public static FlipbookStateMap ReadFlipbookStates(ServerDataJson.Fields parent, string name, FlipbookStateMap fallback)
+        {
+            var fields = parent.Object(name, FlipbookStateMapJson.ItemNames);
+            if (fields == null)
+            {
+                return fallback;
+            }
+
+            // 配列の書き忘れを空の表と取り違えないよう、項目は必ず書かせる。
+            var states = SpecJsonReader.ReadUniqueList(
+                fields,
+                FlipbookStateMapJson.StatesItem,
+                FlipbookStateMapJson.StateKeyItem,
+                FlipbookStateMapJson.StateItemNames,
+                ReadFlipbookState,
+                s => s.StateKey,
+                "state",
+                MissingList.Required);
+            var fallbackClipId = fields.ReadString(FlipbookStateMapJson.FallbackClipIdItem, string.Empty);
+            return SpecJsonReader.Build(fields, FlipbookStateMapJson.ItemNames, () => new FlipbookStateMap(states, fallbackClipId));
+        }
+
+        private static FlipbookStateClip ReadFlipbookState(ServerDataJson.Fields entry)
+        {
+            return new FlipbookStateClip(
+                SpecJsonReader.RequireText(entry, FlipbookStateMapJson.StateKeyItem),
+                SpecJsonReader.RequireText(entry, FlipbookStateMapJson.ClipIdItem));
         }
     }
 }
