@@ -112,7 +112,7 @@ namespace TopDown.Core.Tests
         [Test]
         public void TheDefaultTableNamesEachPoseByItsKey()
         {
-            foreach (Pose pose in Enum.GetValues(typeof(Pose)))
+            foreach (Pose pose in Enum.GetValues<Pose>())
             {
                 Assert.That(Poses.ClipFor(Spec.DefaultFlipbookStates, pose, Heading.Left), Is.EqualTo(Poses.Key(pose)), pose.ToString());
             }

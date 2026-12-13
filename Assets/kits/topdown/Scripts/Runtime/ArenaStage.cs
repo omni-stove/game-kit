@@ -365,6 +365,8 @@ namespace TopDown.Runtime
                 return;
             }
 
+            // 体は向きに合わせて Y 軸まわりに回るが、画面上の向きでクリップを選ぶので、絵は体の回転から外して世界の向きにそろえる。
+            flipbook.transform.rotation = Quaternion.identity;
             var clipId = Poses.ClipFor(states, pose, heading);
             if (clipId.Length > 0)
             {
