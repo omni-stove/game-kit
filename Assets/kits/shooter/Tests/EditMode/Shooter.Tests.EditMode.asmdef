@@ -24,6 +24,7 @@
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner",
         "GameKit.Runtime",
+        "GameKit.Runtime.Tests.Components",
         "GameKit.Cloth",
         "GameKit.Editor",
         "GameKit.Navigation.Editor"

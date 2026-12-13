@@ -332,11 +332,13 @@ namespace Shooter.Runtime
                 RetargetTracer(tracer, impact.Point, now);
             }
 
+            EffectAsset effectAsset = null;
             GameObject effect;
             AudioClip sound;
             if (surfaces != null)
             {
-                effect = surface?.Effect;
+                effectAsset = surface?.PlayableEffectAsset;
+                effect = effectAsset == null ? surface?.Effect : null;
                 sound = surface?.Sound;
                 if (surface != null && surface.Decal != null && !impact.IsCharacter)
                 {
@@ -350,9 +352,15 @@ namespace Shooter.Runtime
             }
 
             var normal = impact.Normal.sqrMagnitude > 0f ? impact.Normal.normalized : Vector3.up;
-            if (effect != null)
+            var facing = Quaternion.LookRotation(normal);
+            if (effectAsset != null)
             {
-                SpawnEffect(effect, ImpactSparkCapacity, impact.Point, Quaternion.LookRotation(normal), now);
+                // ハンドルを持たず親も付けないのは、アセットの側が終わりを見て片付け、撃った者が消えても最後まで見せるため。
+                effectAsset.Play(impact.Point, facing, null);
+            }
+            else if (effect != null)
+            {
+                SpawnEffect(effect, ImpactSparkCapacity, impact.Point, facing, now);
             }
 
             if (sound != null && TakeImpactSoundSlot(catalog))

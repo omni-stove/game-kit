@@ -33,7 +33,11 @@ namespace GameKit.Runtime
         [SerializeField, Tooltip("繰り返し鳴らすエンジン音。空なら鳴らさない")]
         private AudioClip _engineClip;
 
-        [SerializeField, Tooltip("G が閾値を超えている間に出すベイパーのプレハブ (ParticleSystem か TrailRenderer を含む)。空なら白い線をコードで作る")]
+        // 素のプレハブの欄を残したのは、この欄が入る前に組んだ機体の参照を外さないため。
+        [SerializeField, Tooltip("G が閾値を超えるたびに翼端ごとに出し、下回ったら止めるベイパーのエフェクトのアセット。置いてあれば下のプレハブより先に使う")]
+        private EffectAsset _vaporEffect;
+
+        [SerializeField, Tooltip("G が閾値を超えている間に出すベイパーのプレハブ (ParticleSystem か TrailRenderer を含む)。エフェクトのアセットもこれも空なら白い線をコードで作る")]
         private GameObject _vaporPrefab;
 
         [SerializeField, Tooltip("ベイパーを出す位置 (翼端)。空なら機体の見た目の左右の端")]
@@ -47,6 +51,9 @@ namespace GameKit.Runtime
         private readonly List<GameObject> _createdAnchors = new List<GameObject>();
         private readonly List<TrailRenderer> _vaporTrails = new List<TrailRenderer>();
         private readonly List<ParticleSystem> _vaporParticles = new List<ParticleSystem>();
+        private readonly List<Transform> _vaporPoints = new List<Transform>();
+        private readonly List<IEffectHandle> _vaporHandles = new List<IEffectHandle>();
+        private EffectAsset _builtVaporEffect;
         private bool _vaporBuilt;
         private bool _vaporOn;
         private bool _warnedNoMotor;
@@ -85,7 +92,21 @@ namespace GameKit.Runtime
             }
         }
 
+        public EffectAsset VaporEffect
+        {
+            get => _vaporEffect != null ? _vaporEffect : null;
+            set
+            {
+                _vaporEffect = value;
+                ClearVapor();
+            }
+        }
+
+        public EffectReference VaporEffectReference => new EffectReference(_vaporEffect, _vaporPrefab);
+
         public IReadOnlyList<Transform> VaporAnchors => _vaporAnchors ?? Array.Empty<Transform>();
+
+        public IReadOnlyList<IEffectHandle> VaporHandles => _vaporHandles;
 
         public AudioSource EngineSource => _engineSource;
 
@@ -310,7 +331,20 @@ namespace GameKit.Runtime
                 BuildVapor();
             }
 
+            var wasOn = _vaporOn;
             _vaporOn = on;
+            if (_builtVaporEffect != null)
+            {
+                if (on && !wasOn)
+                {
+                    PlayVaporEffect();
+                }
+                else if (!on && wasOn)
+                {
+                    StopVaporEffect(false);
+                }
+            }
+
             foreach (var trail in _vaporTrails)
             {
                 if (trail != null)
@@ -340,7 +374,17 @@ namespace GameKit.Runtime
         private void BuildVapor()
         {
             _vaporBuilt = true;
-            foreach (var anchor in ResolveVaporAnchors())
+            _vaporPoints.Clear();
+            _vaporPoints.AddRange(ResolveVaporAnchors());
+
+            // アセットの出し方はアセットに任せるので、ここでは何も複製せず、出す位置だけ覚えておく。中身の無いアセットはプレハブかコードの線に回す。
+            if (_vaporEffect != null && _vaporEffect.IsPlayable)
+            {
+                _builtVaporEffect = _vaporEffect;
+                return;
+            }
+
+            foreach (var anchor in _vaporPoints)
             {
                 var instance = _vaporPrefab != null
                     ? Instantiate(_vaporPrefab, anchor.position, anchor.rotation, anchor)
@@ -354,6 +398,34 @@ namespace GameKit.Runtime
             {
                 Debug.LogWarning(VehicleLog.VaporUnswitchable(name, _vaporPrefab.name), this);
             }
+        }
+
+        // 出すたびにアセットへ頼み直すのは、ハンドルには止める口しかなく、止めたものを出し直せないため。
+        private void PlayVaporEffect()
+        {
+            StopVaporEffect(false);
+            foreach (var anchor in _vaporPoints)
+            {
+                if (anchor == null)
+                {
+                    continue;
+                }
+
+                _vaporHandles.Add(_builtVaporEffect.Play(anchor.position, anchor.rotation, anchor) ?? FinishedEffectHandle.Instance);
+            }
+        }
+
+        private void StopVaporEffect(bool immediate)
+        {
+            foreach (var handle in _vaporHandles)
+            {
+                if (handle != null && !handle.IsFinished)
+                {
+                    handle.Stop(immediate);
+                }
+            }
+
+            _vaporHandles.Clear();
         }
 
         private List<Transform> ResolveVaporAnchors()
@@ -478,6 +550,8 @@ namespace GameKit.Runtime
 
         private void ClearVapor()
         {
+            // 翼端を作り直すと、その子に出したアセットのベイパーも一緒に消えるので、残さず先に止める。
+            StopVaporEffect(true);
             for (var i = _vaporInstances.Count - 1; i >= 0; i--)
             {
                 UnityObjects.DestroySafely(_vaporInstances[i]);
@@ -492,6 +566,8 @@ namespace GameKit.Runtime
             _createdAnchors.Clear();
             _vaporTrails.Clear();
             _vaporParticles.Clear();
+            _vaporPoints.Clear();
+            _builtVaporEffect = null;
             _vaporBuilt = false;
             _vaporOn = false;
         }
