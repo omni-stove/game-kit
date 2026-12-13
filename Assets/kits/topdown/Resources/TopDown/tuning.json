@@ -27,9 +27,21 @@
     "width": 1,
     "height": 0.12,
     "depth": 0.15,
-    "gap": 0.35
+    "gap": 0.35,
+    "facing": "None"
   },
   "scorePerRoom": 1,
   "stepsPerSecond": 60,
-  "maxStepsPerFrame": 6
+  "maxStepsPerFrame": 6,
+  "hurtPoseSeconds": 0.3,
+  "flipbookStates": {
+    "states": [
+      { "stateKey": "idle", "clipId": "idle" },
+      { "stateKey": "walk", "clipId": "walk" },
+      { "stateKey": "attack", "clipId": "attack" },
+      { "stateKey": "hurt", "clipId": "hurt" },
+      { "stateKey": "dead", "clipId": "dead" }
+    ],
+    "fallbackClipId": "idle"
+  }
 }

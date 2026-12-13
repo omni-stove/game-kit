@@ -25,6 +25,41 @@ namespace TopDown.Core.Tests
         }
 
         [Test]
+        public void TheHealthBarFacingIsRead()
+        {
+            Assert.That(SpecJson.Parse("{}", _source).HealthBar.Facing, Is.EqualTo(CameraFacing.None));
+            Assert.That(SpecJson.Parse("{ \"healthBar\": { \"facing\": \"YAxis\" } }", _source).HealthBar.Facing, Is.EqualTo(CameraFacing.YAxis));
+        }
+
+        [Test]
+        public void TheFlipbookStatesAndTheHurtPoseAreRead()
+        {
+            var spec = SpecJson.Parse(
+                "{ \"hurtPoseSeconds\": 0.5, \"flipbookStates\": { \"states\": ["
+                + "{ \"stateKey\": \"walk.left\", \"clipId\": \"walk-side\" }], \"fallbackClipId\": \"stand\" } }",
+                _source);
+
+            Assert.That(spec.HurtPoseSeconds, Is.EqualTo(0.5f));
+            Assert.That(spec.FlipbookStates.ClipFor("walk.left"), Is.EqualTo("walk-side"));
+            Assert.That(spec.FlipbookStates.ClipFor("walk"), Is.EqualTo("stand"));
+        }
+
+        [Test]
+        public void WithoutTheItemsTheFlipbookStatesNameEachPoseByItsKey()
+        {
+            var spec = SpecJson.Parse("{}", _source);
+
+            Assert.That(spec.HurtPoseSeconds, Is.EqualTo(0.3f));
+            Assert.That(spec.FlipbookStates, Is.SameAs(Spec.DefaultFlipbookStates));
+            Assert.That(spec.FlipbookStates.ClipFor("idle"), Is.EqualTo("idle"));
+            Assert.That(spec.FlipbookStates.ClipFor("walk"), Is.EqualTo("walk"));
+            Assert.That(spec.FlipbookStates.ClipFor("attack"), Is.EqualTo("attack"));
+            Assert.That(spec.FlipbookStates.ClipFor("hurt"), Is.EqualTo("hurt"));
+            Assert.That(spec.FlipbookStates.ClipFor("dead"), Is.EqualTo("dead"));
+            Assert.That(spec.FlipbookStates.FallbackClipId, Is.EqualTo("idle"));
+        }
+
+        [Test]
         public void EveryItemWrittenIsRead()
         {
             var spec = SpecJson.Parse(
@@ -119,6 +154,7 @@ namespace TopDown.Core.Tests
         [TestCase("{ \"cameraOffset\": [0, 0.01, 0] }")]
         [TestCase("{ \"scorePerRoom\": 1 }")]
         [TestCase("{ \"stepsPerSecond\": 1, \"maxStepsPerFrame\": 1 }")]
+        [TestCase("{ \"hurtPoseSeconds\": 0 }")]
         public void TheEdgesAreAccepted(string json)
         {
             Assert.DoesNotThrow(() => SpecJson.Parse(json, _source));
@@ -146,6 +182,7 @@ namespace TopDown.Core.Tests
         [TestCase("{ \"cameraOffset\": [0, 0, -7] }", "cameraOffset")]
         [TestCase("{ \"stepsPerSecond\": 0 }", "stepsPerSecond")]
         [TestCase("{ \"maxStepsPerFrame\": 0 }", "maxStepsPerFrame")]
+        [TestCase("{ \"hurtPoseSeconds\": -0.01 }", "hurtPoseSeconds")]
         public void ValuesJustPastTheEdgesNameTheirItem(string json, string item)
         {
             var e = Assert.Throws<TuningJsonException>(() => SpecJson.Parse(json, _source));
@@ -165,6 +202,8 @@ namespace TopDown.Core.Tests
         [TestCase("{ \"attack\": 34 }", "attack")]
         [TestCase("{ \"attack\": { \"speed\": 1 } }", "attack.speed")]
         [TestCase("{ \"attack\": { \"statusEffect\": 3 } }", "attack.statusEffect")]
+        [TestCase("{ \"flipbookStates\": {} }", "flipbookStates.states")]
+        [TestCase("{ \"flipbookStates\": { \"states\": [{ \"stateKey\": \"walk\" }] } }", "flipbookStates.states[0].clipId")]
         [TestCase("{ \"speed\": 1 }", "speed")]
         [TestCase("{ \"moveSpeed\": 6 ", null)]
         [TestCase("[ 6 ]", null)]

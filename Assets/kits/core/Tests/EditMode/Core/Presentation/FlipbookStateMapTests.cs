@@ -9,6 +9,7 @@ namespace GameKit.Core.Tests
         private const string _source = "flipbook-states.json";
         private static readonly string[] _expectedItemNames = { "states", "fallbackClipId" };
         private static readonly string[] _expectedStateItemNames = { "stateKey", "clipId" };
+        private static readonly string[] _nestedItemNames = { "flipbook" };
 
         [Test]
         public void EachStateLeadsToItsClip()
@@ -63,6 +64,40 @@ namespace GameKit.Core.Tests
             Assert.That(map.ClipFor("airborne"), Is.EqualTo("jump"));
             Assert.That(map.ClipFor("stunned"), Is.EqualTo("idle"));
             Assert.That(FlipbookStateMapJson.Parse("{\"states\": []}", _source).HasFallback, Is.False);
+        }
+
+        [Test]
+        public void AKitTuningCanHoldTheTableAsAnItem()
+        {
+            var fallback = new FlipbookStateMap(new[] { new FlipbookStateClip("moving", "walk") });
+            var map = ReadNested(
+                "{\"flipbook\": {\"states\": [{\"stateKey\": \"moving\", \"clipId\": \"run\"}], \"fallbackClipId\": \"idle\"}}", fallback);
+
+            Assert.That(map.ClipFor("moving"), Is.EqualTo("run"));
+            Assert.That(map.ClipFor("stunned"), Is.EqualTo("idle"));
+            Assert.That(ReadNested("{}", fallback), Is.SameAs(fallback));
+        }
+
+        [TestCase("{\"flipbook\": {}}", "flipbook.states")]
+        [TestCase("{\"flipbook\": {\"states\": [{\"stateKey\": \"moving\"}]}}", "flipbook.states[0].clipId")]
+        [TestCase("{\"flipbook\": {\"states\": [], \"fallback\": \"idle\"}}", "flipbook.fallback")]
+        public void AWrongNestedItemIsRejectedAtItsPlace(string json, string item)
+        {
+            var rejected = Assert.Throws<TuningJsonException>(() => ReadNested(json, FlipbookStateMap.Empty));
+
+            Assert.That(rejected.Item, Is.EqualTo(item));
+        }
+
+        [Test]
+        public void ReadingANestedTableNeedsItsParentAndFallback()
+        {
+            Assert.Throws<ArgumentNullException>(() => FlipbookStateMapJson.Read(null, "flipbook", FlipbookStateMap.Empty));
+            Assert.Throws<ArgumentNullException>(() => ReadNested("{}", null));
+        }
+
+        private static FlipbookStateMap ReadNested(string json, FlipbookStateMap fallback)
+        {
+            return SpecJsonReader.Read(json, _source, "kit tuning JSON", _nestedItemNames, fields => FlipbookStateMapJson.Read(fields, "flipbook", fallback));
         }
 
         [Test]

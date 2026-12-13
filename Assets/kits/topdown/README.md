@@ -13,3 +13,13 @@
 
 2. `Tools > Game Kit > Top Down > Build Scene` を選ぶ。`Assets/TopDown/Scenes/TopDown.unity` ができる。コマンドラインからは `-batchmode -quit -executeMethod TopDown.Editor.SceneBuilder.Build -topDownScenePath Assets/TopDown/Scenes/TopDown.unity` で作る。
 3. 作ったシーンを開いて Play する。
+
+## スプライトで動かす
+
+1. `SpriteRenderer` と `SpriteFlipbook` を付けた prefab を作り、`SpriteFlipbook` の `Frames` に `idle`・`walk`・`attack`・`hurt`・`dead` の Id でコマの絵を入れる。
+2. シーンの `Bootstrap` の `Look` > `Player`（敵は `Enemy` か `Enemies`）にその prefab を入れる。
+3. Id を変えるときや、向きごとに絵を分けるときは、`Resources/TopDown/tuning.json` の写しを `Bootstrap` の `Tuning` に入れ、`flipbookStates` の `stateKey` に `walk.left` のように状態と向き（`up`・`down`・`left`・`right`）を書く。被弾の絵を見せる秒は `hurtPoseSeconds` に書く。
+
+## HP バーをカメラへ向ける
+
+1. `tuning.json` の写しの `healthBar` > `facing` を `YAxis` か `MatchCamera` にして、`Bootstrap` の `Tuning` に入れる。

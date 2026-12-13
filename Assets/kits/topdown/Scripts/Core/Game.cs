@@ -218,6 +218,7 @@ namespace TopDown.Core
         private void StepPlayer(InputFrame input, float deltaSeconds)
         {
             var player = Player;
+            player.HurtSeconds = Math.Max(0f, player.HurtSeconds - deltaSeconds);
             player.Stamina.Tick(deltaSeconds, false);
             player.Dodge.Tick(deltaSeconds);
             var swing = player.Attack.Tick(deltaSeconds);
@@ -266,6 +267,7 @@ namespace TopDown.Core
                 }
             }
 
+            player.IsMoving = horizontal.LengthSquared() > 0f;
             player.VerticalSpeed = Fall(player.Mover, player.VerticalSpeed, horizontal, deltaSeconds);
 
             // 刻みは HurtPlayer を通るので、無敵の間は受けず、倒れたらそこで残りの刻みを当てずに終える。
@@ -342,6 +344,8 @@ namespace TopDown.Core
 
         private void StepEnemy(Enemy enemy, float deltaSeconds)
         {
+            // 眠っている敵も打たれるので、被弾の姿が残り続けないよう動かす前に減らす。
+            enemy.HurtSeconds = Math.Max(0f, enemy.HurtSeconds - deltaSeconds);
             if (enemy.IsDead || !enemy.IsAwake)
             {
                 return;
@@ -399,6 +403,7 @@ namespace TopDown.Core
             }
 
             Player.Health.TakeDamage(damage);
+            Player.HurtSeconds = Content.Spec.HurtPoseSeconds;
             PlayerHurt?.Invoke(damage);
             if (!Player.Health.IsDead)
             {
@@ -418,6 +423,7 @@ namespace TopDown.Core
             }
 
             enemy.Health.TakeDamage(damage);
+            enemy.HurtSeconds = Content.Spec.HurtPoseSeconds;
             EnemyHurt?.Invoke(enemy, damage);
             if (!enemy.IsDead)
             {

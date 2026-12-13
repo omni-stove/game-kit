@@ -25,6 +25,23 @@ namespace GameKit.Core
             return SpecJsonReader.Read(text, sourceName, _kind, ItemNames, Read);
         }
 
+        // キットの調整値の JSON に囲みとして書いた表を読む。囲みが無ければ fallback をそのまま返す。
+        public static FlipbookStateMap Read(ServerDataJson.Fields parent, string name, FlipbookStateMap fallback)
+        {
+            if (parent == null)
+            {
+                throw new ArgumentNullException(nameof(parent));
+            }
+
+            if (fallback == null)
+            {
+                throw new ArgumentNullException(nameof(fallback));
+            }
+
+            var fields = parent.Object(name, ItemNames);
+            return fields == null ? fallback : Read(fields);
+        }
+
         // キットの調整値の JSON に入れ子で置いた表を読む。fields は ItemNames を項目として開いたもの。
         public static FlipbookStateMap Read(ServerDataJson.Fields fields)
         {

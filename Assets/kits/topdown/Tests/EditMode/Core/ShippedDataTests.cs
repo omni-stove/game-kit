@@ -50,6 +50,17 @@ namespace TopDown.Core.Tests
             Assert.That(spec.HealthBar.Height, Is.EqualTo(expected.HealthBar.Height));
             Assert.That(spec.HealthBar.Depth, Is.EqualTo(expected.HealthBar.Depth));
             Assert.That(spec.HealthBar.Gap, Is.EqualTo(expected.HealthBar.Gap));
+            Assert.That(spec.HealthBar.Facing, Is.EqualTo(expected.HealthBar.Facing));
+            Assert.That(spec.HurtPoseSeconds, Is.EqualTo(expected.HurtPoseSeconds));
+            Assert.That(spec.FlipbookStates, Is.Not.SameAs(expected.FlipbookStates), "tuning.json writes the flipbook states out");
+            Assert.That(spec.FlipbookStates.FallbackClipId, Is.EqualTo(expected.FlipbookStates.FallbackClipId));
+            Assert.That(spec.FlipbookStates.States, Has.Count.EqualTo(expected.FlipbookStates.States.Count));
+            for (var i = 0; i < expected.FlipbookStates.States.Count; i++)
+            {
+                Assert.That(spec.FlipbookStates.States[i].StateKey, Is.EqualTo(expected.FlipbookStates.States[i].StateKey));
+                Assert.That(spec.FlipbookStates.States[i].ClipId, Is.EqualTo(expected.FlipbookStates.States[i].ClipId));
+            }
+
             Assert.That(spec.ScorePerRoom, Is.EqualTo(expected.ScorePerRoom));
             Assert.That(spec.StepsPerSecond, Is.EqualTo(expected.StepsPerSecond));
             Assert.That(spec.MaxStepsPerFrame, Is.EqualTo(expected.MaxStepsPerFrame));
