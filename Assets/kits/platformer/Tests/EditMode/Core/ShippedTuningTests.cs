@@ -52,6 +52,25 @@ namespace Platformer.Core.Tests
             Assert.That(spec.CameraHeight, Is.EqualTo(expected.CameraHeight));
             Assert.That(spec.CameraDistance, Is.EqualTo(expected.CameraDistance));
             Assert.That(spec.BlinkSeconds, Is.EqualTo(expected.BlinkSeconds));
+            Assert.That(spec.FlipbookStates.FallbackClipId, Is.EqualTo(expected.FlipbookStates.FallbackClipId));
+            Assert.That(spec.FlipbookStates.States, Has.Count.EqualTo(expected.FlipbookStates.States.Count));
+            for (var i = 0; i < expected.FlipbookStates.States.Count; i++)
+            {
+                Assert.That(spec.FlipbookStates.States[i].StateKey, Is.EqualTo(expected.FlipbookStates.States[i].StateKey));
+                Assert.That(spec.FlipbookStates.States[i].ClipId, Is.EqualTo(expected.FlipbookStates.States[i].ClipId));
+            }
+        }
+
+        // 自機と敵のどの状態も、出荷の表でクリップに結び付いている。
+        [Test]
+        public void TheShippedFlipbookTableCoversEveryState()
+        {
+            var spec = SpecJson.Parse(File.ReadAllText(PathOf(_file)), _file);
+
+            foreach (var state in ActorStates.All)
+            {
+                Assert.That(spec.FlipbookStates.TryGet(state, out _), Is.True, state);
+            }
         }
 
         // 期待値を tuning.json のジャンプの高さから出すので、ファイルの高さを変えてもこのテストは書き直さずに通る。

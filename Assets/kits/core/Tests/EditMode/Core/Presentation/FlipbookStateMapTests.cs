@@ -65,6 +65,12 @@ namespace GameKit.Core.Tests
             Assert.That(FlipbookStateMapJson.Parse("{\"states\": []}", _source).HasFallback, Is.False);
         }
 
+        [Test]
+        public void TheNestedReaderRefusesNoFields()
+        {
+            Assert.Throws<ArgumentNullException>(() => FlipbookStateMapJson.Read(null));
+        }
+
         [TestCase("{}", "states")]
         [TestCase("{\"states\": [{\"clipId\": \"run\"}]}", "states[0].stateKey")]
         [TestCase("{\"states\": [{\"stateKey\": \"moving\"}]}", "states[0].clipId")]
