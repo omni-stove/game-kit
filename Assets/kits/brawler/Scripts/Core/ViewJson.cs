@@ -23,6 +23,7 @@ namespace Brawler.Core
         public const string BackdropHeightItem = "backdropHeight";
         public const string PropSizeItem = "propSize";
         public const string PickupSizeItem = "pickupSize";
+        public const string FlipbookItem = "flipbook";
 
         private const string _kind = "brawler view JSON";
 
@@ -46,6 +47,7 @@ namespace Brawler.Core
             BackdropHeightItem,
             PropSizeItem,
             PickupSizeItem,
+            FlipbookItem,
         };
 
         public static ViewSpec Parse(string text, string sourceName)
@@ -53,6 +55,7 @@ namespace Brawler.Core
             return SpecJsonReader.Read(text, sourceName, _kind, ItemNames, fields =>
             {
                 var healthBar = HealthBarJson.Read(fields, ViewSpec.DefaultHealthBar);
+                var flipbook = FlipbookStateMapJson.Read(fields, FlipbookItem, ViewSpec.DefaultFlipbook);
                 return SpecJsonReader.Build(fields, ItemNames, () => new ViewSpec(
                     fields.ReadFloat(CameraHeightItem, ViewSpec.DefaultCameraHeight),
                     fields.ReadFloat(CameraDistanceItem, ViewSpec.DefaultCameraDistance),
@@ -71,7 +74,8 @@ namespace Brawler.Core
                     fields.ReadFloat(BackdropGapItem, ViewSpec.DefaultBackdropGap),
                     fields.ReadFloat(BackdropHeightItem, ViewSpec.DefaultBackdropHeight),
                     fields.ReadFloat(PropSizeItem, ViewSpec.DefaultPropSize),
-                    fields.ReadFloat(PickupSizeItem, ViewSpec.DefaultPickupSize)));
+                    fields.ReadFloat(PickupSizeItem, ViewSpec.DefaultPickupSize),
+                    flipbook));
             });
         }
 

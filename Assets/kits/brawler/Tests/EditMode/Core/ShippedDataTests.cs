@@ -214,6 +214,14 @@ namespace Brawler.Core.Tests
             Assert.That(view.BackdropHeight, Is.EqualTo(expected.BackdropHeight));
             Assert.That(view.PropSize, Is.EqualTo(expected.PropSize));
             Assert.That(view.PickupSize, Is.EqualTo(expected.PickupSize));
+            Assert.That(view.HealthBar.Facing, Is.EqualTo(expected.HealthBar.Facing));
+            Assert.That(view.Flipbook.FallbackClipId, Is.EqualTo(expected.Flipbook.FallbackClipId));
+            Assert.That(view.Flipbook.States, Has.Count.EqualTo(expected.Flipbook.States.Count));
+            for (var i = 0; i < expected.Flipbook.States.Count; i++)
+            {
+                Assert.That(view.Flipbook.States[i].StateKey, Is.EqualTo(expected.Flipbook.States[i].StateKey));
+                Assert.That(view.Flipbook.States[i].ClipId, Is.EqualTo(expected.Flipbook.States[i].ClipId));
+            }
         }
 
         [Test]

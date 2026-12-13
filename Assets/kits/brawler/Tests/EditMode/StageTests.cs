@@ -264,6 +264,79 @@ namespace Brawler.Tests
         }
 
         [Test]
+        public void AFlipbookInTheSwappedInBodyPlaysTheClipOfTheState()
+        {
+            var light = MoveCatalog.Default.Light.Id;
+            var view = new ViewSpec(flipbook: new FlipbookStateMap(
+                new[]
+                {
+                    new FlipbookStateClip(FighterClips.IdleKey, "stand"),
+                    new FlipbookStateClip(FighterClips.AttackKey, "punch"),
+                    new FlipbookStateClip(FighterClips.AttackKeyFor(light), "jab"),
+                }));
+            var player = FlipbookPrefab("FlipbookPlayer", "stand", "punch", "jab");
+            var game = new Game(Content.Default, StageCatalog.Default.Stages[0].Id, new HitStop(HitStopSpec.Default, new TimeScaleArbitration()), SlowMotion.On, false);
+            var events = new List<GameEvent>();
+            game.Step(InputFrame.None, events);
+
+            _stage = Stage.Create(game, new Look(player: player), view);
+
+            Assert.That(_stage.PlayerFlipbook, Is.Not.Null);
+            Assert.That(game.PlayerFighter.State, Is.EqualTo(FighterState.Idle));
+            Assert.That(_stage.PlayerFlipbook.ClipId, Is.EqualTo("stand"));
+
+            game.Step(new InputFrame(0f, 0f, attack: true), events);
+            _stage.Sync(game);
+
+            Assert.That(game.PlayerFighter.State, Is.EqualTo(FighterState.Attacking));
+            Assert.That(game.PlayerFighter.Move.Id, Is.EqualTo(light));
+            Assert.That(_stage.PlayerFlipbook.ClipId, Is.EqualTo("jab"), "an attack plays the clip of its move");
+        }
+
+        [Test]
+        public void AStandInShapeOrABodyWithoutAFlipbookHasNoFlipbook()
+        {
+            var game = Fought();
+
+            _stage = Stage.Create(game, new Look(enemy: Prefab("PlainEnemy")));
+
+            Assert.That(_stage.PlayerFlipbook, Is.Null);
+            Assert.That(_stage.EnemyFlipbook(0), Is.Null);
+            Assert.That(_stage.EnemyFlipbook(-1), Is.Null);
+            Assert.That(_stage.EnemyFlipbook(_stage.EnemyCount), Is.Null);
+        }
+
+        [Test]
+        public void WithoutAFacingTheBarIsKeptLevelWithTheWorld()
+        {
+            var game = Fought();
+            _stage = Stage.Create(game, new Look());
+            var bar = _stage.Player.Find(Stage.BarName);
+            bar.rotation = Quaternion.Euler(30f, 40f, 0f);
+
+            _stage.Sync(game);
+
+            Assert.That(Quaternion.Angle(bar.rotation, Quaternion.identity), Is.LessThan(0.01f));
+            Assert.That(bar.GetComponent<FaceCamera>(), Is.Null);
+        }
+
+        [Test]
+        public void WithAFacingTheBarIsLeftToFaceCamera()
+        {
+            var game = Fought();
+            var view = new ViewSpec(healthBar: new HealthBarSpec(facing: CameraFacing.YAxis));
+            _stage = Stage.Create(game, new Look(), view);
+            var bar = _stage.Player.Find(Stage.BarName);
+            var turned = Quaternion.Euler(30f, 40f, 0f);
+            bar.rotation = turned;
+
+            _stage.Sync(game);
+
+            Assert.That(Quaternion.Angle(bar.rotation, turned), Is.LessThan(0.01f), "the bar is not turned back each frame");
+            Assert.That(bar.GetComponent<FaceCamera>().Facing, Is.EqualTo(CameraFacing.YAxis));
+        }
+
+        [Test]
         public void ABrokenPropIsHiddenAndItsDropAppears()
         {
             // 自機のすぐ右に物を置き、敵のいない最初の区画で殴る。
@@ -315,6 +388,29 @@ namespace Brawler.Tests
             var prefab = new GameObject(name);
             new GameObject(MarkerName + name).transform.SetParent(prefab.transform, false);
             _made.Add(prefab);
+            return prefab;
+        }
+
+        // 絵を替える SpriteRenderer を子に置き、Stage が体の下から探せることも確かめる。
+        private GameObject FlipbookPrefab(string name, params string[] clipIds)
+        {
+            var prefab = new GameObject(name);
+            _made.Add(prefab);
+            var sprite = new GameObject(MarkerName + name);
+            sprite.transform.SetParent(prefab.transform, false);
+            var renderer = sprite.AddComponent<SpriteRenderer>();
+            var flipbook = sprite.AddComponent<SpriteFlipbook>();
+            flipbook.Renderer = renderer;
+            foreach (var clipId in clipIds)
+            {
+                var texture = new Texture2D(2, 2);
+                _made.Add(texture);
+                var frame = Sprite.Create(texture, new Rect(0f, 0f, 2f, 2f), new Vector2(0.5f, 0.5f));
+                frame.name = clipId;
+                _made.Add(frame);
+                flipbook.SetFrames(clipId, new[] { frame });
+            }
+
             return prefab;
         }
 

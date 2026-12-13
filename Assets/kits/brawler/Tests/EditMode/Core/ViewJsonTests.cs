@@ -101,6 +101,39 @@ namespace Brawler.Core.Tests
         }
 
         [Test]
+        public void TheHealthBarFacingIsReadFromTheView()
+        {
+            Assert.That(ViewJson.Parse("{ \"healthBar\": { \"facing\": \"YAxis\" } }", _source).HealthBar.Facing, Is.EqualTo(CameraFacing.YAxis));
+            Assert.That(ViewJson.Parse("{}", _source).HealthBar.Facing, Is.EqualTo(CameraFacing.None), "the bar is kept level with the world by default");
+        }
+
+        [Test]
+        public void TheFlipbookTableIsReadFromTheView()
+        {
+            var view = ViewJson.Parse(
+                "{ \"flipbook\": { \"fallbackClipId\": \"stand\", \"states\": [ { \"stateKey\": \"attack.jab1\", \"clipId\": \"punch\" } ] } }",
+                _source);
+
+            Assert.That(FighterClips.ClipFor(view.Flipbook, FighterState.Attacking, "jab1"), Is.EqualTo("punch"));
+            Assert.That(FighterClips.ClipFor(view.Flipbook, FighterState.Walking, null), Is.EqualTo("stand"), "a table written replaces the default one");
+        }
+
+        [Test]
+        public void WithoutAFlipbookItemTheDefaultTableIsKept()
+        {
+            Assert.That(ViewJson.Parse("{}", _source).Flipbook, Is.SameAs(ViewSpec.DefaultFlipbook));
+            Assert.That(ViewSpec.Default.Flipbook, Is.SameAs(ViewSpec.DefaultFlipbook));
+        }
+
+        [TestCase("{ \"flipbook\": {} }", "flipbook.states")]
+        [TestCase("{ \"flipbook\": { \"states\": [ { \"stateKey\": \"idle\" } ] } }", "flipbook.states[0].clipId")]
+        [TestCase("{ \"flipbook\": { \"states\": [], \"clips\": [] } }", "flipbook.clips")]
+        public void AFlipbookTableThatCannotWorkIsRefusedAtItsItem(string json, string item)
+        {
+            Assert.That(Assert.Throws<TuningJsonException>(() => ViewJson.Parse(json, _source)).Item, Is.EqualTo(item));
+        }
+
+        [Test]
         public void TheCameraStopsAtTheSectionEdges()
         {
             // core の CameraBounds に区画の左右と、ViewSpec の映す幅の半分を渡す。
