@@ -19,6 +19,8 @@ namespace GameKit.Core
         public const string SeparationRadiusItem = "separationRadius";
         public const string SeparationStrengthItem = "separationStrength";
         public const string MaxNeighborsItem = "maxNeighbors";
+        public const string MaxFlowFieldBuildsPerUpdateItem = "maxFlowFieldBuildsPerUpdate";
+        public const string MaxSightLooksPerUpdateItem = "maxSightLooksPerUpdate";
 
         private const string _kind = "crowd JSON";
 
@@ -27,6 +29,7 @@ namespace GameKit.Core
         {
             CellSizeItem, OriginXItem, OriginZItem, ColumnsItem, RowsItem, MaxFlowFieldsItem, SightRadiusItem, EyeHeightItem,
             NeighborCellSizeItem, MaxUnitsItem, SeparationRadiusItem, SeparationStrengthItem, MaxNeighborsItem,
+            MaxFlowFieldBuildsPerUpdateItem, MaxSightLooksPerUpdateItem,
         };
 
         public static CrowdSpec Parse(string text, string sourceName)
@@ -46,9 +49,12 @@ namespace GameKit.Core
                 var separationRadius = fields.ReadFloat(SeparationRadiusItem, CrowdSpec.DefaultSeparationRadius);
                 var separationStrength = fields.ReadFloat(SeparationStrengthItem, CrowdSpec.DefaultSeparationStrength);
                 var maxNeighbors = fields.ReadInt(MaxNeighborsItem, CrowdSpec.DefaultMaxNeighbors);
+                var maxFlowFieldBuilds = fields.ReadInt(MaxFlowFieldBuildsPerUpdateItem, CrowdSpec.DefaultMaxFlowFieldBuildsPerUpdate);
+                var maxSightLooks = fields.ReadInt(MaxSightLooksPerUpdateItem, CrowdSpec.DefaultMaxSightLooksPerUpdate);
                 return SpecJsonReader.Build(fields, ItemNames, () => new CrowdSpec(
                     cellSize, originX, originZ, columns, rows, maxFlowFields, sightRadius, eyeHeight,
-                    neighborCellSize, maxUnits, separationRadius, separationStrength, maxNeighbors));
+                    neighborCellSize, maxUnits, separationRadius, separationStrength, maxNeighbors,
+                    maxFlowFieldBuilds, maxSightLooks));
             });
         }
     }

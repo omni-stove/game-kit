@@ -180,8 +180,105 @@ namespace GameKit.Core.Tests
             Assert.Throws<ArgumentOutOfRangeException>(() => new VisionGrid(grid, _factions).BeginSight(2));
         }
 
+        [Test]
+        public void ALimitOnLooksDelaysTheSightThenCatchesUp()
+        {
+            var vision = new VisionGrid(new CrowdGrid(new CrowdSpec(columns: 9, rows: 9, maxSightLooksPerUpdate: 1)), _factions);
+            var eyes = new[] { At(1, 1), At(7, 7) };
+
+            Assert.That(Sight(vision, eyes), Is.EqualTo(1));
+            Assert.That(vision.VisibilityAt(_blue, 1, 1), Is.EqualTo(CrowdVisibility.Visible));
+            Assert.That(vision.VisibilityAt(_blue, 7, 7), Is.EqualTo(CrowdVisibility.Unseen));
+            Assert.That(vision.SightPassOpen, Is.True);
+
+            Assert.That(Sight(vision, eyes), Is.EqualTo(1));
+            Assert.That(vision.VisibilityAt(_blue, 1, 1), Is.EqualTo(CrowdVisibility.Visible));
+            Assert.That(vision.VisibilityAt(_blue, 7, 7), Is.EqualTo(CrowdVisibility.Visible));
+            Assert.That(vision.SightPassOpen, Is.False);
+
+            eyes[0] = At(1, 7);
+            Sight(vision, eyes);
+            Assert.That(vision.VisibilityAt(_blue, 1, 7), Is.EqualTo(CrowdVisibility.Visible));
+            Assert.That(vision.VisibilityAt(_blue, 1, 1), Is.EqualTo(CrowdVisibility.Visible), "the old place stays in view until the pass ends");
+            Assert.That(vision.VisibilityAt(_blue, 7, 7), Is.EqualTo(CrowdVisibility.Visible));
+
+            Sight(vision, eyes);
+            Assert.That(vision.VisibilityAt(_blue, 1, 1), Is.EqualTo(CrowdVisibility.Seen));
+            Assert.That(vision.VisibilityAt(_blue, 1, 7), Is.EqualTo(CrowdVisibility.Visible));
+            Assert.That(vision.VisibilityAt(_blue, 7, 7), Is.EqualTo(CrowdVisibility.Visible));
+            Assert.That(vision.VisibilityAt(_red, 1, 7), Is.EqualTo(CrowdVisibility.Unseen));
+        }
+
+        [Test]
+        public void WithoutALimitOneUpdateSeesLikeBeginSight()
+        {
+            var updated = new VisionGrid(Grid(), _factions);
+            var begun = new VisionGrid(Grid(), _factions);
+            var before = new[] { At(1, 1), At(7, 7) };
+            var after = new[] { At(1, 7), At(7, 7) };
+
+            Assert.That(Sight(updated, before), Is.EqualTo(2));
+            Assert.That(Sight(updated, after), Is.EqualTo(2));
+            foreach (var eyes in new[] { before, after })
+            {
+                begun.BeginSight(_blue);
+                begun.BeginSight(_red);
+                foreach (var eye in eyes)
+                {
+                    begun.Look(_blue, eye, 1f);
+                }
+            }
+
+            for (var row = 0; row < 9; row++)
+            {
+                for (var column = 0; column < 9; column++)
+                {
+                    Assert.That(updated.VisibilityAt(_blue, column, row), Is.EqualTo(begun.VisibilityAt(_blue, column, row)));
+                    Assert.That(updated.VisibilityAt(_red, column, row), Is.EqualTo(begun.VisibilityAt(_red, column, row)));
+                }
+            }
+
+            Assert.That(updated.VisibilityAt(_blue, 1, 1), Is.EqualTo(CrowdVisibility.Seen));
+        }
+
+        [Test]
+        public void EyesAddedDuringAPassWaitForTheNextPass()
+        {
+            var vision = new VisionGrid(new CrowdGrid(new CrowdSpec(columns: 9, rows: 9, maxSightLooksPerUpdate: 1)), _factions);
+
+            Sight(vision, new[] { At(1, 1), At(7, 7) });
+            Assert.That(Sight(vision, new[] { At(1, 1), At(7, 7), At(1, 7) }), Is.EqualTo(1));
+            Assert.That(vision.SightPassOpen, Is.False);
+            Assert.That(vision.VisibilityAt(_blue, 1, 7), Is.EqualTo(CrowdVisibility.Unseen));
+        }
+
+        [Test]
+        public void UpdatesMustBePaired()
+        {
+            var vision = new VisionGrid(Grid(), _factions);
+
+            Assert.Throws<InvalidOperationException>(() => vision.EndUpdate());
+            vision.BeginUpdate(0, out _);
+            Assert.Throws<InvalidOperationException>(() => vision.BeginUpdate(0, out _));
+            vision.EndUpdate();
+            Assert.Throws<ArgumentOutOfRangeException>(() => vision.BeginUpdate(-1, out _));
+        }
+
         private static readonly string[] _duplicateFactions = { "blue", " blue" };
         private static readonly string[] _blankFactions = { " " };
+
+        // 青の見る側を半径 1 マスで、1 回の更新ぶん見る。見た数を返す。
+        private static int Sight(VisionGrid vision, Vector3[] eyes)
+        {
+            var count = vision.BeginUpdate(eyes.Length, out var first);
+            for (var i = first; i < first + count; i++)
+            {
+                vision.Look(_blue, eyes[i], 1f);
+            }
+
+            vision.EndUpdate();
+            return count;
+        }
 
         private static void Refuse<T>(Func<object> build)
             where T : Exception

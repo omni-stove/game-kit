@@ -20,6 +20,8 @@ namespace Rts.Core
         public const int DefaultApproachCells = 3;
         public const int DefaultSlotSearchRadius = 8;
         public const float DefaultDirectRange = 12f;
+        public const int DefaultMaxFlowFieldBuildsPerUpdate = CrowdSpec.DefaultMaxFlowFieldBuildsPerUpdate;
+        public const int DefaultMaxSightLooksPerUpdate = CrowdSpec.DefaultMaxSightLooksPerUpdate;
 
         public MovementSpec(
             float arriveDistance = DefaultArriveDistance,
@@ -36,7 +38,9 @@ namespace Rts.Core
             float progressStep = DefaultProgressStep,
             int approachCells = DefaultApproachCells,
             int slotSearchRadius = DefaultSlotSearchRadius,
-            float directRange = DefaultDirectRange)
+            float directRange = DefaultDirectRange,
+            int maxFlowFieldBuildsPerUpdate = DefaultMaxFlowFieldBuildsPerUpdate,
+            int maxSightLooksPerUpdate = DefaultMaxSightLooksPerUpdate)
         {
             ArriveDistance = SpecGuard.PositiveFinite(arriveDistance, nameof(arriveDistance));
             SettleDistance = SpecGuard.NonNegativeFinite(settleDistance, nameof(settleDistance));
@@ -56,6 +60,8 @@ namespace Rts.Core
             ApproachCells = SpecGuard.AtLeast(approachCells, 1, nameof(approachCells));
             SlotSearchRadius = SpecGuard.AtLeast(slotSearchRadius, 0, nameof(slotSearchRadius));
             DirectRange = SpecGuard.NonNegativeFinite(directRange, nameof(directRange));
+            MaxFlowFieldBuildsPerUpdate = SpecGuard.AtLeast(maxFlowFieldBuildsPerUpdate, 0, nameof(maxFlowFieldBuildsPerUpdate));
+            MaxSightLooksPerUpdate = SpecGuard.AtLeast(maxSightLooksPerUpdate, 0, nameof(maxSightLooksPerUpdate));
             Formations = formations ?? FormationSpec.Defaults;
             DefaultFormation = SpecLists.Id(defaultFormationId, nameof(defaultFormationId));
             if (!Formations.Contains(DefaultFormation))
@@ -107,6 +113,12 @@ namespace Rts.Core
         // 目的地までこのマスの数より近ければ、まっすぐ行けるかを調べ、行けるならまっすぐ向かう。遠ければ調べずに流れ場をたどる。
         // 流れ場は組の全員を目的地の 1 マスへ寄せるので、大きいほど組が並んだまま進む距離が延び、まっすぐ行けるかを調べる手間が増える。0 なら常に流れ場をたどる。
         public float DirectRange { get; }
+
+        // 1 刻みで作る流れ場の数の上限。0 なら上限なし。まだ作れていない流れ場を求めたユニットは、同じ目的地の前の流れ場か、組の目的地の流れ場か、まっすぐ向かって待つ。
+        public int MaxFlowFieldBuildsPerUpdate { get; }
+
+        // 1 刻みで視界を計算するユニットと建物の数の上限。0 なら上限なし。全員を見終えるまでの何刻みかのあいだ、前に見えたマスは見えたままになる。
+        public int MaxSightLooksPerUpdate { get; }
 
         // 命令に隊形を書かなかったときの隊形の Id。
         public string DefaultFormation { get; }
