@@ -321,6 +321,19 @@ namespace GameKit.Cloth.Tests
             Assert.That(bake.ToleranceMillimeters, Is.EqualTo(ClothBakeSpec.DefaultToleranceMillimeters));
             Assert.That(bake.TexelLayout, Is.EqualTo(ClothBakeSpec.DefaultTexelLayout));
             Assert.That(bake.FrameCount, Is.EqualTo(61));
+            Assert.That(ClothBakeSpec.DefaultWarmUpSeconds, Is.EqualTo(0f));
+            Assert.That(bake.WarmUpSeconds, Is.EqualTo(ClothBakeSpec.DefaultWarmUpSeconds));
+            Assert.That(bake.WarmUpFrameCount, Is.EqualTo(0));
+        }
+
+        [TestCase(0f, 30f, 0)]
+        [TestCase(3.2f, 30f, 96)]
+        [TestCase(0.75f, 10f, 7)]
+        public void BakeWarmUpFrameCountStepsAtTheFrameRate(float warmUp, float frameRate, int expected)
+        {
+            var bake = new ClothBakeSpec { FrameRate = frameRate, WarmUpSeconds = warmUp };
+
+            Assert.That(bake.WarmUpFrameCount, Is.EqualTo(expected));
         }
 
         [TestCase(0f, 30f, 1)]
@@ -343,6 +356,8 @@ namespace GameKit.Cloth.Tests
             Assert.Throws<ArgumentOutOfRangeException>(() => bake.Duration = -1f);
             Assert.Throws<ArgumentOutOfRangeException>(() => bake.Duration = float.NaN);
             Assert.Throws<ArgumentOutOfRangeException>(() => bake.ToleranceMillimeters = -0.1f);
+            Assert.Throws<ArgumentOutOfRangeException>(() => bake.WarmUpSeconds = -1f);
+            Assert.Throws<ArgumentOutOfRangeException>(() => bake.WarmUpSeconds = float.PositiveInfinity);
             Assert.Throws<ArgumentOutOfRangeException>(() => bake.TexelLayout = (ClothTexelLayoutKind)99);
             bake.TexelLayout = ClothTexelLayoutKind.GeometryImage;
 

@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using UnityEngine;
+using UnityEngine.Experimental.Rendering;
 using UnityEngine.Rendering;
 using Object = UnityEngine.Object;
 
@@ -25,8 +27,11 @@ namespace GameKit.Cloth
         public static readonly int BoundsMinId = Shader.PropertyToID("_ClothBoundsMin");
         public static readonly int BoundsSizeId = Shader.PropertyToID("_ClothBoundsSize");
 
-        [SerializeField, Tooltip("再生する焼いた布。各フレームの位置テクスチャを持つものを入れる")]
+        [SerializeField, Tooltip("再生する焼いた布。各フレームの位置テクスチャを持つものを入れる。圧縮した clip で流すときは空にする")]
         private ClothBakedClip _clip;
+
+        [SerializeField, Tooltip("再生する圧縮した焼いた布。生の clip で流すときは空にする")]
+        private ClothDctClip _compressedClip;
 
         [SerializeField, Tooltip("再生の速さとループ")]
         private ClothPlaybackSpec _playback = new ClothPlaybackSpec();
@@ -48,12 +53,42 @@ namespace GameKit.Cloth
         private MaterialPropertyBlock _block;
         private double _playbackTime;
 
+        private ClothVatSource _vat;
+
+        // 流している clip が壊されると Unity の比較では null に見えるので、どちらで流しているかは別に持つ。
+        private bool _usesCompressed;
+        private ClothDctClip _activeCompressed;
+        private RenderTexture _frameTarget;
+        private ClothBakedFrame? _writtenFrame;
+        private ClothDctPositionSampler _sampler;
+
         public ClothBakedClip Clip
         {
             get => _clip;
             set
             {
                 _clip = value;
+                // 2 つの欄が両方埋まるとどちらを流すか決まらないので、片方を入れたらもう片方を空ける。
+                if (value != null)
+                {
+                    _compressedClip = null;
+                }
+
+                Reactivate();
+            }
+        }
+
+        public ClothDctClip CompressedClip
+        {
+            get => _compressedClip;
+            set
+            {
+                _compressedClip = value;
+                if (value != null)
+                {
+                    _clip = null;
+                }
+
                 Reactivate();
             }
         }
@@ -91,6 +126,8 @@ namespace GameKit.Cloth
 
         public bool IsPlaying { get; private set; }
 
+        public bool IsCompressed => IsActive && _usesCompressed;
+
         public ClothBakedFrame CurrentFrame { get; private set; }
 
         public int TexelChannel { get; private set; } = NoTexelChannel;
@@ -98,6 +135,11 @@ namespace GameKit.Cloth
         public Mesh PlaybackMesh => IsActive ? _mesh : null;
 
         public Material PlaybackMaterial => IsActive ? _playbackMaterial : null;
+
+        public IClothBakedFrameSource FrameSource => !IsActive ? null : _usesCompressed ? _activeCompressed : (IClothBakedFrameSource)_vat;
+
+        // 生の clip ではシェーダーが全フレームを積んだテクスチャを直に引き、圧縮した clip では展開した今のフレームだけを持つテクスチャを引く。
+        public Texture PositionTexture => !IsActive ? null : _usesCompressed ? _frameTarget : (Texture)_vat.PositionTexture;
 
         // 速さを掛ける前の経過秒。速さとループを ClothBakedTime に任せるため、clip 上の時刻ではなくこちらを持つ。
         public double PlaybackTime
@@ -175,7 +217,7 @@ namespace GameKit.Cloth
                 return;
             }
 
-            if (IsPlaying && _clip != null)
+            if (IsPlaying)
             {
                 _playbackTime += deltaTime;
                 var end = EndTime();
@@ -192,7 +234,7 @@ namespace GameKit.Cloth
         public bool Activate()
         {
             Deactivate();
-            var problem = FindProblem(out var channel, out var shader);
+            var problem = FindProblem(out var timing, out var channel, out var shader);
             if (problem != null)
             {
                 WarnOnce(problem);
@@ -204,7 +246,18 @@ namespace GameKit.Cloth
             _previousMesh = _filter.sharedMesh;
             _previousMaterials = _renderer.sharedMaterials;
 
-            _mesh = BuildMesh(_clip, channel);
+            if (_compressedClip != null)
+            {
+                _usesCompressed = true;
+                _activeCompressed = _compressedClip;
+                _frameTarget = BuildFrameTarget(timing);
+            }
+            else
+            {
+                _vat = new ClothVatSource(_clip);
+            }
+
+            _mesh = BuildMesh(timing, channel);
             _playbackMaterial = BuildMaterial(_material, shader, channel);
             var materials = new Material[Mathf.Max(1, _mesh.subMeshCount)];
             for (var i = 0; i < materials.Length; i++)
@@ -244,14 +297,56 @@ namespace GameKit.Cloth
                 _renderer.SetPropertyBlock(null);
             }
 
+            // clip は書き出し先ごとに展開の途中結果を持つので、作った書き出し先を壊す前に手放させる。
+            if (!(_activeCompressed is null) && !(_frameTarget is null))
+            {
+                _activeCompressed.Release(_frameTarget);
+            }
+
+            _vat?.Dispose();
+            DestroyOwned(_frameTarget);
             DestroyOwned(_mesh);
             DestroyOwned(_playbackMaterial);
+            _vat = null;
+            _usesCompressed = false;
+            _activeCompressed = null;
+            _frameTarget = null;
+            _writtenFrame = null;
+            _sampler = null;
             _mesh = null;
             _playbackMaterial = null;
             _previousMesh = null;
             _previousMaterials = null;
             _filter = null;
             _renderer = null;
+        }
+
+        // 今のフレームの頂点の位置を、元メッシュの頂点の順にメッシュの空間で CPU から読む。描くための位置は GPU にだけあるので、当たりや確かめに使う側のためにある。
+        public void ReadPositions(List<Vector3> positions)
+        {
+            if (positions == null)
+            {
+                throw new ArgumentNullException(nameof(positions));
+            }
+
+            if (!IsActive)
+            {
+                throw new InvalidOperationException($"'{name}' is not playing a baked clip, so it has no positions to read");
+            }
+
+            var frame = CurrentFrame;
+            if (_usesCompressed)
+            {
+                _sampler ??= new ClothDctPositionSampler(_activeCompressed);
+                _sampler.Read(frame, positions);
+                return;
+            }
+
+            positions.Clear();
+            for (var v = 0; v < _vat.Clip.VertexCount; v++)
+            {
+                positions.Add(_vat.Position(v, frame));
+            }
         }
 
         public static int FindFreeTexelChannel(Mesh mesh)
@@ -294,18 +389,34 @@ namespace GameKit.Cloth
             }
         }
 
-        private string FindProblem(out int channel, out Shader shader)
+        private string FindProblem(out ClothBakedClip timing, out int channel, out Shader shader)
         {
+            timing = null;
             channel = NoTexelChannel;
             shader = null;
-            if (_clip == null)
+            if (_clip == null && _compressedClip == null)
             {
                 return $"'{name}' has no baked clip to play";
             }
 
+            if (_clip != null && _compressedClip != null)
+            {
+                return $"'{name}' has both raw clip '{_clip.name}' and compressed clip '{_compressedClip.name}'; leave one of them empty";
+            }
+
             try
             {
-                _clip.Validate();
+                if (_compressedClip != null)
+                {
+                    _compressedClip.Validate();
+                    timing = _compressedClip.Clip;
+                }
+                else
+                {
+                    _clip.Validate();
+                    timing = _clip;
+                }
+
                 Playback.Validate();
             }
             catch (InvalidOperationException e)
@@ -317,12 +428,12 @@ namespace GameKit.Cloth
                 return $"'{name}' cannot play: {e.Message}";
             }
 
-            if (_clip.PositionTexture == null)
+            if (_compressedClip == null && _clip.PositionTexture == null)
             {
                 return $"'{name}' cannot play cloth baked clip '{_clip.name}', which has no raw position texture";
             }
 
-            var source = _clip.SourceMesh;
+            var source = timing.SourceMesh;
             if (!source.isReadable)
             {
                 return $"'{name}' cannot add texel coordinates to mesh '{source.name}', which is not readable";
@@ -350,16 +461,25 @@ namespace GameKit.Cloth
                 return;
             }
 
-            if (_clip == null)
+            if (_usesCompressed ? _activeCompressed == null : _clip == null)
             {
                 FallBack($"the baked clip of '{name}' was destroyed while playing");
                 return;
             }
 
+            ClothBakedClip timing;
             ClothBakedFrame frame;
+            double clipTime;
             try
             {
-                frame = ClothBakedTime.Evaluate(_playbackTime, Playback, _clip);
+                timing = _usesCompressed ? _activeCompressed.Clip : _clip;
+                clipTime = ClothBakedTime.ClipTime(_playbackTime, Playback, timing);
+                frame = timing.Sample(clipTime, Playback.Loop);
+            }
+            catch (InvalidOperationException e)
+            {
+                FallBack($"'{name}' stopped playing: {e.Message}");
+                return;
             }
             catch (ArgumentOutOfRangeException e)
             {
@@ -367,21 +487,71 @@ namespace GameKit.Cloth
                 return;
             }
 
-            var texture = _clip.PositionTexture;
-            if (texture == null)
+            Texture texture;
+            Vector4 frames;
+            if (_usesCompressed)
             {
-                FallBack($"'{name}' stopped playing: cloth baked clip '{_clip.name}' lost its position texture");
-                return;
+                if (!WriteFrame(clipTime, frame))
+                {
+                    return;
+                }
+
+                texture = _frameTarget;
+                // 書き出し先は混ぜ終えた 1 フレームだけを持つので、シェーダーには 0 番のフレームをそのまま引かせる。
+                frames = Vector4.zero;
+            }
+            else
+            {
+                texture = _clip.PositionTexture;
+                if (texture == null)
+                {
+                    FallBack($"'{name}' stopped playing: cloth baked clip '{_clip.name}' lost its position texture");
+                    return;
+                }
+
+                frames = new Vector4(frame.From, frame.To, frame.Blend, 0f);
             }
 
             CurrentFrame = frame;
             _renderer.GetPropertyBlock(_block);
             _block.SetTexture(PositionsId, texture);
-            _block.SetVector(FramesId, new Vector4(frame.From, frame.To, frame.Blend, 0f));
-            _block.SetVector(LayoutId, new Vector4(_clip.TextureWidth, _clip.TextureHeight, 0f, 0f));
-            _block.SetVector(BoundsMinId, _clip.BoundsMin);
-            _block.SetVector(BoundsSizeId, _clip.BoundsMax - _clip.BoundsMin);
+            _block.SetVector(FramesId, frames);
+            _block.SetVector(LayoutId, new Vector4(timing.TextureWidth, timing.TextureHeight, 0f, 0f));
+            _block.SetVector(BoundsMinId, timing.BoundsMin);
+            _block.SetVector(BoundsSizeId, timing.BoundsMax - timing.BoundsMin);
             _renderer.SetPropertyBlock(_block);
+        }
+
+        // 止めている間も毎フレーム呼ばれるので、同じフレームはもう一度展開しない。書き出し先が失われたときだけ書き直す。
+        private bool WriteFrame(double clipTime, ClothBakedFrame frame)
+        {
+            if (_writtenFrame.HasValue && _writtenFrame.Value.Equals(frame) && _frameTarget.IsCreated())
+            {
+                return true;
+            }
+
+            try
+            {
+                _activeCompressed.Write(clipTime, Playback.Loop, _frameTarget);
+            }
+            catch (InvalidOperationException e)
+            {
+                FallBack($"'{name}' stopped playing compressed clip '{_activeCompressed.name}': {e.Message}");
+                return false;
+            }
+            catch (ArgumentException e)
+            {
+                FallBack($"'{name}' stopped playing compressed clip '{_activeCompressed.name}': {e.Message}");
+                return false;
+            }
+            catch (InvalidDataException e)
+            {
+                FallBack($"'{name}' stopped playing compressed clip '{_activeCompressed.name}': {e.Message}");
+                return false;
+            }
+
+            _writtenFrame = frame;
+            return true;
         }
 
         private bool ReachedEnd()
@@ -390,15 +560,28 @@ namespace GameKit.Cloth
             return end.HasValue && _playbackTime >= end.Value;
         }
 
+        // 長さは clip の中身から決まるので、壊れた clip では null を返し、止めて知らせるのは Apply に任せる。
         private double? EndTime()
         {
             var speed = Math.Abs(Playback.Speed);
-            if (Playback.Loop || speed == 0d || _clip == null)
+            if (Playback.Loop || speed == 0d || !IsActive)
             {
                 return null;
             }
 
-            return _clip.Duration(false) / speed;
+            try
+            {
+                var timing = _usesCompressed ? (_activeCompressed == null ? null : _activeCompressed.Clip) : _clip;
+                return timing == null ? (double?)null : timing.Duration(false) / speed;
+            }
+            catch (InvalidOperationException)
+            {
+                return null;
+            }
+            catch (ArgumentOutOfRangeException)
+            {
+                return null;
+            }
         }
 
         private void FallBack(string reason)
@@ -413,6 +596,22 @@ namespace GameKit.Cloth
             {
                 Debug.LogWarning($"{ClothDeformer.LogTag} {message}", this);
             }
+        }
+
+        // Compute Shader で直に書けるときは書き込み口を付け、展開した後に作業用から写す手間を省く。
+        private static RenderTexture BuildFrameTarget(ClothBakedClip timing)
+        {
+            var target = new RenderTexture(timing.TextureWidth, timing.TextureHeight, 0, ClothBakedClip.PositionFormat)
+            {
+                name = $"{timing.name} (baked frame)",
+                hideFlags = HideFlags.DontSave,
+                filterMode = FilterMode.Point,
+                wrapMode = TextureWrapMode.Clamp,
+                enableRandomWrite = SystemInfo.supportsComputeShaders
+                    && SystemInfo.IsFormatSupported(ClothBakedClip.PositionFormat, GraphicsFormatUsage.LoadStore),
+            };
+            target.Create();
+            return target;
         }
 
         // 元のメッシュはほかでも使うアセットなので、テクセル座標は複製に書く。

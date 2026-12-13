@@ -208,15 +208,146 @@ namespace GameKit.Cloth.Editor.Tests
         }
 
         [Test]
-        public void TheGeometryImageLayoutIsNotSupportedYet()
+        public void EachTexelLayoutKindHasItsLayout()
+        {
+            Assert.That(ClothBaker.LayoutFor(ClothTexelLayoutKind.Linear), Is.InstanceOf<ClothLinearTexelLayout>());
+            Assert.That(ClothBaker.LayoutFor(ClothTexelLayoutKind.GeometryImage), Is.InstanceOf<ClothGeometryImageLayout>());
+            Assert.Throws<ArgumentOutOfRangeException>(() => ClothBaker.LayoutFor((ClothTexelLayoutKind)99));
+        }
+
+        [Test]
+        public void TheGeometryImageLayoutPlacesVerticesByTheirUvs()
         {
             var spec = Spec();
             spec.TexelLayout = ClothTexelLayoutKind.GeometryImage;
+            var placement = new ClothGeometryImageLayout().Place(_rig.Mesh);
 
-            Assert.Throws<NotSupportedException>(() => ClothBaker.Bake(_deformer, spec));
-            Assert.Throws<NotSupportedException>(() => ClothBaker.LayoutFor(ClothTexelLayoutKind.GeometryImage));
-            Assert.That(ClothBaker.LayoutFor(ClothTexelLayoutKind.Linear), Is.InstanceOf<ClothLinearTexelLayout>());
+            using var result = ClothBaker.Bake(_deformer, spec);
+            var clip = result.Clip;
+
+            Assert.That(clip.TextureWidth, Is.EqualTo(placement.Width));
+            Assert.That(clip.TextureHeight, Is.EqualTo(placement.Height));
+            Assert.That(clip.Texels, Is.EqualTo(placement.Texels));
+            Assert.DoesNotThrow(clip.Validate);
             Assert.That(_deformer.IsSimulating, Is.False);
+        }
+
+        [Test]
+        public void TheGeometryImageLayoutMatchesTheDeformedMeshWithinHalfPrecision()
+        {
+            var spec = Spec();
+            spec.TexelLayout = ClothTexelLayoutKind.GeometryImage;
+            var expected = new List<Vector3[]>();
+            using var result = ClothBaker.Bake(_deformer, spec, (frame, mesh) => expected.Add(mesh.vertices));
+            var clip = result.Clip;
+            var size = clip.BoundsMax - clip.BoundsMin;
+
+            for (var frame = 0; frame < clip.FrameCount; frame++)
+            {
+                var decoded = Decode(result, frame);
+                for (var v = 0; v < decoded.Length; v++)
+                {
+                    var difference = decoded[v] - expected[frame][v];
+                    Assert.That(Mathf.Abs(difference.x), Is.LessThanOrEqualTo((size.x * HalfTolerance) + 1e-6f), $"frame {frame} vertex {v} x");
+                    Assert.That(Mathf.Abs(difference.y), Is.LessThanOrEqualTo((size.y * HalfTolerance) + 1e-6f), $"frame {frame} vertex {v} y");
+                    Assert.That(Mathf.Abs(difference.z), Is.LessThanOrEqualTo((size.z * HalfTolerance) + 1e-6f), $"frame {frame} vertex {v} z");
+                }
+            }
+        }
+
+        [Test]
+        public void EveryEmptyTexelIsFilledWithItsSourceTexelOnEveryFrame()
+        {
+            // 平らな布の UV はテクセルの格子にちょうど収まり空きが出ないので、縫い目でまとめた頂点の数が格子に合わないスカートで焼く。
+            var mesh = ClothTestMeshes.CreateSkirt();
+            using var rig = ClothTestMeshes.CreateRig(mesh);
+            var stride = ClothTestMeshes.DefaultSkirtSegments + 1;
+            var pins = new float[mesh.vertexCount];
+            for (var vertex = 0; vertex < pins.Length; vertex++)
+            {
+                pins[vertex] = vertex < stride ? ClothPart.FixedWeight : ClothPart.FreeWeight;
+            }
+
+            var part = new ClothPart(PartId);
+            part.SetPinWeights(pins);
+            var setting = Track(ScriptableObject.CreateInstance<ClothSetting>());
+            setting.Mesh = mesh;
+            setting.SetParts(new[] { part });
+            ClothCooker.Cook(setting);
+            var deformer = rig.Root.AddComponent<ClothDeformer>();
+            deformer.Setting = setting;
+            var spec = Spec();
+            spec.TexelLayout = ClothTexelLayoutKind.GeometryImage;
+            var placement = new ClothGeometryImageLayout().Place(mesh);
+
+            ClothBakeResult result = null;
+            try
+            {
+                result = ClothBaker.Bake(deformer, spec);
+            }
+            finally
+            {
+                deformer.Deactivate();
+            }
+
+            using var owned = result;
+            var clip = result.Clip;
+            var pixels = result.Positions.GetPixelData<ushort>(0);
+
+            Assert.That(placement.Fills, Is.Not.Empty);
+            Assert.That(clip.Texels, Is.EqualTo(placement.Texels));
+            for (var frame = 0; frame < clip.FrameCount; frame++)
+            {
+                foreach (var fill in placement.Fills)
+                {
+                    var to = ClothBaker.PixelIndex(clip.TextureWidth, clip.TextureHeight, frame, fill.Target.x, fill.Target.y) * ClothBaker.ChannelsPerTexel;
+                    var from = ClothBaker.PixelIndex(clip.TextureWidth, clip.TextureHeight, frame, fill.Source.x, fill.Source.y) * ClothBaker.ChannelsPerTexel;
+                    for (var channel = 0; channel < ClothBaker.ChannelsPerTexel; channel++)
+                    {
+                        Assert.That(pixels[to + channel], Is.EqualTo(pixels[from + channel]), $"frame {frame} fill {fill} channel {channel}");
+                    }
+
+                    Assert.That(Mathf.HalfToFloat(pixels[to + 3]), Is.EqualTo(ClothBaker.FilledAlpha));
+                }
+            }
+        }
+
+        [Test]
+        public void TheClipPointsAtItsPositionTexture()
+        {
+            using var result = ClothBaker.Bake(_deformer, Spec());
+
+            Assert.That(result.Clip.PositionTexture, Is.SameAs(result.Positions));
+            Assert.DoesNotThrow(result.Clip.Validate);
+        }
+
+        [Test]
+        public void AWarmUpSkipsItsFramesAndStartsWhereTheLongerBakeWas()
+        {
+            const float warmUp = 0.5f;
+            var calls = 0;
+            using var full = ClothBaker.Bake(_deformer, Spec());
+            var spec = new ClothBakeSpec { FrameRate = FrameRate, Duration = Duration - warmUp, WarmUpSeconds = warmUp };
+            using var warmed = ClothBaker.Bake(_deformer, spec, (frame, _) =>
+            {
+                Assert.That(frame, Is.EqualTo(calls));
+                calls++;
+            });
+
+            Assert.That(warmed.Clip.FrameCount, Is.EqualTo(spec.FrameCount));
+            Assert.That(calls, Is.EqualTo(spec.FrameCount));
+            var skipped = spec.WarmUpFrameCount;
+            Assert.That(skipped, Is.EqualTo(15));
+            for (var frame = 0; frame < warmed.Clip.FrameCount; frame++)
+            {
+                var expected = Decode(full, frame + skipped);
+                var actual = Decode(warmed, frame);
+                for (var v = 0; v < actual.Length; v++)
+                {
+                    // 2 つの clip は焼いた範囲が違うので、正規化の丸めの分だけずれる。
+                    Assert.That(Vector3.Distance(actual[v], expected[v]), Is.LessThan(0.002f), $"frame {frame} vertex {v}");
+                }
+            }
         }
 
         [Test]

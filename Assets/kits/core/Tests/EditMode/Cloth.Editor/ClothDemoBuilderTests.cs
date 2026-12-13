@@ -148,6 +148,161 @@ namespace GameKit.Cloth.Editor.Tests
         }
 
         [Test]
+        public void WithoutBakedClipsTheSceneHasNoBakedSkirts()
+        {
+            _deformer = ClothDemoBuilder.PopulateScene(_scene, _mesh, _setting);
+
+            Assert.That(_scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<ClothBakedPlayer>(true)), Is.Empty);
+        }
+
+        [Test]
+        public void TheBakedSkirtsStandRightOfTheClothSkirtAndPlayTheRawAndTheCompressedClip()
+        {
+            var raw = ScriptableObject.CreateInstance<ClothBakedClip>();
+            var compressed = ScriptableObject.CreateInstance<ClothDctClip>();
+            try
+            {
+                _deformer = ClothDemoBuilder.PopulateScene(_scene, _mesh, _setting, raw, compressed);
+                var roots = _scene.GetRootGameObjects();
+                var cloth = roots.Single(root => root.name == ClothDemoBuilder.ClothName);
+                var vat = roots.Single(root => root.name == ClothDemoBuilder.BakedRawName);
+                var dct = roots.Single(root => root.name == ClothDemoBuilder.BakedCompressedName);
+                var vatPlayer = vat.GetComponentsInChildren<ClothBakedPlayer>(true).Single();
+                var dctPlayer = dct.GetComponentsInChildren<ClothBakedPlayer>(true).Single();
+                var clothSkirt = cloth.transform.Find(ClothDemoBuilder.SkirtName);
+
+                Assert.That(vat.transform.position.x, Is.GreaterThan(cloth.transform.position.x));
+                Assert.That(dct.transform.position.x, Is.GreaterThan(vat.transform.position.x));
+                Assert.That(vatPlayer.Clip, Is.SameAs(raw));
+                Assert.That(vatPlayer.CompressedClip, Is.Null);
+                Assert.That(dctPlayer.CompressedClip, Is.SameAs(compressed));
+                Assert.That(dctPlayer.Clip, Is.Null);
+                Assert.That(vatPlayer.PlayOnEnable, Is.True);
+                Assert.That(dctPlayer.PlayOnEnable, Is.True);
+                foreach (var player in new[] { vatPlayer, dctPlayer })
+                {
+                    Assert.That(player.name, Is.EqualTo(ClothDemoBuilder.SkirtName));
+                    Assert.That(player.transform.localPosition, Is.EqualTo(clothSkirt.localPosition));
+                    Assert.That(player.GetComponent<MeshFilter>().sharedMesh, Is.SameAs(_mesh));
+                    Assert.That(player.transform.parent.Find(ClothDemoBuilder.HipsName).GetComponent<ClothDemoSway>(), Is.Not.Null);
+                    Assert.That(player.GetComponent<ClothDeformer>(), Is.Null);
+                }
+
+                Assert.That(roots.SelectMany(root => root.GetComponentsInChildren<ClothDeformer>(true)), Is.EqualTo(new[] { _deformer }));
+            }
+            finally
+            {
+                Object.DestroyImmediate(compressed);
+                Object.DestroyImmediate(raw);
+            }
+        }
+
+        [Test]
+        public void TheBakeSpecLoopsOneSwayPeriodAfterWarmingUp()
+        {
+            var spec = ClothDemoBuilder.CreateBakeSpec();
+
+            // 1.6 秒の揺れを 30fps で焼くと 48 コマで 1 周し、ループは最後のコマから始めへ戻る 1 コマを足して 1 周期になる。
+            Assert.That(spec.FrameRate, Is.EqualTo(ClothDemoBuilder.BakeFrameRate));
+            Assert.That(spec.FrameCount, Is.EqualTo(48));
+            Assert.That(ClothBakedTime.Duration(spec.FrameRate, spec.FrameCount, true), Is.EqualTo(ClothDemoSway.DefaultPeriodSeconds).Within(1e-5));
+            Assert.That(spec.WarmUpFrameCount, Is.EqualTo(96));
+            Assert.That(spec.TexelLayout, Is.EqualTo(ClothTexelLayoutKind.GeometryImage));
+            Assert.That(spec.ToleranceMillimeters, Is.EqualTo(ClothDemoBuilder.BakeToleranceMillimeters));
+        }
+
+        [Test]
+        public void TheSwayClipMovesTheHipsLikeTheSwayComponent()
+        {
+            var clip = ClothDemoBuilder.CreateSwayClip(ClothDemoSway.DefaultPeriodSeconds);
+            var root = new GameObject("Sway Probe");
+            try
+            {
+                var hips = new GameObject(ClothDemoBuilder.HipsName).transform;
+                hips.SetParent(root.transform, false);
+                foreach (var time in new[] { 0f, 0.1f, 0.4f, 0.77f, 1.2f, 1.6f })
+                {
+                    clip.SampleAnimation(root, time);
+                    var expected = ClothDemoSway.Offset(time, ClothDemoSway.DefaultAmplitude, ClothDemoSway.DefaultPeriodSeconds);
+                    Assert.That(hips.localPosition.x, Is.EqualTo(expected).Within(1e-3f), $"time {time}");
+                }
+
+                Assert.That(clip.legacy, Is.True);
+                Assert.That(clip.length, Is.GreaterThanOrEqualTo(ClothDemoSway.DefaultPeriodSeconds));
+                Assert.Throws<ArgumentOutOfRangeException>(() => ClothDemoBuilder.CreateSwayClip(-1f));
+            }
+            finally
+            {
+                Object.DestroyImmediate(root);
+                Object.DestroyImmediate(clip);
+            }
+        }
+
+        [Test]
+        public void BakingTheSkirtLeavesNoRigAndLoopsWithoutAJump()
+        {
+            var spec = ClothDemoBuilder.CreateBakeSpec();
+            using var result = ClothDemoBuilder.BakeSkirt(_scene, _mesh, _setting, spec);
+            var clip = result.Clip;
+
+            Assert.That(_scene.GetRootGameObjects(), Is.Empty);
+            Assert.That(clip.FrameCount, Is.EqualTo(spec.FrameCount));
+            Assert.That(clip.VertexCount, Is.EqualTo(_mesh.vertexCount));
+            Assert.That(clip.PositionTexture, Is.SameAs(result.Positions));
+            // UV の並びで置くので、腰の輪の縫い目の両側の頂点は同じテクセルに置かれる。
+            Assert.That(clip.Texels[0], Is.EqualTo(clip.Texels[ClothDemoBuilder.SkirtSegments]));
+
+            var frames = ClothBakedPositionReader.Read(clip);
+            var largestStep = 0d;
+            for (var f = 1; f < frames.Length; f++)
+            {
+                largestStep = Math.Max(largestStep, LargestMove(clip, frames[f - 1], frames[f]));
+            }
+
+            var loopStep = LargestMove(clip, frames[frames.Length - 1], frames[0]);
+            Assert.That(largestStep, Is.GreaterThan(0.001d), "the baked skirt sways");
+            Assert.That(loopStep, Is.LessThanOrEqualTo(largestStep * 3d), "the step from the last frame back to the first");
+        }
+
+        [Test]
+        public void TheBakedSkirtCompressesWithinItsTolerance()
+        {
+            var spec = ClothDemoBuilder.CreateBakeSpec();
+            using var result = ClothDemoBuilder.BakeSkirt(_scene, _mesh, _setting, spec);
+            var compression = ClothDctCompressor.Compress(result.Clip, ClothBakedPositionReader.Read(result.Clip), spec);
+            try
+            {
+                Assert.That(compression.WithinTolerance, Is.True, compression.Describe("raw", "compressed"));
+                Assert.That(compression.Ratio, Is.GreaterThan(1d));
+                Assert.That(compression.Describe("raw", "compressed"), Does.StartWith(ClothDemoBuilder.LogTag));
+                Assert.That(compression.Clip.FrameCount, Is.EqualTo(result.Clip.FrameCount));
+            }
+            finally
+            {
+                Object.DestroyImmediate(compression.Clip);
+            }
+        }
+
+        [Test]
+        public void TheBakedClipsSitNextToTheScene()
+        {
+            Assert.That(ClothDemoBuilder.BakedClipPath("Assets/Demo/Skirt.unity"), Is.EqualTo("Assets/Demo/ClothDemoSkirt_baked.asset"));
+            Assert.That(ClothDemoBuilder.CompressedClipPath("Assets/Demo/Skirt.unity"), Is.EqualTo("Assets/Demo/ClothDemoSkirt_baked_Dct.asset"));
+            Assert.Throws<ArgumentException>(() => ClothDemoBuilder.BakedClipPath("Packages/Demo/Skirt.unity"));
+        }
+
+        [Test]
+        public void BakingNeedsEveryInput()
+        {
+            var spec = ClothDemoBuilder.CreateBakeSpec();
+
+            Assert.Throws<ArgumentNullException>(() => ClothDemoBuilder.BakeSkirt(_scene, null, _setting, spec));
+            Assert.Throws<ArgumentNullException>(() => ClothDemoBuilder.BakeSkirt(_scene, _mesh, null, spec));
+            Assert.Throws<ArgumentNullException>(() => ClothDemoBuilder.BakeSkirt(_scene, _mesh, _setting, null));
+            Assert.Throws<ArgumentException>(() => ClothDemoBuilder.BakeSkirt(default, _mesh, _setting, spec));
+        }
+
+        [Test]
         public void TheScenePathComesFromTheArgument()
         {
             var arg = ClothDemoBuilder.ScenePathArgument;
@@ -183,6 +338,27 @@ namespace GameKit.Cloth.Editor.Tests
             Assert.Throws<InvalidOperationException>(() => ClothDemoBuilder.PopulateScene(_scene, _mesh, _setting));
             Assert.Throws<ArgumentNullException>(() => ClothDemoBuilder.PopulateScene(_scene, null, _setting));
             Assert.Throws<ArgumentNullException>(() => ClothDemoBuilder.PopulateScene(_scene, _mesh, null));
+        }
+
+        // 頂点のテクセルごとに、2 つのフレームの間で動いた長さの最大を m で返す。
+        private static double LargestMove(ClothBakedClip clip, float[] from, float[] to)
+        {
+            var size = clip.BoundsMax - clip.BoundsMin;
+            var largest = 0d;
+            foreach (var texel in clip.Texels)
+            {
+                var sum = 0d;
+                for (var c = 0; c < 3; c++)
+                {
+                    var index = ((texel.y * clip.TextureWidth) + texel.x) * 3 + c;
+                    var diff = ((double)to[index] - from[index]) * size[c];
+                    sum += diff * diff;
+                }
+
+                largest = Math.Max(largest, Math.Sqrt(sum));
+            }
+
+            return largest;
         }
 
         private static Scene NewAdditive()

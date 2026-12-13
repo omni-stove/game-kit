@@ -120,6 +120,16 @@ namespace GameKit.Cloth.Tests
         }
 
         [Test]
+        public void ClipTimeScalesBySpeedAndStartsABackwardClipFromItsEnd()
+        {
+            Assert.That(ClothBakedTime.ClipTime(0.5d, 2f, FrameRate, FrameCount, true), Is.EqualTo(1d).Within(1e-9d));
+            Assert.That(ClothBakedTime.ClipTime(0.05d, -1f, FrameRate, FrameCount, true), Is.EqualTo(-0.05d).Within(1e-9d));
+            Assert.That(ClothBakedTime.ClipTime(0.05d, -1f, FrameRate, FrameCount, false), Is.EqualTo(0.25d).Within(1e-9d));
+            Assert.Throws<ArgumentOutOfRangeException>(() => ClothBakedTime.ClipTime(0d, 1f, 0f, FrameCount, true));
+            Assert.Throws<ArgumentOutOfRangeException>(() => ClothBakedTime.ClipTime(-1d, 1f, FrameRate, FrameCount, true));
+        }
+
+        [Test]
         public void EvaluateReadsThePlaybackSpecAndTheClip()
         {
             var clip = ScriptableObject.CreateInstance<ClothBakedClip>();
@@ -130,6 +140,7 @@ namespace GameKit.Cloth.Tests
                 var playback = new ClothPlaybackSpec { Speed = 2f, Loop = false };
 
                 AssertFrame(ClothBakedTime.Evaluate(1d, playback, clip), 3, 3, 0f);
+                Assert.That(ClothBakedTime.ClipTime(1d, playback, clip), Is.EqualTo(2d).Within(1e-9d));
                 AssertFrame(clip.Sample(0.25d, true), 2, 3, 0.5f);
                 Assert.That(clip.Duration(true), Is.EqualTo(0.4d).Within(1e-9d));
             }
@@ -148,6 +159,8 @@ namespace GameKit.Cloth.Tests
             {
                 Assert.Throws<ArgumentNullException>(() => ClothBakedTime.Evaluate(0d, null, clip));
                 Assert.Throws<ArgumentNullException>(() => ClothBakedTime.Evaluate(0d, new ClothPlaybackSpec(), null));
+                Assert.Throws<ArgumentNullException>(() => ClothBakedTime.ClipTime(0d, null, clip));
+                Assert.Throws<ArgumentNullException>(() => ClothBakedTime.ClipTime(0d, new ClothPlaybackSpec(), null));
             }
             finally
             {
