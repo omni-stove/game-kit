@@ -11,16 +11,26 @@ namespace GameKit.Core
         public const float DefaultDepth = 0.15f;
         public const float DefaultGap = 0.35f;
 
+        // 向けないのを既定にするのは、バーの回転を自分で決めているキットの見え方を変えないため。
+        public const CameraFacing DefaultFacing = CameraFacing.None;
+
         public HealthBarSpec(
             float width = DefaultWidth,
             float height = DefaultHeight,
             float depth = DefaultDepth,
-            float gap = DefaultGap)
+            float gap = DefaultGap,
+            CameraFacing facing = DefaultFacing)
         {
             Width = SpecGuard.PositiveFinite(width, nameof(width));
             Height = SpecGuard.PositiveFinite(height, nameof(height));
             Depth = SpecGuard.PositiveFinite(depth, nameof(depth));
             Gap = SpecGuard.NonNegativeFinite(gap, nameof(gap));
+            if (!Enum.IsDefined(typeof(CameraFacing), facing))
+            {
+                throw new ArgumentOutOfRangeException(nameof(facing), facing, "unknown camera facing");
+            }
+
+            Facing = facing;
         }
 
         public static HealthBarSpec Default { get; } = new HealthBarSpec();
@@ -32,6 +42,8 @@ namespace GameKit.Core
         public float Depth { get; }
 
         public float Gap { get; }
+
+        public CameraFacing Facing { get; }
 
         public static float Fraction(int current, int max)
         {
