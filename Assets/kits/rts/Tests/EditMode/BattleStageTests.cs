@@ -177,6 +177,137 @@ namespace Rts.Tests
             }
         }
 
+        [Test]
+        public void ByDefaultTheDistanceDetailNeverChangesWhatIsDrawn()
+        {
+            var match = TestMatches.NewMatch();
+            var stage = BattleStage.Create(match, null, null);
+            var camera = FarCamera();
+            try
+            {
+                Assert.That(stage.TryFindUnit(TestMatches.BlueWorkerA, out var unit), Is.True);
+                Assert.That(stage.TryFindBuilding(TestMatches.BlueBaseId, out var building), Is.True);
+                Assert.That(unit.GetComponent<DistanceDetail>(), Is.Not.Null);
+                Assert.That(building.GetComponent<DistanceDetail>(), Is.Not.Null);
+                Assert.That(stage.Details.Spec, Is.SameAs(ViewSpec.DefaultDetail));
+
+                Assert.That(stage.ShowDetail(camera), Is.Zero);
+                Assert.That(Drawn(unit), Is.True);
+                Assert.That(Drawn(building), Is.True);
+            }
+            finally
+            {
+                Object.DestroyImmediate(stage.gameObject);
+                Object.DestroyImmediate(camera.gameObject);
+            }
+        }
+
+        [Test]
+        public void BeyondTheCullDistanceUnitsAndBuildingsAreNotDrawnAndComeBackNear()
+        {
+            var match = TestMatches.NewMatch();
+            var detail = new GameKit.Core.DetailSpec(cullDistance: 100f, hysteresis: 1f, checksPerFrame: 1000);
+            var stage = BattleStage.Create(match, null, null, null, detail);
+            var camera = FarCamera();
+            try
+            {
+                Assert.That(stage.TryFindUnit(TestMatches.BlueWorkerA, out var unit), Is.True);
+                Assert.That(stage.TryFindBuilding(TestMatches.BlueBaseId, out var building), Is.True);
+
+                Assert.That(stage.ShowDetail(camera), Is.EqualTo(stage.Details.Count));
+                Assert.That(Drawn(unit), Is.False);
+                Assert.That(Drawn(building), Is.False);
+
+                stage.Sync(match, FactionSpec.BlueId, new[] { TestMatches.BlueWorkerA }, 1f, null);
+                Assert.That(stage.HasRing(TestMatches.BlueWorkerA), Is.False, "no ring on a piece that is not drawn");
+
+                camera.transform.position = new Vector3(0f, 5f, 0f);
+                stage.ShowDetail(camera);
+                Assert.That(Drawn(unit), Is.True);
+                Assert.That(Drawn(building), Is.True);
+            }
+            finally
+            {
+                Object.DestroyImmediate(stage.gameObject);
+                Object.DestroyImmediate(camera.gameObject);
+            }
+        }
+
+        [Test]
+        public void EachDetailStepChecksNoMoreThanTheViewLimit()
+        {
+            var match = TestMatches.NewMatch();
+            var detail = new GameKit.Core.DetailSpec(cullDistance: 100f, checksPerFrame: 1);
+            var stage = BattleStage.Create(match, null, null, null, detail);
+            var camera = FarCamera();
+            try
+            {
+                Assert.That(stage.Details.Count, Is.GreaterThan(1));
+                Assert.That(stage.ShowDetail(camera), Is.EqualTo(1));
+                Assert.That(stage.ShowDetail(null), Is.Zero);
+            }
+            finally
+            {
+                Object.DestroyImmediate(stage.gameObject);
+                Object.DestroyImmediate(camera.gameObject);
+            }
+        }
+
+        [Test]
+        public void AUnitPrefabWithDetailLevelsHandsThemToThePiece()
+        {
+            var match = TestMatches.NewMatch();
+            var prefab = new GameObject("Unit");
+            var near = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            near.name = "Near";
+            near.transform.SetParent(prefab.transform, false);
+            var far = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            far.name = "Far";
+            far.transform.SetParent(prefab.transform, false);
+            prefab.AddComponent<DistanceDetail>().SetLevels(new[] { near, far });
+            var detail = new GameKit.Core.DetailSpec(new[] { 50f }, checksPerFrame: 1000);
+            var stage = BattleStage.Create(match, new Look(unit: prefab), null, null, detail);
+            var camera = FarCamera();
+            try
+            {
+                Assert.That(stage.TryFindUnit(TestMatches.BlueWorkerA, out var unit), Is.True);
+                var pieceDetail = unit.GetComponent<DistanceDetail>();
+                Assert.That(pieceDetail.LevelCount, Is.EqualTo(2));
+
+                stage.ShowDetail(camera);
+
+                var shape = unit.Find(BattleStage.ShapeName);
+                Assert.That(shape.Find("Near").GetComponent<Renderer>().enabled, Is.False);
+                Assert.That(shape.Find("Far").GetComponent<Renderer>().enabled, Is.True);
+            }
+            finally
+            {
+                Object.DestroyImmediate(stage.gameObject);
+                Object.DestroyImmediate(camera.gameObject);
+                Object.DestroyImmediate(prefab);
+            }
+        }
+
+        private static Camera FarCamera()
+        {
+            var camera = new GameObject("Camera").AddComponent<Camera>();
+            camera.transform.position = new Vector3(0f, 1000f, 0f);
+            return camera;
+        }
+
+        private static bool Drawn(Transform piece)
+        {
+            foreach (var renderer in piece.GetComponentsInChildren<Renderer>(true))
+            {
+                if (renderer.enabled)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         private static BuildingSpec BarracksOf()
         {
             return TestMatches.NewContent().Buildings.Find(BuildingSpec.BarracksId);
