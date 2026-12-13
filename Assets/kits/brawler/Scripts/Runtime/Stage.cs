@@ -63,6 +63,9 @@ namespace Brawler.Runtime
 
         public ViewSpec View => _view;
 
+        // 差し替えの絵が無い仮の形や、SpriteFlipbook を持たない絵なら null。
+        public SpriteFlipbook PlayerFlipbook => _player?.Flipbook;
+
         public static Stage Create(Game game, Look look, ViewSpec view = null)
         {
             if (game == null)
@@ -110,6 +113,11 @@ namespace Brawler.Runtime
         public Transform Enemy(int number)
         {
             return number >= 0 && number < _enemies.Count ? _enemies[number].Piece : null;
+        }
+
+        public SpriteFlipbook EnemyFlipbook(int number)
+        {
+            return number >= 0 && number < _enemies.Count ? _enemies[number].Flipbook : null;
         }
 
         public void Sync(Game game)
@@ -217,12 +225,36 @@ namespace Brawler.Runtime
             HealthBars.Show(actor.Bar, fighter.Health, fighter.MaxHealth);
 
             // 体が振り向いても倒れても、残りの長さを同じ向きで読めるよう、世界の向きにそろえる。
-            actor.Bar.rotation = Quaternion.identity;
+            // 向き方を選んだときは HealthBars が付けた FaceCamera が LateUpdate で向きを決めるので、ここで世界の向きに戻さない。
+            if (_view.HealthBar.Facing == CameraFacing.None)
+            {
+                actor.Bar.rotation = Quaternion.identity;
+            }
+
             actor.Bar.position = actor.Piece.position + new Vector3(0f, HealthBars.Height(_height, _view.HealthBar), 0f);
             actor.Bar.gameObject.SetActive(!fighter.IsDefeated);
             if (actor.Tint != null)
             {
                 actor.Tint.Color = Tint(fighter.State, rest);
+            }
+
+            if (actor.Flipbook != null)
+            {
+                var clipId = FighterClips.ClipFor(_view.Flipbook, fighter);
+                if (clipId.Length > 0)
+                {
+                    actor.Flipbook.Play(clipId);
+
+                    // 同じ技の出し直しや連携技は同じクリップ Id のまま始まり直し、Play は Id が同じだと何もしないので、技が替わるか技のフレームが戻ったら頭から流し直す。
+                    if (fighter.Move != null && actor.LastMove != null
+                        && (!ReferenceEquals(actor.LastMove, fighter.Move) || fighter.MoveFrame < actor.LastMoveFrame))
+                    {
+                        actor.Flipbook.Restart();
+                    }
+                }
+
+                actor.LastMove = fighter.Move;
+                actor.LastMoveFrame = fighter.MoveFrame;
             }
         }
 
@@ -264,9 +296,12 @@ namespace Brawler.Runtime
             var piece = new GameObject(name).transform;
             piece.SetParent(transform, false);
             StandInTint tint = null;
+            SpriteFlipbook flipbook = null;
             if (prefab != null)
             {
-                Instantiate(prefab, piece, false).name = BodyName;
+                var body = Instantiate(prefab, piece, false);
+                body.name = BodyName;
+                flipbook = body.GetComponentInChildren<SpriteFlipbook>(true);
             }
             else
             {
@@ -280,16 +315,17 @@ namespace Brawler.Runtime
             }
 
             var bar = HealthBars.Create(piece, _height, _view.HealthBar, _look.HealthBar.Asset, BarColor, _material);
-            return new Actor(piece, bar, tint);
+            return new Actor(piece, bar, tint, flipbook);
         }
 
         private sealed class Actor
         {
-            public Actor(Transform piece, Transform bar, StandInTint tint)
+            public Actor(Transform piece, Transform bar, StandInTint tint, SpriteFlipbook flipbook)
             {
                 Piece = piece;
                 Bar = bar;
                 Tint = tint;
+                Flipbook = flipbook;
             }
 
             public Transform Piece { get; }
@@ -297,6 +333,12 @@ namespace Brawler.Runtime
             public Transform Bar { get; }
 
             public StandInTint Tint { get; }
+
+            public SpriteFlipbook Flipbook { get; }
+
+            public MoveSpec LastMove { get; set; }
+
+            public int LastMoveFrame { get; set; }
         }
     }
 }

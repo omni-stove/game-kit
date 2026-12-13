@@ -29,6 +29,18 @@ namespace Brawler.Core
 
         public static readonly HealthBarSpec DefaultHealthBar = new HealthBarSpec(width: 1f, height: 0.1f, depth: 0.1f, gap: 0.3f);
 
+        // 状態ごとに絵を全て揃えなくても見せられるよう、既定の表は FighterClips が引き直す元のキーだけを書く。
+        public static readonly FlipbookStateMap DefaultFlipbook = new FlipbookStateMap(
+            new[]
+            {
+                new FlipbookStateClip(FighterClips.IdleKey, FighterClips.IdleKey),
+                new FlipbookStateClip(FighterClips.WalkKey, FighterClips.WalkKey),
+                new FlipbookStateClip(FighterClips.AttackKey, FighterClips.AttackKey),
+                new FlipbookStateClip(FighterClips.HurtKey, FighterClips.HurtKey),
+                new FlipbookStateClip(FighterClips.DownKey, FighterClips.DownKey),
+            },
+            FighterClips.IdleKey);
+
         public static readonly ViewSpec Default = new ViewSpec();
 
         public ViewSpec(
@@ -49,7 +61,8 @@ namespace Brawler.Core
             float backdropGap = DefaultBackdropGap,
             float backdropHeight = DefaultBackdropHeight,
             float propSize = DefaultPropSize,
-            float pickupSize = DefaultPickupSize)
+            float pickupSize = DefaultPickupSize,
+            FlipbookStateMap flipbook = null)
         {
             CameraHeight = SpecGuard.Finite(cameraHeight, nameof(cameraHeight));
             CameraDistance = SpecGuard.PositiveFinite(cameraDistance, nameof(cameraDistance));
@@ -79,6 +92,7 @@ namespace Brawler.Core
             BackdropHeight = SpecGuard.PositiveFinite(backdropHeight, nameof(backdropHeight));
             PropSize = SpecGuard.PositiveFinite(propSize, nameof(propSize));
             PickupSize = SpecGuard.PositiveFinite(pickupSize, nameof(pickupSize));
+            Flipbook = flipbook ?? DefaultFlipbook;
 
             // 先読みを付けないのは、区画の端で止まるカメラが先読みで区画の外を映さないようにするため。遅れの上限を付けないのは、区画を抜けた後に次の区画へ流す動きを途中で引き寄せないため。
             CameraFollow = new CameraFollowSpec(
@@ -126,6 +140,9 @@ namespace Brawler.Core
         public float PropSize { get; }
 
         public float PickupSize { get; }
+
+        // 自機と敵の差し替えの絵に SpriteFlipbook があるとき、状態キーから流すクリップを引く表。
+        public FlipbookStateMap Flipbook { get; }
 
         public float HalfWidth(float aspect)
         {

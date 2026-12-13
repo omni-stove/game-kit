@@ -15,5 +15,18 @@
   "backdropGap": 0.5,
   "backdropHeight": 4,
   "propSize": 0.8,
-  "pickupSize": 0.35
+  "pickupSize": 0.35,
+  "healthBar": {
+    "facing": "None"
+  },
+  "flipbook": {
+    "fallbackClipId": "idle",
+    "states": [
+      { "stateKey": "idle", "clipId": "idle" },
+      { "stateKey": "walk", "clipId": "walk" },
+      { "stateKey": "attack", "clipId": "attack" },
+      { "stateKey": "hurt", "clipId": "hurt" },
+      { "stateKey": "down", "clipId": "down" }
+    ]
+  }
 }
