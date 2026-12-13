@@ -106,6 +106,39 @@ namespace Platformer.Core.Tests
         }
 
         [Test]
+        public void TheFlipbookStateTableWrittenIsRead()
+        {
+            var spec = SpecJson.Parse(
+                "{ \"flipbookStates\": { \"fallbackClipId\": \"stand\", \"states\": ["
+                + "{ \"stateKey\": \"run\", \"clipId\": \"hero-run\" }, { \"stateKey\": \"defeated\", \"clipId\": \"hero-down\" }] } }",
+                _source);
+
+            Assert.That(spec.FlipbookStates.ClipFor(ActorStates.Run), Is.EqualTo("hero-run"));
+            Assert.That(spec.FlipbookStates.ClipFor(ActorStates.Defeated), Is.EqualTo("hero-down"));
+            Assert.That(spec.FlipbookStates.ClipFor(ActorStates.Jump), Is.EqualTo("stand"));
+            Assert.That(spec.FlipbookStates.States, Has.Count.EqualTo(2));
+        }
+
+        [Test]
+        public void TheFlipbookStateTableLeftOutIsTheDefault()
+        {
+            Assert.That(SpecJson.Parse("{ }", _source).FlipbookStates, Is.SameAs(Spec.DefaultFlipbookStates));
+            Assert.That(new Spec().FlipbookStates, Is.SameAs(Spec.DefaultFlipbookStates));
+        }
+
+        [TestCase("{ \"flipbookStates\": { } }", "flipbookStates.states")]
+        [TestCase("{ \"flipbookStates\": { \"states\": [ { \"stateKey\": \"run\" } ] } }", "flipbookStates.states[0].clipId")]
+        [TestCase("{ \"flipbookStates\": { \"states\": [ { \"stateKey\": \"run\", \"clipId\": \"a\" }, { \"stateKey\": \"run\", \"clipId\": \"b\" } ] } }", "flipbookStates.states[1].stateKey")]
+        [TestCase("{ \"flipbookStates\": { \"states\": [], \"fallback\": \"idle\" } }", "flipbookStates.fallback")]
+        public void AWrongFlipbookStateTableNamesItsItem(string json, string item)
+        {
+            var e = Assert.Throws<TuningJsonException>(() => SpecJson.Parse(json, _source));
+
+            Assert.That(e.Item, Is.EqualTo(item));
+            Assert.That(e.SourceName, Is.EqualTo(_source));
+        }
+
+        [Test]
         public void ItemsLeftOutKeepTheirDefaults()
         {
             var spec = SpecJson.Parse("{ \"runSpeed\": 5 }", _source);
