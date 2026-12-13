@@ -32,6 +32,16 @@ namespace GameKit.Core.Tests
         }
 
         [Test]
+        public void UnknownIdSaysTheCurrentOneStays()
+        {
+            Assert.That(
+                ContentLog.UnknownId(_tag, "clip", "jump"),
+                Is.EqualTo("[Kit] no clip 'jump' was found; keeping the current one"));
+            Assert.Throws<ArgumentNullException>(() => ContentLog.UnknownId(null, "clip", "jump"));
+            Assert.Throws<ArgumentNullException>(() => ContentLog.UnknownId(_tag, null, "jump"));
+        }
+
+        [Test]
         public void ContentRejectedSaysEveryFileFallsBack()
         {
             Assert.That(

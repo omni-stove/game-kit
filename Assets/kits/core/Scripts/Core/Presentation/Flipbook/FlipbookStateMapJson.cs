@@ -1,0 +1,39 @@
+using System.Collections.Generic;
+
+namespace GameKit.Core
+{
+    public static class FlipbookStateMapJson
+    {
+        public const string ResourcePath = "Tuning/flipbook-states";
+
+        public const string StatesItem = "states";
+        public const string FallbackClipIdItem = "fallbackClipId";
+
+        public const string StateKeyItem = "stateKey";
+        public const string ClipIdItem = "clipId";
+
+        private const string _kind = "flipbook state map JSON";
+
+        // 項目名はコンストラクターの引数名にそろえ、値の検査で断られた項目を ParamName から示せるようにする。
+        public static IReadOnlyList<string> ItemNames { get; } = new[] { StatesItem, FallbackClipIdItem };
+
+        public static IReadOnlyList<string> StateItemNames { get; } = new[] { StateKeyItem, ClipIdItem };
+
+        public static FlipbookStateMap Parse(string text, string sourceName)
+        {
+            return SpecJsonReader.Read(text, sourceName, _kind, ItemNames, fields =>
+            {
+                // 配列の書き忘れを空の表と取り違えないよう、項目は必ず書かせる。
+                var states = SpecJsonReader.ReadUniqueList(
+                    fields, StatesItem, StateKeyItem, StateItemNames, ReadState, s => s.StateKey, "state", MissingList.Required);
+                var fallback = fields.ReadString(FallbackClipIdItem, string.Empty);
+                return SpecJsonReader.Build(fields, ItemNames, () => new FlipbookStateMap(states, fallback));
+            });
+        }
+
+        private static FlipbookStateClip ReadState(ServerDataJson.Fields entry)
+        {
+            return new FlipbookStateClip(SpecJsonReader.RequireText(entry, StateKeyItem), SpecJsonReader.RequireText(entry, ClipIdItem));
+        }
+    }
+}
