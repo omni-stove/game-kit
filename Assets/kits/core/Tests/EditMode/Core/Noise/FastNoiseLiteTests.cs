@@ -245,8 +245,9 @@ namespace GameKit.Core.Tests
                 var z = i * 2.9f;
                 Assert.That(second.GetNoise(x, y), Is.EqualTo(first.GetNoise(x, y)));
                 Assert.That(second.GetNoise(x, y, z), Is.EqualTo(first.GetNoise(x, y, z)));
-                Assert.That(first.GetNoise(x, y), Is.EqualTo(first.GetNoise(x, y)), "sampling twice gives the same value");
-                differs |= other.GetNoise(x, y) != first.GetNoise(x, y);
+                var sampled = first.GetNoise(x, y);
+                Assert.That(first.GetNoise(x, y), Is.EqualTo(sampled), "sampling twice gives the same value");
+                differs |= other.GetNoise(x, y) != sampled;
             }
 
             Assert.That(differs, Is.True, "another seed gives another pattern");

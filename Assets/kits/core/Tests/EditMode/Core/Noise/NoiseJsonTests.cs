@@ -279,7 +279,7 @@ namespace GameKit.Core.Tests
         [Test]
         public void EveryNodeKindHasItsItems()
         {
-            foreach (NoiseNodeKind kind in Enum.GetValues(typeof(NoiseNodeKind)))
+            foreach (NoiseNodeKind kind in Enum.GetValues<NoiseNodeKind>())
             {
                 Assert.That(NoiseJson.NodeItemNames(kind), Does.Contain("type"));
             }
