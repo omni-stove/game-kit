@@ -16,7 +16,7 @@ namespace GameKit.Core.Tests
         private static readonly float[] _pair = { 10f, 20f };
         private static readonly float[] _twoLevels = { 20f, 40f };
         private static readonly float[] _kitLevels = { 15f };
-        private static readonly DetailSpec _kitDefault = new DetailSpec(_kitLevels,cullDistance: 40f, hysteresis: 2f, checksPerFrame: 16);
+        private static readonly DetailSpec _kitDefault = new DetailSpec(_kitLevels, cullDistance: 40f, hysteresis: 2f, checksPerFrame: 16);
 
         private static readonly string[] _itemNames = { "levels", "cullDistance", "hysteresis", "checksPerFrame" };
 
