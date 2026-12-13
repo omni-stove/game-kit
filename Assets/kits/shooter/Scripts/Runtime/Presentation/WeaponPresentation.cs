@@ -51,6 +51,8 @@ namespace Shooter.Runtime
         private static WeaponPresentation _lastShotPresenter;
         private static bool _warnedMissingCatalog;
 
+        private readonly List<KeyValuePair<IEffectHandle, float>> _assetEffects =
+            new List<KeyValuePair<IEffectHandle, float>>();
         private readonly Dictionary<GameObject, PresentationPool<PooledEffect>> _effectPools =
             new Dictionary<GameObject, PresentationPool<PooledEffect>>();
 
@@ -355,8 +357,18 @@ namespace Shooter.Runtime
             var facing = Quaternion.LookRotation(normal);
             if (effectAsset != null)
             {
-                // ハンドルを持たず親も付けないのは、アセットの側が終わりを見て片付け、撃った者が消えても最後まで見せるため。
-                effectAsset.Play(impact.Point, facing, null);
+                // 終わらないアセットでも複製がたまらないよう、プールと同じ秒数と件数で呼び手が Stop する。親は撃った者が消えても見せるため付けない。
+                var handle = effectAsset.Play(impact.Point, facing, null);
+                if (handle != null)
+                {
+                    if (_assetEffects.Count >= ImpactSparkCapacity)
+                    {
+                        _assetEffects[0].Key.Stop(true);
+                        _assetEffects.RemoveAt(0);
+                    }
+
+                    _assetEffects.Add(new KeyValuePair<IEffectHandle, float>(handle, now + PooledEffect.DefaultSeconds));
+                }
             }
             else if (effect != null)
             {
@@ -399,6 +411,15 @@ namespace Shooter.Runtime
             }
 
             _sounds?.ReleaseDue(now);
+
+            for (var i = _assetEffects.Count - 1; i >= 0; i--)
+            {
+                if (_assetEffects[i].Value <= now)
+                {
+                    _assetEffects[i].Key.Stop(false);
+                    _assetEffects.RemoveAt(i);
+                }
+            }
 
             if (_tracers == null)
             {
@@ -773,6 +794,12 @@ namespace Shooter.Runtime
                 pool.ReleaseDue(float.PositiveInfinity);
             }
 
+            foreach (var entry in _assetEffects)
+            {
+                entry.Key.Stop(true);
+            }
+
+            _assetEffects.Clear();
             _tracers?.ReleaseDue(float.PositiveInfinity);
             _sounds?.ReleaseDue(float.PositiveInfinity);
             _pendingTracer = null;
