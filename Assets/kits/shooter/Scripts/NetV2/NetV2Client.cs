@@ -250,7 +250,7 @@ namespace Shooter.NetV2
             ReplayTransport replay;
             try
             {
-                replay = new ReplayTransport(input, line => Debug.Log(line));
+                replay = MatchReplays.OpenPlayback(input, line => Debug.Log(line));
             }
             catch
             {

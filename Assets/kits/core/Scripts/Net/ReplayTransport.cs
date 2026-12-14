@@ -2,13 +2,11 @@ using System;
 using System.Globalization;
 using System.IO;
 using GameKit.Core;
-using GameKit.Net;
-using Shooter.Protocol;
 
-namespace Shooter.NetV2
+namespace GameKit.Net
 {
     // ReplayRecorder が残したファイルを、残した tick の順に、再生の時計 (Advance) が着いた分だけ知らせとして返す。
-    // MatchClient にそのまま渡すと、試合中と同じく承認・スナップショット・イベントを読んで部品を動かす。
+    // クライアントにそのまま渡すと、試合中と同じく承認・スナップショット・イベントを読んで部品を動かす。
     // 送られたもの (承認の求め・入力) は相手がいないので捨てる。
     public sealed class ReplayTransport : IMatchTransport
     {
@@ -29,7 +27,8 @@ namespace Shooter.NetV2
         private bool _disposed;
 
         // ヘッダーはここで読むので、壊れたファイルや版の違うファイルは試合の画面を読む前に InvalidDataException で断れる。
-        public ReplayTransport(Stream input, Action<string> log)
+        // プロトコル版を受けるのは、読めるメッセージの組み合わせがゲームごとに違うため。
+        public ReplayTransport(Stream input, ushort protocolVersion, Action<string> log)
         {
             if (input == null)
             {
@@ -40,7 +39,7 @@ namespace Shooter.NetV2
             _reader = new ReplayReader(input);
             try
             {
-                CheckProtocol(_reader.Header);
+                CheckProtocol(_reader.Header, protocolVersion);
             }
             catch
             {
@@ -80,19 +79,19 @@ namespace Shooter.NetV2
             }
         }
 
-        public static void CheckProtocol(ReplayHeader header)
+        public static void CheckProtocol(ReplayHeader header, ushort protocolVersion)
         {
             if (header == null)
             {
                 throw new ArgumentNullException(nameof(header));
             }
 
-            if (header.ProtocolVersion != MatchProtocol.Version)
+            if (header.ProtocolVersion != protocolVersion)
             {
                 throw new InvalidDataException(
                     "the replay was recorded with protocol " + header.ProtocolVersion.ToString(CultureInfo.InvariantCulture)
                     + " (client " + header.ClientVersion + ") but this build reads protocol "
-                    + MatchProtocol.Version.ToString(CultureInfo.InvariantCulture));
+                    + protocolVersion.ToString(CultureInfo.InvariantCulture));
             }
         }
 
@@ -241,7 +240,7 @@ namespace Shooter.NetV2
             return _hasNext;
         }
 
-        // 記録した人が自分で抜けた試合は切断の知らせが残らないので、終わりに着いたら MatchClient に切れたと知らせて試合を閉じさせる。
+        // 記録した人が自分で抜けた試合は切断の知らせが残らないので、終わりに着いたらクライアントに切れたと知らせて試合を閉じさせる。
         private bool SendEnd(out TransportEvent transportEvent)
         {
             transportEvent = default;

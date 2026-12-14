@@ -31,7 +31,7 @@ namespace Shooter.Protocol.Tests
         [Test]
         public void ConnectRequest()
         {
-            var sent = new ConnectRequestMessage { ClientVersion = "1.2.3", RejoinKey = "0123abcd", DisplayName = "ぷれいやー" };
+            var sent = new ConnectRequestMessage(MatchProtocol.Version) { ClientVersion = "1.2.3", RejoinKey = "0123abcd", DisplayName = "ぷれいやー" };
 
             var got = ToServer<ConnectRequestMessage>(sent);
 
@@ -49,7 +49,7 @@ namespace Shooter.Protocol.Tests
         public void AConnectRequestWithoutExtrasKeepsTheOldLayout()
         {
             var writer = new MessageWriter();
-            writer.WriteMessage(new ConnectRequestMessage { ClientVersion = "1.2.3", RejoinKey = "0123abcd", DisplayName = "ぷれいやー" });
+            writer.WriteMessage(new ConnectRequestMessage(MatchProtocol.Version) { ClientVersion = "1.2.3", RejoinKey = "0123abcd", DisplayName = "ぷれいやー" });
 
             Assert.That(writer.Length, Is.EqualTo(2 + 1 + 2 + 7 + 10 + 17));
             Assert.That(ConnectRequestMessage.CurrentVersion, Is.EqualTo(1));
@@ -58,7 +58,7 @@ namespace Shooter.Protocol.Tests
         [Test]
         public void ConnectRequestWithExtras()
         {
-            var sent = new ConnectRequestMessage
+            var sent = new ConnectRequestMessage(MatchProtocol.Version)
             {
                 ClientVersion = "1.2.3",
                 RejoinKey = "0123abcd",
@@ -82,7 +82,7 @@ namespace Shooter.Protocol.Tests
         [Test]
         public void AConnectRequestWithOnlyASkillRatingCarriesIt()
         {
-            var got = ToServer<ConnectRequestMessage>(new ConnectRequestMessage { ClientVersion = "1.2.3", RejoinKey = "k", SkillRating = 0 });
+            var got = ToServer<ConnectRequestMessage>(new ConnectRequestMessage(MatchProtocol.Version) { ClientVersion = "1.2.3", RejoinKey = "k", SkillRating = 0 });
 
             Assert.That(got.SkillRating, Is.EqualTo(0));
             Assert.That(got.PartyId, Is.Empty);
@@ -94,9 +94,9 @@ namespace Shooter.Protocol.Tests
         public void AConnectRequestWithoutExtrasClearsTheExtrasReadBefore()
         {
             ToServer<ConnectRequestMessage>(
-                new ConnectRequestMessage { ClientVersion = "1.2.3", RejoinKey = "k", PartyId = "party", JoinCode = "CODE", SkillRating = 9, ProductUserId = "u" });
+                new ConnectRequestMessage(MatchProtocol.Version) { ClientVersion = "1.2.3", RejoinKey = "k", PartyId = "party", JoinCode = "CODE", SkillRating = 9, ProductUserId = "u" });
 
-            var got = ToServer<ConnectRequestMessage>(new ConnectRequestMessage { ClientVersion = "1.2.3", RejoinKey = "k" });
+            var got = ToServer<ConnectRequestMessage>(new ConnectRequestMessage(MatchProtocol.Version) { ClientVersion = "1.2.3", RejoinKey = "k" });
 
             Assert.That(got.HasExtras, Is.False);
             Assert.That(got.PartyId, Is.Empty);
@@ -109,7 +109,7 @@ namespace Shooter.Protocol.Tests
         public void AConnectRequestRefusesToWriteAnOverlongExtra()
         {
             var writer = new MessageWriter();
-            var request = new ConnectRequestMessage
+            var request = new ConnectRequestMessage(MatchProtocol.Version)
             {
                 ClientVersion = "1.2.3",
                 RejoinKey = "k",
@@ -124,7 +124,7 @@ namespace Shooter.Protocol.Tests
         public void AConnectRequestWithCutOffExtrasIsUnreadable()
         {
             var writer = new MessageWriter();
-            writer.WriteMessage(new ConnectRequestMessage { ClientVersion = "1.2.3", RejoinKey = "k", PartyId = "party" });
+            writer.WriteMessage(new ConnectRequestMessage(MatchProtocol.Version) { ClientVersion = "1.2.3", RejoinKey = "k", PartyId = "party" });
             var whole = writer.ToArray();
 
             Assert.Throws<MessageReadException>(() => _server.Read(new System.ArraySegment<byte>(whole, 0, whole.Length - 1)));
@@ -628,21 +628,29 @@ namespace Shooter.Protocol.Tests
         public void ConnectRejectedAndServerDisconnectingCarryTheNoticeReason()
         {
             var rejected = ToClient<ConnectRejectedMessage>(
-                new ConnectRejectedMessage { Reason = MatchProtocol.DisconnectReasons.VersionMismatch("1.2.3") });
+                new ConnectRejectedMessage(MatchProtocol.MaxReasonBytes) { Reason = MatchProtocol.DisconnectReasons.VersionMismatch("1.2.3") });
             var stopping = ToClient<ServerDisconnectingMessage>(
-                new ServerDisconnectingMessage { Reason = MatchProtocol.DisconnectReasons.ServerStopped });
+                new ServerDisconnectingMessage(MatchProtocol.MaxReasonBytes) { Reason = MatchProtocol.DisconnectReasons.ServerStopped });
 
             Assert.That(rejected.Reason, Is.EqualTo(MatchProtocol.DisconnectReasons.VersionMismatch("1.2.3")));
             Assert.That(stopping.Reason, Is.EqualTo(MatchProtocol.DisconnectReasons.ServerStopped));
         }
 
         [Test]
-        public void NetStats()
+        public void TheTablesReadReasonsUpToTheShooterLimit()
         {
-            Assert.That(ToServer<NetStatsProbeMessage>(new NetStatsProbeMessage { Sequence = 65000 }).Sequence, Is.EqualTo(65000));
-            var echo = ToClient<NetStatsEchoMessage>(new NetStatsEchoMessage { Sequence = 3, ServerTick = 99 });
-            Assert.That(echo.Sequence, Is.EqualTo(3));
-            Assert.That(echo.ServerTick, Is.EqualTo(99));
+            Assert.That(_client.TryGet(MessageIds.ConnectRejected, out var rejected), Is.True);
+            Assert.That(((ConnectRejectedMessage)rejected).MaxReasonBytes, Is.EqualTo(MatchProtocol.MaxReasonBytes));
+            Assert.That(_client.TryGet(MessageIds.ServerDisconnecting, out var disconnecting), Is.True);
+            Assert.That(((ServerDisconnectingMessage)disconnecting).MaxReasonBytes, Is.EqualTo(MatchProtocol.MaxReasonBytes));
+            Assert.That(MatchProtocol.MaxReasonBytes, Is.EqualTo(128));
+        }
+
+        [Test]
+        public void NetStatsAreNotInTheTables()
+        {
+            Assert.That(_server.TryGet(ConnectionMessageIds.NetStatsProbe, out _), Is.False);
+            Assert.That(_client.TryGet(ConnectionMessageIds.NetStatsEcho, out _), Is.False);
         }
 
         [Test]

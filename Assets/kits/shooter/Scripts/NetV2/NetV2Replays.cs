@@ -85,7 +85,7 @@ namespace Shooter.NetV2
 
                 // 試合中に一覧を開いても読めるよう、書いている間も読むことは許す (ReplayLibrary は書きかけを飛ばす)
                 output = new FileStream(candidate, FileMode.CreateNew, FileAccess.Write, FileShare.Read);
-                recorder = new ReplayRecorder(transport, output, clientVersion, log);
+                recorder = MatchReplays.CreateRecorder(transport, output, clientVersion, log);
             }
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is ArgumentException)
             {

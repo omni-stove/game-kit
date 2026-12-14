@@ -80,12 +80,11 @@ namespace Shooter.Server.Tests
             string joinCode = "",
             string displayName = "tester")
         {
-            Send(new ConnectRequestMessage
+            Send(new ConnectRequestMessage(protocol)
             {
                 ClientVersion = version,
                 RejoinKey = key,
                 DisplayName = displayName,
-                ProtocolVersion = protocol,
                 PartyId = partyId,
                 JoinCode = joinCode,
             });

@@ -1,24 +1,28 @@
 using GameKit.Core;
-using GameKit.Net;
-using Shooter.Core;
 
-namespace Shooter.Protocol
+namespace GameKit.Net
 {
     // 版と鍵の文字の妥当性はサーバーが ConnectionApproval で確かめるので、ここでは長さだけを絞る。
     // 欄は表示名の後ろに、どれかがあるときだけ書く。どれも無ければ欄を足す前と同じバイト列になり、足す前のビルドのサーバーも
     // 読み切って版の違いで断れる (版の違う相手に「読めない」で断られると、何が違うかをプレイヤーに示せない) ため、
     // このメッセージの版 (CurrentVersion) は上げない。
+    // プロトコル版を作るときに受けるのは、版がゲームごとのメッセージの組み合わせで決まり、core からは決められないため。
     public sealed class ConnectRequestMessage : IMessage
     {
         public const byte CurrentVersion = 1;
 
         public const int MaxDisplayNameBytes = PlayerDisplayName.MaxBytes;
 
-        public ushort Id => MessageIds.ConnectRequest;
+        public ConnectRequestMessage(ushort protocolVersion)
+        {
+            ProtocolVersion = protocolVersion;
+        }
+
+        public ushort Id => ConnectionMessageIds.ConnectRequest;
 
         public byte Version => CurrentVersion;
 
-        public ushort ProtocolVersion { get; set; } = MatchProtocol.Version;
+        public ushort ProtocolVersion { get; set; }
 
         public string ClientVersion { get; set; } = "";
 

@@ -33,8 +33,7 @@ namespace Shooter.Core
         // Core からは Protocol を参照できないので、Shooter.Protocol.MatchProtocol.MaxChatBytes (512) を UTF-8 の 1 文字の最大 3 バイトで割った数にする
         public const int MaxMaxChatLength = 170;
 
-        // 名前を 1 文字 3 バイトで数えても PlayerDisplayName.MaxBytes に収まり、長さの設定の内なら送れない名前が出ないようにする
-        public const int MaxMaxDisplayNameLength = PlayerDisplayName.MaxBytes / 3;
+        public const int MaxMaxDisplayNameLength = PlayerDisplayName.MaxLength;
 
         // 天候と時刻の Id はマップ名と同じくファイル名やアセットの Id に使うので、マップ名と同じ長さで切る
         public const int MaxEnvironmentIdLength = NetLaunchOptions.MaxMapNameLength;

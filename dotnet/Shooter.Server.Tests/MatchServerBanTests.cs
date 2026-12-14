@@ -89,12 +89,11 @@ namespace Shooter.Server.Tests
             client.Connect(_port);
             Pump(() => client.Connected);
 
-            client.Send(new ConnectRequestMessage
+            client.Send(new ConnectRequestMessage(MatchProtocol.Version)
             {
                 ClientVersion = "0.2.0",
                 RejoinKey = "device1",
                 DisplayName = "tester",
-                ProtocolVersion = MatchProtocol.Version,
                 ProductUserId = bannedId,
             });
             Pump(() => client.Disconnected || client.Accepted != null);

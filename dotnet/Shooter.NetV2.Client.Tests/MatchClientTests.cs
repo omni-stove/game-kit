@@ -119,7 +119,7 @@ namespace Shooter.NetV2.Tests
         public void ServerStoppingIsTheServerStoppedNoticeEvenWhenTheTransportGivesNoReason()
         {
             Connect();
-            _transport.Deliver(new ServerDisconnectingMessage { Reason = Shooter.Protocol.MatchProtocol.DisconnectReasons.ServerStopped });
+            _transport.Deliver(new ServerDisconnectingMessage(Shooter.Protocol.MatchProtocol.MaxReasonBytes) { Reason = Shooter.Protocol.MatchProtocol.DisconnectReasons.ServerStopped });
             _transport.Disconnected("");
             _client.Poll();
 
@@ -134,7 +134,7 @@ namespace Shooter.NetV2.Tests
         {
             _client.Connect("127.0.0.1", 7777);
             _transport.Connected();
-            _transport.Deliver(new ConnectRejectedMessage { Reason = Shooter.Protocol.MatchProtocol.DisconnectReasons.VersionMismatch("0.3.0") });
+            _transport.Deliver(new ConnectRejectedMessage(Shooter.Protocol.MatchProtocol.MaxReasonBytes) { Reason = Shooter.Protocol.MatchProtocol.DisconnectReasons.VersionMismatch("0.3.0") });
             _transport.Disconnected(Shooter.Protocol.MatchProtocol.DisconnectReasons.VersionMismatch("0.3.0"));
             _client.Poll();
 

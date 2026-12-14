@@ -19,7 +19,7 @@ namespace Shooter.NetV2
         private readonly Action<string> _log;
         private readonly MessageTable _table = MatchMessages.CreateClientTable();
         private readonly MessageWriter _writer = new MessageWriter();
-        private readonly ConnectRequestMessage _request = new ConnectRequestMessage();
+        private readonly ConnectRequestMessage _request = new ConnectRequestMessage(MatchProtocol.Version);
         private readonly SnapshotHistory<SnapshotMessage> _snapshots = new SnapshotHistory<SnapshotMessage>();
         private readonly Func<ConnectionExtras> _extras;
         private readonly MessageHandlerTable _handlers;

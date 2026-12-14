@@ -7,6 +7,7 @@ namespace GameKit.Net
         public const ushort ConnectAccepted = 2;
         public const ushort ConnectRejected = 3;
         public const ushort ServerDisconnecting = 4;
+        // 5・6 は読む型が無いが、別の種類に使い回すと前のビルドの相手と同じ番号で中身が食い違うので空けておく
         public const ushort NetStatsProbe = 5;
         public const ushort NetStatsEcho = 6;
         public const ushort AntiCheatToServer = 7;

@@ -55,7 +55,7 @@ namespace Shooter.Net.Tests
             var file = ReplaySmokeFile.Build(Version, Map, 3f, _recordedAt);
 
             var played = new List<(int Tick, TransportEventKind Kind, string Reason)>();
-            using (var replay = new ReplayTransport(new MemoryStream(file), _logs.Add))
+            using (var replay = MatchReplays.OpenPlayback(new MemoryStream(file), _logs.Add))
             {
                 replay.Connect(string.Empty, 0);
                 for (var tick = 0; tick <= 100 && replay.IsActive; tick++)

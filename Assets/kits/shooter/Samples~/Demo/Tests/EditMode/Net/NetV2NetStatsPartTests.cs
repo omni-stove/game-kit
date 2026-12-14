@@ -112,7 +112,7 @@ namespace Shooter.Net.Tests
         {
             var inner = new LossTransport { RoundTripMs = 30, LossPercent = 12 };
             _transport = inner;
-            var recorder = new ReplayRecorder(inner, new System.IO.MemoryStream(), "0.2.0", _logs.Add);
+            var recorder = MatchReplays.CreateRecorder(inner, new System.IO.MemoryStream(), "0.2.0", _logs.Add);
             _client = new MatchClient(recorder, "0.2.0", RejoinKey.NewDeviceKey(), "tester", _logs.Add);
             _part = new NetV2NetStatsPart(_client);
             AcceptThroughTransport();
