@@ -139,6 +139,35 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
+        public void StopLetsGoOfTheHardpoint()
+        {
+            var zones = Zones();
+            var player = Member("Player", 0, PointA);
+            var hardpoint = CreateHardpoint();
+            _runner.Begin(hardpoint, zones, new[] { player }, Array.Empty<SideSpawnPoint>(), player);
+            var moves = 0;
+            hardpoint.PointMoved += (previous, next) => moves++;
+
+            _runner.Stop();
+
+            Assert.That(_runner.Hardpoint, Is.Null);
+            var logs = new List<string>();
+            Application.LogCallback capture = (message, stackTrace, type) => logs.Add(message);
+            Application.logMessageReceived += capture;
+            try
+            {
+                hardpoint.Session.Tick(RotateSeconds);
+            }
+            finally
+            {
+                Application.logMessageReceived -= capture;
+            }
+
+            Assert.That(moves, Is.EqualTo(1), "the stopped hardpoint still moves on its own");
+            Assert.That(logs, Has.No.Member(HardpointLog.MovedLog(0, 1)), "the runner no longer hears the move");
+        }
+
+        [Test]
         public void BeginRejectsZonesThatDoNotMatchTheHardpoint()
         {
             var player = Member("Player", 0, PointA);
