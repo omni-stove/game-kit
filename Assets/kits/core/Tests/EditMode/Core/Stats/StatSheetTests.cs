@@ -297,6 +297,62 @@ namespace GameKit.Core.Tests
             Assert.That(stat.Max, Is.EqualTo(float.PositiveInfinity));
         }
 
+        [Test]
+        public void PointsDropTheFractionAndStayWithinZeroAndIntMax()
+        {
+            var sheet = Sheet(new StatSpec("hp", 12.9f), new StatSpec("mp", -3f), new StatSpec("huge", 1e12f), new StatSpec("one", 1f));
+            sheet.Apply(new StatModifier("one", "curse", StatModifierKind.Multiply, 0.99f));
+
+            Assert.That(sheet.Points("hp"), Is.EqualTo(12));
+            Assert.That(sheet.Points("mp"), Is.EqualTo(0));
+            Assert.That(sheet.Points("huge"), Is.EqualTo(int.MaxValue));
+            Assert.That(sheet.Points("one"), Is.EqualTo(0), "0.99 does not round up to 1");
+            Assert.Throws<ArgumentException>(() => sheet.Points("missing"));
+        }
+
+        [Test]
+        public void ACloneCopiesBaseValuesModifiersAndTheirRemainingTime()
+        {
+            var sheet = Sheet(new StatSpec(_speed, 100f));
+            sheet.SetBaseValue(_speed, 120f);
+            sheet.Apply(new StatModifier(_speed, "boots", StatModifierKind.Flat, 10f));
+            sheet.Apply(new StatModifier(_speed, "haste", StatModifierKind.Multiply, 2f, 1f));
+            sheet.Tick(0.25f, new List<StatModifier>());
+
+            var copy = sheet.Clone();
+
+            Assert.That(copy.Spec, Is.SameAs(sheet.Spec));
+            Assert.That(copy.BaseValue(_speed), Is.EqualTo(120f));
+            // (120 + 10) × 2 = 260
+            Assert.That(copy.Value(_speed), Is.EqualTo(260f).Within(_tolerance));
+            Assert.That(copy.Modifiers.Count, Is.EqualTo(2));
+            Assert.That(copy.Modifiers[1].Modifier, Is.SameAs(sheet.Modifiers[1].Modifier));
+            Assert.That(copy.Modifiers[1].RemainingSeconds, Is.EqualTo(0.75f));
+            Assert.That(copy.Modifiers[1], Is.Not.SameAs(sheet.Modifiers[1]));
+        }
+
+        [Test]
+        public void ChangingACloneLeavesTheOriginalAndItsListenersAlone()
+        {
+            var sheet = Sheet(new StatSpec(_speed, 100f));
+            sheet.Apply(new StatModifier(_speed, "boots", StatModifierKind.Flat, 10f, 1f));
+            var changes = 0;
+            sheet.Changed += () => changes++;
+
+            var copy = sheet.Clone();
+            copy.SetBaseValue(_speed, 50f);
+            copy.RemoveSource("boots");
+            copy.Apply(new StatModifier(_speed, "rage", StatModifierKind.Multiply, 3f));
+            copy.Tick(5f, new List<StatModifier>());
+
+            Assert.That(changes, Is.EqualTo(0));
+            Assert.That(sheet.BaseValue(_speed), Is.EqualTo(100f));
+            Assert.That(sheet.Value(_speed), Is.EqualTo(110f).Within(_tolerance));
+            Assert.That(sheet.Modifiers.Count, Is.EqualTo(1));
+            Assert.That(sheet.Modifiers[0].RemainingSeconds, Is.EqualTo(1f));
+            Assert.That(copy.Value(_speed), Is.EqualTo(150f).Within(_tolerance));
+        }
+
         private static StatSheet Sheet(params StatSpec[] stats)
         {
             return new StatSheet(new StatSheetSpec(stats: stats));

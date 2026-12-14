@@ -89,6 +89,43 @@ namespace GameKit.Core
             return GearResult.Done;
         }
 
+        // 付ける前に差を見せるため、Stats の写しの上でだけ差し替える。itemId が null なら外したときの写しを返す。
+        public GearResult TryPreview(string itemId, string slotId, out StatSheet preview)
+        {
+            preview = null;
+            var slot = Spec.FindSlot(slotId);
+            if (slot == null)
+            {
+                return GearResult.UnknownSlot;
+            }
+
+            GearItemSpec item = null;
+            if (itemId != null)
+            {
+                var result = CanEquip(itemId, slot.Id);
+                if (result != GearResult.Done)
+                {
+                    return result;
+                }
+
+                item = Spec.FindItem(itemId);
+            }
+
+            var sheet = Stats.Clone();
+            var sourceId = Spec.SourceIdOf(slot.Id);
+            sheet.RemoveSource(sourceId);
+            if (item != null)
+            {
+                foreach (var modifier in item.Modifiers)
+                {
+                    sheet.Apply(modifier.ToModifier(sourceId));
+                }
+            }
+
+            preview = sheet;
+            return GearResult.Done;
+        }
+
         public GearResult TryUnequip(string slotId, out string removedItemId)
         {
             removedItemId = null;

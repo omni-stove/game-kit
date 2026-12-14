@@ -188,6 +188,56 @@ namespace GameKit.Core.Tests
                 Is.EqualTo("modifiers"));
         }
 
+        [Test]
+        public void APreviewSwapsTheSlotOnACopyOfTheStats()
+        {
+            var gear = Make();
+            gear.TryEquip(SwordId, "weapon", out _);
+            gear.Stats.Apply(new StatModifier("attack", "blessing", StatModifierKind.Flat, 1f));
+            var changed = 0;
+            gear.Changed += () => changed++;
+            gear.Stats.Changed += () => changed++;
+
+            Assert.That(gear.TryPreview(AxeId, "weapon", out var preview), Is.EqualTo(GearResult.Done));
+
+            // 斧は剣の +10 を外して (5 + 1) × 1.5 = 9
+            Assert.That(preview.Value("attack"), Is.EqualTo(9f).Within(1e-5f));
+            Assert.That(preview, Is.Not.SameAs(gear.Stats));
+            Assert.That(gear.ItemIn("weapon"), Is.EqualTo(SwordId));
+            Assert.That(gear.Stats.Value("attack"), Is.EqualTo(16f));
+            Assert.That(changed, Is.EqualTo(0));
+        }
+
+        [Test]
+        public void APreviewOfNoItemShowsTheSlotEmptied()
+        {
+            var gear = Make();
+            gear.TryEquip(RobeId, "body", out _);
+
+            Assert.That(gear.TryPreview(null, "body", out var emptied), Is.EqualTo(GearResult.Done));
+            Assert.That(emptied.Value("defense"), Is.EqualTo(2f));
+            Assert.That(emptied.Value("speed"), Is.EqualTo(10f));
+
+            Assert.That(gear.TryPreview(null, "weapon", out var alreadyEmpty), Is.EqualTo(GearResult.Done), "an empty slot previews as itself");
+            Assert.That(alreadyEmpty.Value("defense"), Is.EqualTo(8f));
+            Assert.That(gear.ItemIn("body"), Is.EqualTo(RobeId));
+        }
+
+        [Test]
+        public void APreviewIsRefusedForTheSameReasonsAsEquipping()
+        {
+            var gear = Make();
+
+            Assert.That(gear.TryPreview(SwordId, "tail", out var preview), Is.EqualTo(GearResult.UnknownSlot));
+            Assert.That(preview, Is.Null);
+            Assert.That(gear.TryPreview(null, null, out preview), Is.EqualTo(GearResult.UnknownSlot));
+            Assert.That(preview, Is.Null);
+            Assert.That(gear.TryPreview(UnlistedId, "weapon", out preview), Is.EqualTo(GearResult.UnknownItem));
+            Assert.That(preview, Is.Null);
+            Assert.That(gear.TryPreview(RobeId, "weapon", out preview), Is.EqualTo(GearResult.WrongKind));
+            Assert.That(preview, Is.Null);
+        }
+
         private static GearSlots Make()
         {
             return new GearSlots(Spec(), Stats());
