@@ -34,6 +34,14 @@ sha1() {
 	fi
 }
 
+# 配る版の表は、空でない 40 桁のコミットで版を留める
+shipped_commit="$(awk '$1 == "commit" { print $2; exit }' "$tools/meshopt/meshopt.lock")"
+case "$shipped_commit" in
+*[!0-9a-f]* | "") check "the shipped table pins a commit" "$shipped_commit" "a 40-digit hex commit" ;;
+*) check "the shipped commit has 40 digits" "${#shipped_commit}" "40" ;;
+esac
+check "the shipped table pins v0.22" "$(awk '$1 == "version" { print $2; exit }' "$tools/meshopt/meshopt.lock")" "v0.22"
+
 project="$work/Game"
 mkdir -p "$project/Assets"
 lock="$work/meshopt.lock"
