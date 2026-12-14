@@ -30,13 +30,18 @@ namespace Shooter.Tests.EditMode
             _created.Clear();
         }
 
+        private const int Enemy1 = 1;
+        private const int Enemy2 = 2;
+        private const int Player3 = 3;
+
         [Test]
         public void TheKillersNameInTheCaptionIsNotReadAsRichText()
         {
             var view = CreateHudView(out var element);
+            Roster(new Participant(Player3, "<size=900>A", Team.Bravo, false));
 
             LogAssert.Expect(LogType.Log, new Regex(@"^\[KillCam\] showing the frame "".*<size=900>A.*""$"));
-            GameSignals.KillCam.Publish(new KillCamStatus("<size=900>A", "rifle", 4f, 0f, 1f));
+            GameSignals.KillCam.Publish(PlayerKill(Player3, 4f, 0f));
 
             var caption = element.Q<Label>(KillCamView.CaptionName);
             Assert.That(caption.text, Is.EqualTo(view.Caption));
@@ -45,14 +50,53 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
-        public void CaptionNamesTheKiller()
+        public void CaptionNamesThePlayerFromTheRosterAndTheEnemyFromItsKey()
         {
-            var caption = KillCamText.Caption(LocalizedText.Literal("Enemy-1"));
+            var roster = new ParticipantTable();
+            roster.Set(new Participant(Player3, "Raven", Team.Bravo, false));
 
-            Assert.That(caption.Key, Is.EqualTo("hud.killCam.caption"));
-            Assert.That(KillCamText.Caption(new KillCamStatus("Enemy-1", "rifle", 4f, 0f, 1f)).Key, Is.EqualTo("hud.killCam.caption"));
-            Assert.That(Localizer.Resolve(KillCamText.Caption(new KillCamStatus("Enemy-1", "rifle", 4f, 0f, 1f))),
-                Is.EqualTo(Localizer.Resolve(caption)));
+            var player = KillCamText.Caption(PlayerKill(Player3, 4f, 0f), roster);
+            Assert.That(player.Key, Is.EqualTo("hud.killCam.caption"));
+            Assert.That(Localizer.Resolve(player), Is.EqualTo("キルカム Raven"));
+
+            var enemy = KillCamText.Caption(EnemyKill(Enemy1, "enemy.name.sniper", 4f, 0f), roster);
+            Assert.That(Localizer.Resolve(enemy), Is.EqualTo("キルカム 狙撃兵"));
+            Assert.That(Localizer.TableOf(GameLanguage.English).Resolve(enemy), Is.EqualTo("KILLCAM Sniper"));
+
+            Assert.That(Localizer.Resolve(KillCamText.Caption(PlayerKill(7, 4f, 0f), roster)), Is.EqualTo("キルカム " + KillFeedText.Unknown(7)));
+            Assert.That(Localizer.Resolve(KillCamText.Caption(PlayerKill(7, 4f, 0f), null)), Is.EqualTo("キルカム " + KillFeedText.Unknown(7)));
+        }
+
+        [Test]
+        public void EveryEnemyArchetypeHasANameInEveryLanguage()
+        {
+            foreach (EnemyArchetype archetype in System.Enum.GetValues(typeof(EnemyArchetype)))
+            {
+                var key = EnemyDefinition.DefaultNameKeyOf(archetype);
+                Assert.That(Localizer.TableOf(GameLanguage.Japanese).Contains(key), Is.True, key);
+                Assert.That(Localizer.TableOf(GameLanguage.English).Contains(key), Is.True, key);
+            }
+        }
+
+        [Test]
+        public void RenamingTheEnemyObjectDoesNotChangeTheCaption()
+        {
+            var view = CreateHudView(out _);
+            var enemy = new GameObject("EnemyRifleman(Clone)");
+            _created.Add(enemy);
+            var definition = ScriptableObject.CreateInstance<EnemyDefinition>();
+            _created.Add(definition);
+            enemy.AddComponent<EnemyAgent>().Definition = definition;
+
+            LogAssert.Expect(LogType.Log, new Regex(@"^\[KillCam\] showing the frame "".*ライフル兵.*""$"));
+            GameSignals.KillCam.Publish(EnemyKill(Enemy1, PlayerDeathCamera.EnemyNameKeyOf(enemy), 4f, 0f));
+            var before = view.Caption;
+
+            enemy.name = "Renamed";
+            GameSignals.KillCam.Publish(EnemyKill(Enemy1, PlayerDeathCamera.EnemyNameKeyOf(enemy), 4f, 1f));
+
+            Assert.That(view.Caption, Is.EqualTo(before));
+            Assert.That(view.Caption, Does.Not.Contain("EnemyRifleman").And.Not.Contain("Renamed"));
         }
 
         [Test]
@@ -67,8 +111,9 @@ namespace Shooter.Tests.EditMode
         public void ThePublishedReplayShowsTheCaptionAndProgressUntilItIsCleared()
         {
             var view = CreateHudView(out var element);
+            Roster(new Participant(Enemy1, "Enemy-1", Team.Bravo, false));
             var caption = KillCamText.Caption(LocalizedText.Literal("Enemy-1"));
-            var status = new KillCamStatus("Enemy-1", "rifle", 4f, 0f, 1f);
+            var status = PlayerKill(Enemy1, 4f, 0f);
 
             LogAssert.Expect(LogType.Log, new Regex(@"^\[KillCam\] showing the frame "".*Enemy-1.*""$"));
             GameSignals.KillCam.Publish(status);
@@ -97,11 +142,12 @@ namespace Shooter.Tests.EditMode
         public void AReplayOfAnotherKillerReplacesTheCaption()
         {
             var view = CreateHudView(out _);
+            Roster(new Participant(Enemy1, "Enemy-1", Team.Bravo, false), new Participant(Enemy2, "Enemy-2", Team.Bravo, false));
             LogAssert.Expect(LogType.Log, new Regex(@"^\[KillCam\] showing the frame "".*Enemy-1.*""$"));
-            GameSignals.KillCam.Publish(new KillCamStatus("Enemy-1", "rifle", 4f, 2f, 1f));
+            GameSignals.KillCam.Publish(PlayerKill(Enemy1, 4f, 2f));
 
             LogAssert.Expect(LogType.Log, new Regex(@"^\[KillCam\] showing the frame "".*Enemy-2.*""$"));
-            GameSignals.KillCam.Publish(new KillCamStatus("Enemy-2", "pistol", 2f, 0.5f, 1f));
+            GameSignals.KillCam.Publish(PlayerKill(Enemy2, 2f, 0.5f));
 
             Assert.That(view.Caption, Does.Contain("Enemy-2").And.Not.Contain("Enemy-1"));
             Assert.That(view.Progress, Is.EqualTo(0.25f));
@@ -113,7 +159,8 @@ namespace Shooter.Tests.EditMode
             var host = new GameObject("Hud");
             _created.Add(host);
             var view = host.AddComponent<KillCamView>();
-            GameSignals.KillCam.Publish(new KillCamStatus("Enemy-1", "rifle", 4f, 2f, 1f));
+            Roster(new Participant(Enemy1, "Enemy-1", Team.Bravo, false));
+            GameSignals.KillCam.Publish(PlayerKill(Enemy1, 4f, 2f));
             Assert.That(view.IsShown, Is.False, "an unbound view does not follow the signal");
 
             var root = LoadLayout();
@@ -132,9 +179,30 @@ namespace Shooter.Tests.EditMode
             var view = CreateHudView(out _);
             view.Unbind();
 
-            GameSignals.KillCam.Publish(new KillCamStatus("Enemy-1", "rifle", 4f, 0f, 1f));
+            GameSignals.KillCam.Publish(PlayerKill(Enemy1, 4f, 0f));
 
             Assert.That(view.IsShown, Is.False);
+        }
+
+        private static void Roster(params Participant[] participants)
+        {
+            var table = new ParticipantTable();
+            foreach (var participant in participants)
+            {
+                table.Set(participant);
+            }
+
+            GameSignals.Participants.Publish(table);
+        }
+
+        private static KillCamStatus PlayerKill(int killerId, float duration, float elapsed)
+        {
+            return new KillCamStatus(killerId, string.Empty, "rifle", duration, elapsed, 1f);
+        }
+
+        private static KillCamStatus EnemyKill(int killerId, string nameKey, float duration, float elapsed)
+        {
+            return new KillCamStatus(killerId, nameKey, "rifle", duration, elapsed, 1f);
         }
 
         private KillCamView CreateHudView(out VisualElement element)

@@ -52,7 +52,7 @@ namespace Shooter.Runtime
 
         public static LocalizedText Prompt(HordeFortificationOffer offer)
         {
-            var body = new LocalizedText("mode.horde.prompt", Word(offer.StructureName), ActionName(offer.Action), offer.Cost);
+            var body = new LocalizedText("mode.horde.prompt", StructureName(offer.NameKey), ActionName(offer.Action), offer.Cost);
             switch (offer.Verdict)
             {
                 case HordePurchaseVerdict.Ok:
@@ -115,8 +115,10 @@ namespace Shooter.Runtime
 
         public LocalizedText Result(ModeStatus status) => ModeStatusFormat.Result(status);
 
-        // 空白を含む名前はログと同じく詰めて出す (HUD とログで同じ防衛物が同じ名前に見えるように)
-        private static string Word(string value) => string.IsNullOrEmpty(value) ? "-" : value.Replace(' ', '_');
+        public static LocalizedText StructureName(string nameKey)
+        {
+            return string.IsNullOrWhiteSpace(nameKey) ? LocalizedText.Literal("-") : new LocalizedText(nameKey.Trim());
+        }
 
         // SubsystemRegistration は BeforeSceneLoad より先に走るので、ゲームが BeforeSceneLoad で登録した書式役がこれを置き換えられる
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]

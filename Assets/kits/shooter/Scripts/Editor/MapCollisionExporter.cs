@@ -582,7 +582,7 @@ namespace Shooter.Editor
                     if (fortification != null && fortification.enabled && fortification.gameObject.activeInHierarchy)
                     {
                         fortifications.Add(new MapFortification(
-                            layouts.Count, fortification.transform.position.ToNumerics(), fortification.StartsBuilt, fortification.name));
+                            layouts.Count, fortification.transform.position.ToNumerics(), fortification.StartsBuilt, fortification.NameKey));
                     }
 
                     layouts.Add(structure.Integrity.Layout);

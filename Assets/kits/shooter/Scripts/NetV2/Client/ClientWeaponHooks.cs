@@ -10,10 +10,11 @@ namespace Shooter.NetV2
     {
         private readonly Func<string, WeaponSpec> _findWeapon;
 
-        public ClientWeaponHooks(Func<string, WeaponSpec> findWeapon)
+        public ClientWeaponHooks(Func<string, WeaponSpec> findWeapon, NetClientSpec spec = null)
         {
             _findWeapon = findWeapon ?? throw new ArgumentNullException(nameof(findWeapon));
-            Projectiles = new ClientProjectiles(findWeapon);
+            spec ??= NetClientSpec.Default;
+            Projectiles = new ClientProjectiles(findWeapon, predictedEndDistance: spec.PredictedEndDistance);
             Beams = new ClientBeams(findWeapon);
             Spray = new ClientSpray(findWeapon);
         }

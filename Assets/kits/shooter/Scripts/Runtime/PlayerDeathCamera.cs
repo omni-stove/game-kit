@@ -84,6 +84,8 @@ namespace Shooter.Runtime
         private MatchRunner _matchRunner;
 
         private GameObject _killer;
+        private int _killerId = KillCamStatus.NoKiller;
+        private string _killerNameKey = string.Empty;
         private string _killerWeaponId = string.Empty;
         private bool _killerResolved;
 
@@ -395,7 +397,24 @@ namespace Shooter.Runtime
                 return;
             }
 
-            _replay.Begin(clip, _killer.name, _killerWeaponId, _killer.transform, _view, _killCamSpeed);
+            _replay.Begin(clip, _killer.name, _killerId, _killerNameKey, _killerWeaponId, _killer.transform, _view, _killCamSpeed);
+        }
+
+        // 倒した物が敵の撃ち手の子 (武器や投げた物) でも、撃ち手を部品の上下に探して敵のデータのキーを引く。プレイヤーなら空
+        public static string EnemyNameKeyOf(GameObject killer)
+        {
+            if (killer == null)
+            {
+                return string.Empty;
+            }
+
+            var agent = killer.GetComponentInParent<EnemyAgent>(true);
+            if (agent == null)
+            {
+                agent = killer.GetComponentInChildren<EnemyAgent>(true);
+            }
+
+            return agent != null ? agent.NameKey : string.Empty;
         }
 
         private static bool TryPoseOf(GameObject target, out KillCamPose pose)
@@ -685,6 +704,8 @@ namespace Shooter.Runtime
             var killer = attribution.HasValue ? CombatEvents.OfflineObject(attribution.Value.KillerId) : null;
             _killer = killer != null && killer != gameObject && !killer.transform.IsChildOf(transform) ? killer : null;
             _killerWeaponId = _killer != null ? attribution.Value.WeaponId : string.Empty;
+            _killerId = _killer != null ? attribution.Value.KillerId : KillCamStatus.NoKiller;
+            _killerNameKey = EnemyNameKeyOf(_killer);
             _killerResolved = false;
 
             // 倒した相手の姿勢はこの後も記録が進むので、倒れた時点までをここで切り出しておく
@@ -750,6 +771,8 @@ namespace Shooter.Runtime
             _view.Restore(true);
             ClearAlly();
             _killer = null;
+            _killerId = KillCamStatus.NoKiller;
+            _killerNameKey = string.Empty;
             _killerWeaponId = string.Empty;
             _killerResolved = false;
         }

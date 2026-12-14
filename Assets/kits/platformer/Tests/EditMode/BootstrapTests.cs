@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
@@ -17,6 +18,7 @@ namespace Platformer.Tests
 
         private readonly List<Object> _made = new List<Object>();
         private Bootstrap _bootstrap;
+        private SlotStorage _saves;
 
         [SetUp]
         public void SetUp()
@@ -24,6 +26,10 @@ namespace Platformer.Tests
             // Edit Mode では AddComponent で Awake が走らないので、読み込みも音の用意もここでは起きない。
             _bootstrap = new GameObject("PlatformerBootstrapTest").AddComponent<Bootstrap>();
             _made.Add(_bootstrap.gameObject);
+
+            // テストが遊ぶ人のセーブを読み書きしないよう、Awake が FileSaveStorage を作る前に置き場を入れる。
+            _saves = new SlotStorage();
+            _bootstrap.UseSaves(_saves);
         }
 
         [TearDown]
@@ -301,6 +307,52 @@ namespace Platformer.Tests
             Assert.That(changes, Is.EqualTo(1));
         }
 
+        [Test]
+        public void TheSaveSlotIsTheKitDefaultUntilAGameNamesItsOwn()
+        {
+            Assert.That(_bootstrap.SaveSlot, Is.EqualTo(Game.DefaultSaveSlot));
+
+            _bootstrap.UseSaveSlot(" other-game ");
+
+            Assert.That(_bootstrap.SaveSlot, Is.EqualTo("other-game"));
+            Assert.That(new SerializedObject(_bootstrap).FindProperty("_saveSlot").stringValue, Is.EqualTo("other-game"), "the slot is saved with the scene");
+            Assert.Throws<ArgumentException>(() => _bootstrap.UseSaveSlot(null));
+            Assert.Throws<ArgumentException>(() => _bootstrap.UseSaveSlot(" "));
+            Assert.Throws<ArgumentNullException>(() => _bootstrap.UseSaves(null));
+            Assert.That(_bootstrap.SaveSlot, Is.EqualTo("other-game"));
+        }
+
+        [Test]
+        public void ASaveLeftByAnEarlierRunIsWhereALossReturnsTo()
+        {
+            WireCamera();
+            _bootstrap.UseSaveSlot("other-game");
+            _saves.Slots["other-game"] = ProgressJson.Write(new Progress("pit", "pit-save", new[] { "dash" }, new[] { "dash-orb" }));
+            Call("Awake");
+            Call("Start");
+            Assert.That(_bootstrap.Game.Room.Id, Is.EqualTo("entry"), "a new game starts at the beginning");
+
+            _bootstrap.Restart();
+
+            Assert.That(_bootstrap.Game.Room.Id, Is.EqualTo("pit"));
+            Assert.That(_bootstrap.Game.LastSave.SavePoint, Is.EqualTo("pit-save"));
+        }
+
+        [Test]
+        public void ASaveInAnotherSlotIsNotRead()
+        {
+            WireCamera();
+            _saves.Slots[Game.DefaultSaveSlot] = ProgressJson.Write(new Progress("pit", "pit-save", new[] { "dash" }, new[] { "dash-orb" }));
+            _bootstrap.UseSaveSlot("other-game");
+            Call("Awake");
+            Call("Start");
+
+            _bootstrap.Restart();
+
+            Assert.That(_bootstrap.Game.Room.Id, Is.EqualTo("entry"));
+            Assert.That(_bootstrap.Game.LastSave, Is.Null);
+        }
+
         private void WireCamera()
         {
             var camera = new GameObject("TestCamera").AddComponent<Camera>();
@@ -330,6 +382,26 @@ namespace Platformer.Tests
             Assert.That(property, Is.Not.Null, field);
             property.objectReferenceValue = asset;
             serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private sealed class SlotStorage : GameKit.Core.ISaveStorage
+        {
+            public Dictionary<string, string> Slots { get; } = new Dictionary<string, string>(StringComparer.Ordinal);
+
+            public bool TryRead(string slot, out string text)
+            {
+                return Slots.TryGetValue(slot, out text);
+            }
+
+            public void Write(string slot, string text)
+            {
+                Slots[slot] = text;
+            }
+
+            public void Delete(string slot)
+            {
+                Slots.Remove(slot);
+            }
         }
     }
 }

@@ -77,6 +77,9 @@ namespace TopDown.Runtime
         [SerializeField]
         private List<UnityEngine.Object> _looks = new List<UnityEngine.Object>();
 
+        // 倒れた敵ごとに、dead のクリップを最後に見たときの秒。NaN はまだ倒れていない、無限大は流し終えて消したことを表す。
+        private readonly List<float> _dyingSeconds = new List<float>();
+
         public IReadOnlyList<Transform> Floors => _floors;
 
         public IReadOnlyList<Transform> Walls => _walls;
@@ -282,10 +285,23 @@ namespace TopDown.Runtime
             for (var i = 0; i < _enemies.Count && i < game.Enemies.Count; i++)
             {
                 var enemy = game.Enemies[i];
-                _enemies[i].gameObject.SetActive(!enemy.IsDead);
                 if (enemy.IsDead)
                 {
+                    var flipbook = i < _enemyFlipbooks.Count ? _enemyFlipbooks[i] : null;
+                    var dying = IsDying(i, flipbook, spec.FlipbookStates, Poses.HeadingOf(enemy.Facing, screenUp));
+                    _enemies[i].gameObject.SetActive(dying);
+                    if (dying)
+                    {
+                        ScaleBar(_enemyBars[i], enemy.Health, spec.HealthBar);
+                    }
+
                     continue;
+                }
+
+                _enemies[i].gameObject.SetActive(true);
+                if (i < _dyingSeconds.Count)
+                {
+                    _dyingSeconds[i] = float.NaN;
                 }
 
                 PlaceActor(_enemies[i], enemy.Position, enemy.Facing);
@@ -372,6 +388,51 @@ namespace TopDown.Runtime
             {
                 flipbook.Play(clipId);
             }
+        }
+
+        private float DyingSeconds(int index)
+        {
+            while (_dyingSeconds.Count <= index)
+            {
+                _dyingSeconds.Add(float.NaN);
+            }
+
+            return _dyingSeconds[index];
+        }
+
+        // 繰り返すクリップ (Clips の JSON が無いときの既定) は IsDone にならないので、秒が頭へ戻ったところを 1 巡の終わりとして消す。
+        // 消した後は絵が進まず秒が止まるので、終わったことを無限大で控えて出し直さない。
+        private bool IsDying(int index, SpriteFlipbook flipbook, GameKit.Core.FlipbookStateMap states, Heading heading)
+        {
+            var seen = DyingSeconds(index);
+            if (flipbook == null || float.IsPositiveInfinity(seen))
+            {
+                return false;
+            }
+
+            Animate(flipbook, states, Pose.Dead, heading);
+            var clip = flipbook.Clip;
+            var deadId = Poses.ClipFor(states, Pose.Dead, heading);
+            var dying = clip != null && deadId.Length > 0 && string.Equals(clip.Id, deadId, StringComparison.Ordinal)
+                && HasSprites(flipbook, clip.Id)
+                && (clip.Wrap == GameKit.Core.FlipbookWrap.Once
+                    ? !flipbook.IsDone
+                    : float.IsNaN(seen) || flipbook.Seconds >= seen);
+            _dyingSeconds[index] = dying ? flipbook.Seconds : float.PositiveInfinity;
+            return dying;
+        }
+
+        private static bool HasSprites(SpriteFlipbook flipbook, string clipId)
+        {
+            foreach (var frames in flipbook.Frames)
+            {
+                if (string.Equals(frames.ClipId, clipId, StringComparison.Ordinal))
+                {
+                    return frames.Sprites.Count > 0;
+                }
+            }
+
+            return false;
         }
 
         private static SpriteFlipbook FlipbookOf(Transform piece)

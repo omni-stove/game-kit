@@ -22,6 +22,9 @@ namespace Platformer.Samples.Demo.Editor
         public const string SceneFileName = "PlatformerDemo.unity";
         public const string ResourcesFolder = "PlatformerDemo";
 
+        // キットのシーンと別の部屋の組を遊ぶので、同じスロットを読み書きして互いのセーブを断らないよう分ける。
+        public const string SaveSlot = "platformer-demo";
+
         private const int _asmdefDepth = 2;
 
         // サンプルは Package Manager から取り込むと Assets/Samples/<パッケージ>/<版>/<サンプル> に置かれ場所が決まらないので、asmdef の場所から決める。
@@ -108,13 +111,13 @@ namespace Platformer.Samples.Demo.Editor
 
         public static Scene BuildScene(string path)
         {
-            return SceneBuilder.BuildScene(path, LoadFiles());
+            return SceneBuilder.BuildScene(path, LoadFiles(), SaveSlot);
         }
 
         public static Bootstrap PopulateScene(Scene scene)
         {
             var files = LoadFiles();
-            return SceneBuilder.PopulateScene(scene, SceneBuilder.LoadContent(files), files);
+            return SceneBuilder.PopulateScene(scene, SceneBuilder.LoadContent(files), files, SaveSlot);
         }
 
         private static void Check(TextAsset asset, string file, List<string> missing)

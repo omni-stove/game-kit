@@ -147,7 +147,9 @@ namespace Shooter.Tests.EditMode
             deathCam.Step(DeathCamera.KillCam, false, false);
             var started = GameSignals.KillCam.Value;
             Assert.That(started.HasValue, Is.True);
-            Assert.That(started.Value.KillerName, Is.EqualTo("Killer"));
+            Assert.That(started.Value.KillerId, Is.EqualTo(CombatEvents.OfflineId(killer)));
+            Assert.That(started.Value.IsEnemyKiller, Is.False, "a killer without an EnemyAgent is named from the roster by its id");
+            Assert.That(started.Value.KillerNameKey, Is.Empty);
             Assert.That(started.Value.WeaponId, Is.EqualTo("rifle"));
             Assert.That(started.Value.DurationSeconds, Is.EqualTo(2f).Within(1e-4f));
             Assert.That(started.Value.Speed, Is.EqualTo(2f));
@@ -164,6 +166,48 @@ namespace Shooter.Tests.EditMode
             Assert.That(seen.Count, Is.EqualTo(4), "start, one step, the end at full progress, then cleared");
             Assert.That(seen[2].Value.Progress, Is.EqualTo(1f));
             Assert.That(seen[3], Is.Null);
+        }
+
+        [Test]
+        public void TheReplayOfAnEnemyCarriesItsDataKeyWhateverTheObjectIsNamed()
+        {
+            var deathCam = Player(out _);
+            var killer = Killer();
+            var definition = ScriptableObject.CreateInstance<EnemyDefinition>();
+            _objects.Add(definition);
+            definition.NameKey = "enemy.name.sniper";
+            killer.AddComponent<EnemyAgent>().Definition = definition;
+            deathCam.Mode = DeathCamera.KillCam;
+
+            deathCam.Step(DeathCamera.KillCam, true, false);
+            RecordWalk(deathCam, killer, 20);
+            killer.name = "EnemySniper(Clone)";
+            Die(deathCam, killer);
+            deathCam.Step(DeathCamera.KillCam, false, false);
+
+            var started = GameSignals.KillCam.Value;
+            Assert.That(started.HasValue, Is.True);
+            Assert.That(started.Value.IsEnemyKiller, Is.True);
+            Assert.That(started.Value.KillerNameKey, Is.EqualTo("enemy.name.sniper"));
+            Assert.That(started.Value.KillerId, Is.EqualTo(CombatEvents.OfflineId(killer)));
+            Assert.That(started.Value.ToString(), Does.Not.Contain("EnemySniper(Clone)"));
+        }
+
+        [Test]
+        public void AnEnemyIsFoundFromWhatItHolds()
+        {
+            var enemy = Killer();
+            var definition = ScriptableObject.CreateInstance<EnemyDefinition>();
+            _objects.Add(definition);
+            definition.Archetype = EnemyArchetype.Bomber;
+            enemy.AddComponent<EnemyAgent>().Definition = definition;
+            var held = new GameObject("Grenade");
+            held.transform.SetParent(enemy.transform, false);
+
+            Assert.That(PlayerDeathCamera.EnemyNameKeyOf(held), Is.EqualTo(EnemyDefinition.DefaultNameKeyOf(EnemyArchetype.Bomber)));
+            Assert.That(PlayerDeathCamera.EnemyNameKeyOf(enemy), Is.EqualTo("enemy.name.bomber"), "an empty key falls back to the archetype's key");
+            Assert.That(PlayerDeathCamera.EnemyNameKeyOf(Track(new GameObject("Player2"))), Is.Empty);
+            Assert.That(PlayerDeathCamera.EnemyNameKeyOf(null), Is.Empty);
         }
 
         [Test]
