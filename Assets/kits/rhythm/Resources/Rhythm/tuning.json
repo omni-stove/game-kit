@@ -1,0 +1,14 @@
+{
+  "laneCount": 4,
+  "scrollSpeed": 1,
+  "judges": [
+    { "id": "perfect", "windowMs": 40, "score": 1000, "gauge": 2 },
+    { "id": "great", "windowMs": 80, "score": 500, "gauge": 1 },
+    { "id": "good", "windowMs": 120, "score": 100, "gauge": 0.5 }
+  ],
+  "missGauge": -5,
+  "gaugeMax": 100,
+  "startGauge": 20,
+  "clearGauge": 70,
+  "releaseWindowMs": 120
+}

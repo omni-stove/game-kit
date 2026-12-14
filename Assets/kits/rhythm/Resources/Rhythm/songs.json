@@ -1,0 +1,11 @@
+{
+  "songs": [
+    {
+      "id": "demo",
+      "audioId": "song.demo",
+      "chartId": "chart.demo",
+      "difficulty": 1,
+      "nameKey": "rhythm.song.demo"
+    }
+  ]
+}
