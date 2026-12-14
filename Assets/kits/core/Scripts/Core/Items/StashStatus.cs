@@ -1,9 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using GameKit.Core;
 
-namespace Shooter.Core
+namespace GameKit.Core
 {
     public readonly struct StashStatus : IEquatable<StashStatus>
     {

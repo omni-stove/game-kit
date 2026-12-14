@@ -14,6 +14,8 @@ namespace GameKit.Core.Tests
             typeof(StashJson),
             typeof(StashLog),
             typeof(StashSave),
+            typeof(Stash),
+            typeof(StashStatus),
             typeof(ItemCount),
             typeof(ItemSpec),
             typeof(ItemCatalog),
