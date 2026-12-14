@@ -40,19 +40,7 @@ namespace GameKit.Core
                 throw new ArgumentOutOfRangeException(nameof(fraction), fraction, "fraction must be in [0, 1)");
             }
 
-            var point = fraction * table.TotalWeight;
-            var reached = 0.0;
-            foreach (var entry in table.Entries)
-            {
-                reached += entry.Weight;
-                if (point < reached)
-                {
-                    return entry;
-                }
-            }
-
-            // float の重みを double で足し直すと、合計の丸めの差で最後の行をわずかに越えることがある。
-            return table.Entries[table.Entries.Count - 1];
+            return table.Entries[WeightedPick.Index(table.Entries, entry => entry.Weight, fraction * table.TotalWeight)];
         }
 
         public static int CountOf(LootEntry entry, double fraction)

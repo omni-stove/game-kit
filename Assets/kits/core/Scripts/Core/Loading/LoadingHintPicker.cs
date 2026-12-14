@@ -51,19 +51,7 @@ namespace GameKit.Core
                 total += hint.Weight;
             }
 
-            var point = fraction * total;
-            var reached = 0.0;
-            var picked = _candidates[_candidates.Count - 1];
-            foreach (var hint in _candidates)
-            {
-                reached += hint.Weight;
-                if (point < reached)
-                {
-                    picked = hint;
-                    break;
-                }
-            }
-
+            var picked = _candidates[WeightedPick.Index(_candidates, hint => hint.Weight, fraction * total)];
             LastTextKey = picked.TextKey;
             return picked;
         }

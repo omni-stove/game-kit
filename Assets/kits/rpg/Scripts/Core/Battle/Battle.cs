@@ -382,18 +382,7 @@ namespace Rpg.Core
             }
 
             var point = _random.NextDouble() * total;
-            var reached = 0d;
-            foreach (var action in candidates)
-            {
-                reached += action.Weight;
-                if (point < reached)
-                {
-                    return action;
-                }
-            }
-
-            // 重みを足し直した合計の丸めの差で、最後の候補をわずかに越えることがある。
-            return candidates[candidates.Count - 1];
+            return candidates[WeightedPick.Index(candidates, action => action.Weight, point)];
         }
 
         private void TakeTurn(Battler battler)

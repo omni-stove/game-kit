@@ -37,7 +37,7 @@ namespace Action3D.Core
         // 向きを yaw に、上下を始めの角度に戻す。ステージに入ったときに、自機の向きの後ろから見るのに使う。
         public void Reset(float yaw)
         {
-            Yaw = float.IsNaN(yaw) || float.IsInfinity(yaw) ? 0f : Player.NormalizeAngle(yaw);
+            Yaw = float.IsNaN(yaw) || float.IsInfinity(yaw) ? 0f : Angles.WrapDegrees(yaw);
             Pitch = Spec.StartPitch;
         }
 
@@ -59,7 +59,7 @@ namespace Action3D.Core
 
             // 上へ倒すと見上げる。見上げるにはカメラを下げる (見下ろす角度を減らす)。
             var pitchSign = Spec.InvertPitch ? 1f : -1f;
-            Yaw = Player.NormalizeAngle(Yaw + turn.X);
+            Yaw = Angles.WrapDegrees(Yaw + turn.X);
             Pitch = Math.Max(Spec.MinPitch, Math.Min(Spec.MaxPitch, Pitch + (pitchSign * turn.Y)));
         }
 

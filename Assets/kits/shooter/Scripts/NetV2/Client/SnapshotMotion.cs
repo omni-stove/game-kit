@@ -265,18 +265,7 @@ namespace Shooter.NetV2
                 throw new ArgumentOutOfRangeException(nameof(yaw), yaw, "yaw must be finite");
             }
 
-            var twoPi = 2f * MathF.PI;
-            var wrapped = yaw % twoPi;
-            if (wrapped > MathF.PI)
-            {
-                wrapped -= twoPi;
-            }
-            else if (wrapped < -MathF.PI)
-            {
-                wrapped += twoPi;
-            }
-
-            return wrapped;
+            return Angles.WrapRadians(yaw);
         }
 
         public static float LerpYaw(float a, float b, float t)
