@@ -185,6 +185,24 @@ namespace Shooter.Runtime
             return step;
         }
 
+        // 近接の技など押し続ける以外の処刑でも、ダウンの管理・ラウンドの得点・SetDowned の解除を同じ口で通すため。
+        public bool ExecuteDowned(SideMember actor, SideMember victim)
+        {
+            if (!IsStarted)
+            {
+                return false;
+            }
+
+            var actorId = IdOf(actor);
+            var victimId = IdOf(victim);
+            if (actorId < 0 || victimId < 0)
+            {
+                return false;
+            }
+
+            return _execution.Interact(actorId, victimId, _execution.ExecuteSeconds) == ExecutionStep.Executed;
+        }
+
         protected override ModeSession CreateSession()
         {
             _execution = CreateConfiguredExecution(ResolveActions());

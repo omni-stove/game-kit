@@ -603,6 +603,22 @@ namespace Shooter.Runtime
             }
 
             var killed = target != null && target.IsDead;
+            if (target != null && target.IsDowned && target.IsDead)
+            {
+                // ダウンした体はダメージが入らないので、モードの処刑の口で倒し切る。モードが無いときはダウンだけ外して死亡を確定させる。
+                var executor = SideMember.Of(gameObject);
+                var victim = SideMember.Of(target.gameObject);
+                var runner = FindFirstObjectByType<ExecutionRunner>();
+                if (runner == null || !runner.ExecuteDowned(executor, victim))
+                {
+                    killed = runner == null;
+                    if (killed)
+                    {
+                        target.SetDowned(false);
+                    }
+                }
+            }
+
             Debug.Log(ContextMeleeLog.Resolved(AttackerId, target != null ? target.Id : string.Empty, move.Id, move.Outcome, damage, killed), this);
 
             if (!killed && target != null)
