@@ -9,6 +9,7 @@ namespace GameKit.Runtime.Tests
             typeof(AppliedInputBindings),
             typeof(InputBindingOverridesStore),
             typeof(HeldInput),
+            typeof(SharedActionUsers),
             typeof(InputDeviceKinds),
             typeof(OnScreenTouchControl),
             typeof(TouchStick),

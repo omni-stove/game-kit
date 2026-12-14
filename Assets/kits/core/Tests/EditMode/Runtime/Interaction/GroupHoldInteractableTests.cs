@@ -1,9 +1,11 @@
 using System;
 using System.Collections.Generic;
+using System.Reflection;
 using System.Text.RegularExpressions;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.TestTools;
 using Object = UnityEngine.Object;
 
@@ -355,6 +357,50 @@ namespace GameKit.Runtime.Tests
             _interactable.Tick(HoldSeconds);
 
             Assert.That(completed, Is.EqualTo(2));
+        }
+
+        // Edit Mode では OnEnable/OnDisable が走らず、プロジェクト全体の Input Actions も差し替えたくないので、
+        // 共有のアクションを欄に入れて Unity のメッセージを直に呼ぶ。
+        [Test]
+        public void DisablingOneDoorLeavesTheSharedInteractActionEnabledForTheOther()
+        {
+            SharedActionUsers.ResetForPlay();
+            var shared = new InputAction("Interact", InputActionType.Button, "<Keyboard>/e");
+            try
+            {
+                var other = Track(new GameObject("OtherArea")).AddComponent<GroupHoldInteractable>();
+                UseAction(_interactable, shared);
+                UseAction(other, shared);
+                Invoke(_interactable, "OnEnable");
+                Invoke(other, "OnEnable");
+                Assert.That(shared.enabled, Is.True);
+
+                Invoke(_interactable, "OnDisable");
+                Assert.That(shared.enabled, Is.True, "the door enabled first must not stop the other door's input");
+                Assert.That(other.InteractAction.enabled, Is.True);
+
+                Invoke(other, "OnDisable");
+                Assert.That(shared.enabled, Is.False);
+            }
+            finally
+            {
+                shared.Dispose();
+                SharedActionUsers.ResetForPlay();
+            }
+        }
+
+        private static void UseAction(GroupHoldInteractable interactable, InputAction action)
+        {
+            typeof(GroupHoldInteractable)
+                .GetField("_interactAction", BindingFlags.Instance | BindingFlags.NonPublic)
+                .SetValue(interactable, action);
+        }
+
+        private static void Invoke(GroupHoldInteractable interactable, string message)
+        {
+            typeof(GroupHoldInteractable)
+                .GetMethod(message, BindingFlags.Instance | BindingFlags.NonPublic)
+                .Invoke(interactable, null);
         }
 
         private GameObject CreateHolder(string holderName, Vector3 position)
