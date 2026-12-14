@@ -475,6 +475,44 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
+        public void AThrownHitPushesTheWayItFlewEvenAfterBouncingBack()
+        {
+            PlaceDummy(new Vector3(0f, 0f, 6f));
+            Vector3? pushed = null;
+            _dummy.Damageable.Damaged += (_, report) => pushed = report.Direction;
+            LogAssert.Expect(LogType.Log, "[Melee] thrown id=holder weapon=" + CrowbarId);
+            Assert.That(_melee.TryThrowWeapon(out var thrown), Is.True);
+            var flown = thrown.Body.linearVelocity.normalized;
+
+            // 正面から当たった後の速さは跳ね返って手前を向く。
+            thrown.Body.linearVelocity = -thrown.Body.linearVelocity;
+            var target = _dummy.GetComponentInChildren<Collider>();
+            LogAssert.Expect(LogType.Log, "[Melee] throw-hit id=holder weapon=" + CrowbarId + " target=Dummy dmg=55 kind=Melee");
+            Assert.That(thrown.Strike(target, target.bounds.center, Vector3.back), Is.True);
+
+            Assert.That(pushed.HasValue, Is.True);
+            Assert.That(Vector3.Dot(pushed.Value, flown), Is.EqualTo(1f).Within(1e-3f), "without a travel it uses the velocity before the hit");
+        }
+
+        [Test]
+        public void AThrownHitPushesAlongTheTravelItIsGiven()
+        {
+            PlaceDummy(new Vector3(0f, 0f, 6f));
+            Vector3? pushed = null;
+            _dummy.Damageable.Damaged += (_, report) => pushed = report.Direction;
+            LogAssert.Expect(LogType.Log, "[Melee] thrown id=holder weapon=" + CrowbarId);
+            Assert.That(_melee.TryThrowWeapon(out var thrown), Is.True);
+            thrown.Body.linearVelocity = Vector3.back * 3f;
+
+            var target = _dummy.GetComponentInChildren<Collider>();
+            LogAssert.Expect(LogType.Log, "[Melee] throw-hit id=holder weapon=" + CrowbarId + " target=Dummy dmg=55 kind=Melee");
+            Assert.That(thrown.Strike(target, target.bounds.center, Vector3.back, Vector3.right * 4f), Is.True);
+
+            Assert.That(pushed.HasValue, Is.True);
+            Assert.That(Vector3.Distance(pushed.Value, Vector3.right), Is.LessThan(1e-4f));
+        }
+
+        [Test]
         public void ThrowingIntoAWallMakesAnImpactAndItLandsAsTheSameWeapon()
         {
             var wall = GameObject.CreatePrimitive(PrimitiveType.Cube);

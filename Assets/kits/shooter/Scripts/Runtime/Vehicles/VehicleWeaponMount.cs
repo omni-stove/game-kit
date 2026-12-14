@@ -104,6 +104,7 @@ namespace Shooter.Runtime
         public void SetWeapon(WeaponSpec weapon)
         {
             _weaponSpec = weapon ?? throw new ArgumentNullException(nameof(weapon));
+            _weapon = DefinitionFor(weapon);
             _armed = null;
             _overheated = false;
             _spec = null;
@@ -120,6 +121,18 @@ namespace Shooter.Runtime
             _spec = null;
             _aim = null;
             WeaponChanged?.Invoke(this);
+        }
+
+        // 値 (WeaponSpec) だけで差し替えると前の武器の定義が残り、弾の見た目と音が前の武器のものになるので、Id で定義を引き直す。
+        // 同じ Id なら値の調整だけなので、付けてある定義 (カタログに無い武器もある) をそのまま使う。
+        private WeaponDefinition DefinitionFor(WeaponSpec weapon)
+        {
+            if (_weapon != null && string.Equals(_weapon.Id, weapon.Id, StringComparison.Ordinal))
+            {
+                return _weapon;
+            }
+
+            return Weapons.Find(null, weapon.Id);
         }
 
         public void SetMuzzle(Transform muzzle)
@@ -165,6 +178,7 @@ namespace Shooter.Runtime
             if (changed)
             {
                 _weaponSpec = weapon;
+                _weapon = DefinitionFor(weapon);
                 _armed = null;
                 _overheated = false;
             }

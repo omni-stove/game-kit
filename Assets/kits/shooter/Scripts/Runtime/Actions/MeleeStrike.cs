@@ -28,7 +28,8 @@ namespace Shooter.Runtime
             public Vector3 Direction { get; }
         }
 
-        public static bool TryFind(Transform attacker, Vector3 origin, Vector3 forward, MeleeSpec spec, LayerMask mask, out Result result)
+        // ダウンした相手 (体力 0 のまま Downed) は IsDead でもあるので、ふつうの振りでは外し、処刑の技を選ぶ探し方だけ includeDowned で残す。
+        public static bool TryFind(Transform attacker, Vector3 origin, Vector3 forward, MeleeSpec spec, LayerMask mask, out Result result, bool includeDowned = false)
         {
             if (attacker == null)
             {
@@ -41,7 +42,7 @@ namespace Shooter.Runtime
             }
 
             result = default;
-            var candidates = FindCandidates(attacker, origin, spec.Reach, mask);
+            var candidates = FindCandidates(attacker, origin, spec.Reach, mask, includeDowned);
             var numerics = ToNumerics(candidates);
             var best = MeleeJudge.SelectNearest(origin.ToNumerics(), forward.ToNumerics(), spec, numerics);
             if (best < 0)
@@ -73,7 +74,7 @@ namespace Shooter.Runtime
             }
 
             results.Clear();
-            var candidates = FindCandidates(attacker, origin, spec.Reach, mask);
+            var candidates = FindCandidates(attacker, origin, spec.Reach, mask, false);
             var crossed = new List<int>();
             MeleeJudge.SelectCrossed(origin.ToNumerics(), forward.ToNumerics(), spec, ToNumerics(candidates), progressFrom, progressTo, crossed);
             foreach (var index in crossed)
@@ -82,7 +83,7 @@ namespace Shooter.Runtime
             }
         }
 
-        private static List<(Damageable Owner, Vector3 Point)> FindCandidates(Transform attacker, Vector3 origin, float reach, LayerMask mask)
+        private static List<(Damageable Owner, Vector3 Point)> FindCandidates(Transform attacker, Vector3 origin, float reach, LayerMask mask, bool includeDowned)
         {
             var owners = new List<Damageable>();
             var points = new List<Vector3>();
@@ -94,7 +95,7 @@ namespace Shooter.Runtime
                 }
 
                 var owner = FindDamageable(collider);
-                if (owner == null || owner.IsDead || owner.transform.IsChildOf(attacker))
+                if (owner == null || (owner.IsDead && !(includeDowned && owner.IsDowned)) || owner.transform.IsChildOf(attacker))
                 {
                     continue;
                 }

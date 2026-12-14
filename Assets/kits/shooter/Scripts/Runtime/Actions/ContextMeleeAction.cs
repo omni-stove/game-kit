@@ -220,7 +220,7 @@ namespace Shooter.Runtime
                 return false;
             }
 
-            if (!MeleeStrike.TryFind(transform, transform.position, _melee.AimForward(), spec, _melee.HitMask, out var hit))
+            if (!MeleeStrike.TryFind(transform, transform.position, _melee.AimForward(), spec, _melee.HitMask, out var hit, includeDowned: true))
             {
                 return false;
             }
@@ -229,7 +229,7 @@ namespace Shooter.Runtime
             var move = _selector.Select(situation);
 
             // ゲームが Selector に足した処刑 (execute) は SyncMoves が外せないので、選んだ後にルールで断る。
-            if (move != null && !Allows(move.Id))
+            if (move != null && (!Allows(move.Id) || !CanTarget(hit.Target, move)))
             {
                 move = null;
             }
@@ -242,6 +242,18 @@ namespace Shooter.Runtime
 
             Begin(move, hit.Target);
             return true;
+        }
+
+        // ダウンは体力 0 のまま倒れている状態で IsDead でもあるので、IsDead だけで見ると処刑の技 (TargetDowned を要る技) が相手を失う。
+        // ダウンを要らない技は、倒れた体に当てないよう IsDead ではじく。
+        internal static bool CanTarget(Damageable target, ContextMeleeMove move)
+        {
+            if (target == null || move == null)
+            {
+                return false;
+            }
+
+            return !target.IsDead || (target.IsDowned && (move.Required & ContextMeleeConditions.TargetDowned) != 0);
         }
 
         public ContextMeleeConditions Observe(Damageable target)
@@ -318,7 +330,7 @@ namespace Shooter.Runtime
                 return;
             }
 
-            if (_target == null || _target.IsDead)
+            if (!CanTarget(_target, _run.Move))
             {
                 Stop(ContextMeleeInterruption.TargetLost, true);
                 return;
