@@ -12,7 +12,7 @@ namespace Shmup.Core.Tests
 
         private static readonly float[] _aimedFanHeadings = { 80f, 90f, 100f };
 
-        private static readonly float[] _fullFanHeadings = { 180f, 225f, 270f, 315f, 0f, 45f, 90f, 135f };
+        private static readonly float[] _fullFanHeadings = { 90f, 135f, 180f, 225f, 270f, 315f, 0f, 45f };
 
         private static readonly float[] _fullAimedHeadings = { 225f, 315f, 45f, 135f };
 

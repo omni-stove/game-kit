@@ -93,6 +93,12 @@ namespace GameKit.Effekseer
         // Update の外から進められるようにしたのは、Edit Mode では Update が呼ばれないため。
         public void Tick(float deltaTime)
         {
+            // インスペクタの編集は setter を通らず _effects だけが替わるため、ここでも長さを合わせる。
+            if (_handles.Length != _effects.Length)
+            {
+                FitSlots();
+            }
+
             for (var i = 0; i < _handles.Length; i++)
             {
                 if (_handles[i] == null || !_handles[i].IsFinished)
