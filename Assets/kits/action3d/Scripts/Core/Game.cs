@@ -138,7 +138,7 @@ namespace Action3D.Core
             return stageId != null && _bestCoins.TryGetValue(stageId, out var coins) ? coins : 0;
         }
 
-        // Spec の固定の刻みを 1 つ進める。描画のフレームを刻みの数に直すのと、刻みが進まなかったフレームの押し始めを預けるのは呼び手が core の FixedStep と ButtonLatch で受け持つ。
+        // Spec の固定の刻みを 1 つ進める。描画のフレームを刻みの数に直すのと、刻みが進まなかったフレームの押し始めを預けるのは呼び手が core の FrameClock で受け持つ。
         public void Step(InputFrame input)
         {
             if (Outcome != Outcome.None)

@@ -37,7 +37,7 @@ namespace RailShooter.Core
 
         public bool Brake { get; }
 
-        // 押した・離した瞬間をビットにするのは、刻みが進まなかったフレームの押下を core の ButtonLatch で次の刻みまで預けるため。
+        // 押した・離した瞬間をビットにするのは、刻みが進まなかったフレームの押下を core の FrameClock で次の刻みまで預けるため。
         // 押しているかどうかだけでは、刻みの間に押して離したボタンが残らない。
         public int Presses { get; }
 

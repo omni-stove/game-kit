@@ -37,7 +37,7 @@ namespace Brawler.Core
 
         public bool Special { get; }
 
-        // 押した瞬間のボタンをビットにするのは、刻みが進まなかったフレームの押下を core の ButtonLatch で次の刻みまで預けるため。走りは押している間なので入れない。
+        // 押した瞬間のボタンをビットにするのは、刻みが進まなかったフレームの押下を core の FrameClock で次の刻みまで預けるため。走りは押している間なので入れない。
         public int Presses =>
             (Jump ? JumpPress : 0)
             | (Attack ? AttackPress : 0)

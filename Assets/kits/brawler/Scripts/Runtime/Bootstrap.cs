@@ -54,8 +54,7 @@ namespace Brawler.Runtime
         private readonly List<GameEvent> _events = new List<GameEvent>();
         private readonly List<BrawlEvent> _brawlEvents = new List<BrawlEvent>();
         private readonly HashSet<string> _reportedStrengths = new HashSet<string>(StringComparer.Ordinal);
-        private FixedStep _steps;
-        private readonly ButtonLatch _presses = new ButtonLatch();
+        private FrameClock<InputFrame> _steps;
         private InputFrame _input;
         private Stage _stage;
         private CameraRig _rig;
@@ -250,9 +249,13 @@ namespace Brawler.Runtime
 
             RestoreTime();
             Game = new Game(Content, stage.Id, HitStop, _slowMotion, false);
-            _steps = new FixedStep(Content.Tuning.StepsPerSecond, Content.Tuning.MaxStepsPerFrame);
+            _steps = new FrameClock<InputFrame>(
+                Content.Tuning.StepsPerSecond,
+                Content.Tuning.MaxStepsPerFrame,
+                (input, presses) => input.WithPresses(presses),
+                () => !Game.IsOver,
+                StepOnce);
             _input = InputFrame.None;
-            _presses.Clear();
             if (_stage != null)
             {
                 Destroy(_stage.gameObject);
@@ -356,17 +359,16 @@ namespace Brawler.Runtime
             }
 
             _input = Controls.Read();
-            _presses.Add(_input.Presses);
-            var steps = _steps.Advance(Time.deltaTime);
-            for (var i = 0; i < steps && !Game.IsOver; i++)
-            {
-                _events.Clear();
-                _brawlEvents.Clear();
-                Game.Step(_input.WithPresses(_presses.TakePresses()), _events, _brawlEvents);
-                Report();
-            }
-
+            _steps.Advance(_input, _input.Presses, Time.deltaTime);
             _stage.Sync(Game);
+        }
+
+        private void StepOnce(InputFrame input)
+        {
+            _events.Clear();
+            _brawlEvents.Clear();
+            Game.Step(input, _events, _brawlEvents);
+            Report();
         }
 
         // 置き場所は CameraRig が LateUpdate で決めるので、ここでは透視と描く奥行きだけを合わせる。

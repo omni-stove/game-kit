@@ -52,13 +52,13 @@ namespace TopDown.Core.Tests
         public void ADodgePressedInAFrameWithNoStepIsKeptForTheNextStep()
         {
             var game = Started(LongRoom());
-            var clock = new FrameClock(game.Content.Spec);
+            var clock = GameClock.For(game);
             var dodges = 0;
             game.PlayerDodged += () => dodges++;
 
-            Assert.That(clock.Advance(game, new InputFrame(Vector2.Zero, true, false), 0.005), Is.Zero);
+            Assert.That(Advance(clock, new InputFrame(Vector2.Zero, true, false), 0.005), Is.Zero);
             Assert.That(dodges, Is.Zero);
-            Assert.That(clock.Advance(game, InputFrame.None, 0.015), Is.EqualTo(1));
+            Assert.That(Advance(clock, InputFrame.None, 0.015), Is.EqualTo(1));
             Assert.That(dodges, Is.EqualTo(1));
             Assert.That(game.Player.IsDodging, Is.True);
         }
@@ -67,11 +67,11 @@ namespace TopDown.Core.Tests
         public void APressIsUsedOnceEvenWhenAFrameRunsSeveralSteps()
         {
             var game = Started(LongRoom(new Spec(dodgeCooldownSeconds: 0f)));
-            var clock = new FrameClock(game.Content.Spec);
+            var clock = GameClock.For(game);
             var dodges = 0;
             game.PlayerDodged += () => dodges++;
 
-            Assert.That(clock.Advance(game, new InputFrame(Vector2.Zero, true, false), 0.05), Is.EqualTo(3));
+            Assert.That(Advance(clock, new InputFrame(Vector2.Zero, true, false), 0.05), Is.EqualTo(3));
             Assert.That(dodges, Is.EqualTo(1));
         }
 
@@ -79,12 +79,12 @@ namespace TopDown.Core.Tests
         public void ALongFrameIsCutAtTheTunedMaxSteps()
         {
             var game = Started(LongRoom(new Spec(stepsPerSecond: 50, maxStepsPerFrame: 4)));
-            var clock = new FrameClock(game.Content.Spec);
+            var clock = GameClock.For(game);
 
-            Assert.That(clock.StepSeconds, Is.EqualTo(0.02f));
-            Assert.That(clock.Advance(game, InputFrame.None, 1.0), Is.EqualTo(4));
+            Assert.That(clock.StepSeconds, Is.EqualTo(0.02).Within(1e-9));
+            Assert.That(Advance(clock, InputFrame.None, 1.0), Is.EqualTo(4));
             Assert.That(game.ElapsedSeconds, Is.EqualTo(0.08).Within(1e-5));
-            Assert.That(clock.Advance(game, InputFrame.None, 0.02), Is.EqualTo(1), "the cut time is not caught up later");
+            Assert.That(Advance(clock, InputFrame.None, 0.02), Is.EqualTo(1), "the cut time is not caught up later");
         }
 
         [Test]
@@ -92,16 +92,16 @@ namespace TopDown.Core.Tests
         {
             Assert.That(Spec.Default.StepsPerSecond, Is.EqualTo(60));
             Assert.That(Spec.Default.MaxStepsPerFrame, Is.EqualTo(6));
-            Assert.That(new FrameClock(Spec.Default).StepSeconds, Is.EqualTo(1f / 60f));
+            Assert.That(GameClock.For(Started(LongRoom())).StepSeconds, Is.EqualTo(1.0 / 60.0));
         }
 
         [Test]
         public void NoStepRunsAfterTheGameHasEnded()
         {
             var game = Started(LongRoom(new Spec(timeLimitSeconds: 0.04f)));
-            var clock = new FrameClock(game.Content.Spec);
+            var clock = GameClock.For(game);
 
-            Assert.That(clock.Advance(game, InputFrame.None, 0.1), Is.EqualTo(3));
+            Assert.That(Advance(clock, InputFrame.None, 0.1), Is.EqualTo(3));
             Assert.That(game.State, Is.EqualTo(GameModeState.Ended));
         }
 
@@ -113,7 +113,7 @@ namespace TopDown.Core.Tests
         private static Run Play(Content content, int framesPerSecond, double seconds)
         {
             var run = new Run(Started(content));
-            var clock = new FrameClock(content.Spec);
+            var clock = GameClock.For(run.Game);
             run.Game.PlayerDodged += () => run.Dodges++;
             run.Game.PlayerAttacked += () => run.Attacks++;
             var frame = 1.0 / framesPerSecond;
@@ -123,10 +123,16 @@ namespace TopDown.Core.Tests
                 var previous = (i - 1) * frame;
                 var now = i * frame;
                 var input = new InputFrame(new Vector2(0f, 0.5f), Crossed(previous, now, _dodgeAt), Crossed(previous, now, _attackAt));
-                run.Steps += clock.Advance(run.Game, input, frame);
+                run.Steps += Advance(clock, input, frame);
             }
 
             return run;
+        }
+
+        // Bootstrap と同じく、読んだ入力の押下をそのまま預ける。
+        private static int Advance(FrameClock<InputFrame> clock, InputFrame input, double frameSeconds)
+        {
+            return clock.Advance(input, input.Presses, frameSeconds);
         }
 
         private static bool Crossed(double previous, double now, double at)

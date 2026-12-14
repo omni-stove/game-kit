@@ -43,10 +43,9 @@ namespace Action3D.Runtime
         private CameraRig _rig;
         private StageView _view;
         private float _clock;
-        private readonly ButtonLatch _presses = new ButtonLatch();
 
         // 止まった後の 1 フレームで刻みを溜め込みすぎないよう、1 フレームに進める刻みの数は tuning.json の maxStepsPerFrame で抑える。
-        private FixedStep _steps;
+        private FrameClock<InputFrame> _steps;
 
         public event Action<Game> GameStarted;
 
@@ -197,8 +196,12 @@ namespace Action3D.Runtime
             }
 
             Orbit ??= new Orbit(OrbitSpec ?? OrbitSpec.Default);
-            _steps = new FixedStep(Content.Spec.StepsPerSecond, Content.Spec.MaxStepsPerFrame);
-            _presses.Clear();
+            _steps = new FrameClock<InputFrame>(
+                Content.Spec.StepsPerSecond,
+                Content.Spec.MaxStepsPerFrame,
+                (input, presses) => input.WithPresses(presses),
+                () => Game.Outcome == Outcome.None,
+                input => Game.Step(input));
             if (Game != null)
             {
                 // 置き場が無いときや書けなかったときの星は Game の中にしか無いので、Game を作り直さず Restart で残す。StageEntered から ShowStage が走る。
@@ -328,13 +331,7 @@ namespace Action3D.Runtime
             var delta = Time.deltaTime;
             Orbit.Turn(Controls.ReadLook(), Controls.ReadPoint(), delta);
             var input = Controls.Read(Orbit.Yaw);
-            _presses.Add(input.Presses);
-            var steps = _steps.Advance(delta);
-            for (var i = 0; i < steps && Game.Outcome == Outcome.None; i++)
-            {
-                Game.Step(input.WithPresses(_presses.TakePresses()));
-            }
-
+            _steps.Advance(input, input.Presses, delta);
             _clock += delta;
             if (_view != null && _view.Fits(Game))
             {
