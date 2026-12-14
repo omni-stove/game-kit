@@ -263,7 +263,7 @@ namespace Shooter.Runtime
             var moves = _selector.Moves;
             for (var i = 0; i < moves.Count; i++)
             {
-                if ((moves[i].Required & ContextMeleeConditions.TargetDowned) != 0)
+                if ((moves[i].Required & ContextMeleeConditions.TargetDowned) != 0 && Allows(moves[i].Id))
                 {
                     return true;
                 }
