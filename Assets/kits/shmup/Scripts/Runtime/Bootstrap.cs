@@ -35,9 +35,8 @@ namespace Shmup.Runtime
         private Camera _camera;
 
         private Field _field;
-        private GameKit.Core.FixedStep _clock;
+        private GameKit.Core.FrameClock<InputFrame> _clock;
         private AudioSource _audio;
-        private bool _bombPressed;
 
         public event Action<Game> GameStarted;
 
@@ -150,8 +149,12 @@ namespace Shmup.Runtime
 
             Game = new Game(Content);
             Subscribe(Game);
-            _clock = new GameKit.Core.FixedStep(Content.Spec.StepsPerSecond, Content.Spec.MaxStepsPerFrame);
-            _bombPressed = false;
+            _clock = new GameKit.Core.FrameClock<InputFrame>(
+                Content.Spec.StepsPerSecond,
+                Content.Spec.MaxStepsPerFrame,
+                (input, presses) => input.WithPresses(presses),
+                () => !Game.IsOver,
+                input => Game.Step(input));
             if (_field != null && _field.Fits(Game))
             {
                 _field.Bind(Game);
@@ -235,13 +238,8 @@ namespace Shmup.Runtime
 
             if (!Game.IsOver)
             {
-                _bombPressed |= Controls.Bomb.WasPressedThisFrame();
-                var steps = _clock.Advance(Time.deltaTime);
-                for (var i = 0; i < steps && !Game.IsOver; i++)
-                {
-                    Game.Step(Controls.Read(_bombPressed));
-                    _bombPressed = false;
-                }
+                var input = Controls.Read();
+                _clock.Advance(input, input.Presses, Time.deltaTime);
             }
 
             _field.Sync(Game);

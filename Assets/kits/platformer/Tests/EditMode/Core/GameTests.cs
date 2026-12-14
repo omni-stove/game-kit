@@ -400,12 +400,11 @@ namespace Platformer.Core.Tests
         {
             var game = new Game(TestContent.With(TestContent.Map("a", new Spot(5, 1), TestContent.GoalId, TestContent.Arena("a"), TestContent.ClosedGoal())));
 
-            var clock = new FixedStep(game.Spec.StepsPerSecond, game.Spec.MaxStepsPerFrame);
-            var presses = new ButtonLatch();
+            var clock = TestContent.Clock(game);
 
-            TestContent.Frame(game, clock, presses, new InputFrame(0f, false, false, false, true), 0.0);
+            Assert.That(TestContent.Frame(clock, new InputFrame(0f, false, false, false, true), 0.0), Is.Zero);
             Assert.That(game.IsAttacking, Is.False);
-            TestContent.Frame(game, clock, presses, InputFrame.None, game.Spec.StepSeconds);
+            Assert.That(TestContent.Frame(clock, InputFrame.None, game.Spec.StepSeconds), Is.EqualTo(1));
 
             Assert.That(game.IsAttacking, Is.True);
         }
@@ -416,9 +415,7 @@ namespace Platformer.Core.Tests
             var game = new Game(TestContent.With(TestContent.Map("a", new Spot(5, 1), TestContent.GoalId, TestContent.Arena("a"), TestContent.ClosedGoal())));
             var swings = 0;
             game.PlayerAttacked += () => swings++;
-            var clock = new FixedStep(game.Spec.StepsPerSecond, game.Spec.MaxStepsPerFrame);
-
-            TestContent.Frame(game, clock, new ButtonLatch(), new InputFrame(0f, false, false, false, true), game.Spec.StepSeconds * game.Spec.MaxStepsPerFrame);
+            TestContent.Frame(TestContent.Clock(game), new InputFrame(0f, false, false, false, true), game.Spec.StepSeconds * game.Spec.MaxStepsPerFrame);
 
             Assert.That(swings, Is.EqualTo(1));
         }

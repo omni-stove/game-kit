@@ -57,7 +57,7 @@ namespace Action3D.Core
             }
         }
 
-        // 押し始めをビットにするのは、刻みが進まなかったフレームの押下を core の ButtonLatch で次の刻みまで預けるため。押し続けは今の値を読むので入れない。
+        // 押し始めをビットにするのは、刻みが進まなかったフレームの押下を core の FrameClock で次の刻みまで預けるため。押し続けは今の値を読むので入れない。
         public int Presses =>
             (JumpPressed ? JumpPress : 0)
             | (PoundPressed ? PoundPress : 0);

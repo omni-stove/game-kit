@@ -7,7 +7,7 @@ using GameKit.Core;
 namespace Shmup.Core
 {
     // 1 ステージの進行。Unity に依存させないのは、EditMode のテストと dotnet のテストで同じ規則を機器無しで進めるため。
-    // Step は固定の刻み 1 つ分を進める。フレームの経過時間から刻みの数を出すのは FixedStep に任せ、弾幕の形をフレームの速さで変えないようにする。
+    // Step は固定の刻み 1 つ分を進める。フレームの経過時間から刻みの数を出すのは core の FrameClock に任せ、弾幕の形をフレームの速さで変えないようにする。
     public sealed class Game
     {
         private const float _tolerance = 1e-4f;

@@ -26,7 +26,7 @@ namespace TopDown.Core
 
         public bool Attack { get; }
 
-        // 押した瞬間のボタンをビットにするのは、刻みが進まなかったフレームの押下を core の ButtonLatch で次の刻みまで預けるため。
+        // 押した瞬間のボタンをビットにするのは、刻みが進まなかったフレームの押下を core の FrameClock で次の刻みまで預けるため。
         public int Presses => (Dodge ? DodgePress : 0) | (Attack ? AttackPress : 0);
 
         public InputFrame WithPresses(int presses)

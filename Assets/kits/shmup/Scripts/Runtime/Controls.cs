@@ -63,7 +63,6 @@ namespace Shmup.Runtime
             return Read(Bomb.WasPressedThisFrame());
         }
 
-        // ボムは押したフレームを呼ぶ側で取っておき、固定の刻みを 1 つも回さないフレームに押されても落とさないよう、刻みを回すときに渡させる。
         // 低速とショットは HeldInput で見るのは、macOS で Shift を押すと押しっぱなしのボタンが離されたことになるため。
         public InputFrame Read(bool bomb)
         {

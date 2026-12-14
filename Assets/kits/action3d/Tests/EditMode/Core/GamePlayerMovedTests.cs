@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using System.Numerics;
-using GameKit.Core;
 using NUnit.Framework;
 
 namespace Action3D.Core.Tests
@@ -49,8 +48,7 @@ namespace Action3D.Core.Tests
             var events = new List<PlayerEvent>();
             var game = Standing(events);
 
-            var clock = new FixedStep(game.Spec.StepsPerSecond, game.Spec.MaxStepsPerFrame);
-            TestWorld.Frame(game, clock, new ButtonLatch(), _press, game.Spec.StepSeconds * 3.0);
+            Assert.That(TestWorld.Frame(TestWorld.Clock(game), _press, game.Spec.StepSeconds * 3.0), Is.EqualTo(3));
 
             Assert.That(events, Has.Some.Matches<PlayerEvent>(e => (e & PlayerEvent.Jumped) != 0));
             Assert.That(game.Player.Events & PlayerEvent.Jumped, Is.EqualTo(PlayerEvent.None), "the last step alone does not say the player jumped");
@@ -62,14 +60,12 @@ namespace Action3D.Core.Tests
         {
             var events = new List<PlayerEvent>();
             var game = Standing(events);
-            var clock = new FixedStep(game.Spec.StepsPerSecond, game.Spec.MaxStepsPerFrame);
-            var presses = new ButtonLatch();
+            var clock = TestWorld.Clock(game);
 
-            TestWorld.Frame(game, clock, presses, _press, game.Spec.StepSeconds / 2.0);
-
+            Assert.That(TestWorld.Frame(clock, _press, game.Spec.StepSeconds / 2.0), Is.Zero);
             Assert.That(events, Is.Empty, "no step was taken yet");
 
-            TestWorld.Frame(game, clock, presses, InputFrame.None, game.Spec.StepSeconds / 2.0);
+            Assert.That(TestWorld.Frame(clock, InputFrame.None, game.Spec.StepSeconds / 2.0), Is.EqualTo(1));
 
             Assert.That(events, Has.Count.EqualTo(1));
             Assert.That(events[0] & PlayerEvent.Jumped, Is.EqualTo(PlayerEvent.Jumped));
@@ -81,9 +77,7 @@ namespace Action3D.Core.Tests
         {
             var events = new List<PlayerEvent>();
             var game = Standing(events);
-            var clock = new FixedStep(game.Spec.StepsPerSecond, game.Spec.MaxStepsPerFrame);
-
-            TestWorld.Frame(game, clock, new ButtonLatch(), _press, game.Spec.StepSeconds * game.Spec.MaxStepsPerFrame);
+            TestWorld.Frame(TestWorld.Clock(game), _press, game.Spec.StepSeconds * game.Spec.MaxStepsPerFrame);
 
             Assert.That(events, Has.Some.Matches<PlayerEvent>(e => (e & PlayerEvent.Jumped) != 0));
             Assert.That(events, Has.None.Matches<PlayerEvent>(e => (e & PlayerEvent.DoubleJumped) != 0));

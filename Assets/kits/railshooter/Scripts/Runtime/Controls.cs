@@ -76,7 +76,7 @@ namespace RailShooter.Runtime
             return Finite(Aim.ReadValue<Vector2>());
         }
 
-        // 押した・離した瞬間は毎フレーム渡し、固定の刻みが進まないフレームの分は Bootstrap が core の ButtonLatch で次の刻みへ持ち越す。
+        // 押した・離した瞬間は毎フレーム渡し、固定の刻みが進まないフレームの分は Bootstrap が core の FrameClock で次の刻みへ持ち越す。
         public InputFrame Read()
         {
             return new InputFrame(
