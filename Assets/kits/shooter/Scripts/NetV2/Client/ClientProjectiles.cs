@@ -7,7 +7,7 @@ using Shooter.Protocol;
 
 namespace Shooter.NetV2
 {
-    // 撃った本人には発射の知らせが来ないので、一度も知らない Id の終わりの知らせは、まだ引き継いでいない自分の予測の弾の終わりとみなす。
+    // 撃った本人には発射の知らせが来ないので、一度も知らない Id の終わりの知らせは、終わった所の近くにある、まだ引き継いでいない自分の予測の弾の終わりとみなす。
     // 予測の弾は撃った時から進めているので、往復の分だけ遅れたスナップショットには寄せない (寄せると毎回引き戻される)。
     // 誘導する弾だけは手元で曲がり方が分からないので、引き継いだ後はスナップショットに寄せる。
     public sealed class ClientProjectiles
@@ -18,6 +18,8 @@ namespace Shooter.NetV2
 
         public const float DefaultSnapDistance = 4f;
 
+        public const float DefaultPredictedEndDistance = NetClientSpec.DefaultPredictedEndDistance;
+
         public const float UnknownWeaponLifetimeSeconds = 10f;
 
         private const int _retiredCapacity = 256;
@@ -26,6 +28,7 @@ namespace Shooter.NetV2
         private readonly float _pendingSeconds;
         private readonly float _correctionSeconds;
         private readonly float _snapDistance;
+        private readonly float _predictedEndDistance;
         private readonly Dictionary<int, Projectile> _byId = new Dictionary<int, Projectile>();
         private readonly List<Projectile> _predicted = new List<Projectile>();
 
@@ -47,12 +50,14 @@ namespace Shooter.NetV2
             Func<string, WeaponSpec> findWeapon,
             float pendingSeconds = DefaultPendingSeconds,
             float correctionSeconds = DefaultCorrectionSeconds,
-            float snapDistance = DefaultSnapDistance)
+            float snapDistance = DefaultSnapDistance,
+            float predictedEndDistance = DefaultPredictedEndDistance)
         {
             _findWeapon = findWeapon ?? throw new ArgumentNullException(nameof(findWeapon));
             _pendingSeconds = Positive(pendingSeconds, nameof(pendingSeconds));
             _correctionSeconds = Positive(correctionSeconds, nameof(correctionSeconds));
             _snapDistance = Positive(snapDistance, nameof(snapDistance));
+            _predictedEndDistance = Positive(predictedEndDistance, nameof(predictedEndDistance));
         }
 
         public bool IsAttached => _views != null;
@@ -123,10 +128,8 @@ namespace Shooter.NetV2
             {
                 Retire(id);
             }
-            else if (!_retired.Contains(id) && _predicted.Count > 0)
+            else if (!_retired.Contains(id) && TakeNearestPrediction(message.Position, out projectile))
             {
-                projectile = _predicted[0];
-                _predicted.RemoveAt(0);
                 Remember(id);
             }
             else
@@ -296,6 +299,33 @@ namespace Shooter.NetV2
             }
         }
 
+        // 終わりの知らせは位置しか持たず、誰の弾かも分からない。古い順に渡すと一度も見ていない他人の弾の終わりで自分の弾を消してしまうので、
+        // 終わった所に最も近い予測の弾を、許す幅の内にあるときだけ終える。
+        private bool TakeNearestPrediction(Vector3 position, out Projectile projectile)
+        {
+            var best = -1;
+            var bestDistance = _predictedEndDistance;
+            for (var i = 0; i < _predicted.Count; i++)
+            {
+                var distance = _predicted[i].DistanceTo(position);
+                if (best < 0 ? distance <= bestDistance : distance < bestDistance)
+                {
+                    best = i;
+                    bestDistance = distance;
+                }
+            }
+
+            if (best < 0)
+            {
+                projectile = null;
+                return false;
+            }
+
+            projectile = _predicted[best];
+            _predicted.RemoveAt(best);
+            return true;
+        }
+
         private Projectile Adopt(int id, bool hasShooter, int shooterId, string weaponId, Vector3 position, Vector3 velocity)
         {
             if (hasShooter && shooterId == _localPlayerId)
@@ -451,6 +481,11 @@ namespace Shooter.NetV2
             {
                 // 向きは比べない。同じ射撃のペレットはサーバーも同じ順で Id を振るので、向きで比べると同じ位置のペレットが古い順に渡らない。
                 return Vector3.Distance(Shown, position) + MathF.Abs(_flight.Velocity.Length() - velocity.Length());
+            }
+
+            public float DistanceTo(Vector3 position)
+            {
+                return Vector3.Distance(Shown, position);
             }
 
             public bool Launch(Vector3 position, Vector3 velocity)
