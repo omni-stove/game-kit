@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using GameKit.Core;
 using NUnit.Framework;
 
 namespace GameKit.Net.Tests
@@ -30,6 +29,12 @@ namespace GameKit.Net.Tests
             _inner = new QueueTransport();
             _now = 0d;
             _acceptanceReads = 0;
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            _inner.Dispose();
         }
 
         [Test]
