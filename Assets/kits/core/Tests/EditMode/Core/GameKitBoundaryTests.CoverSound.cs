@@ -56,12 +56,12 @@ namespace GameKit.Core.Tests
             Assert.That(CoverPointSelector.DefaultMinThreatDistance, Is.EqualTo(2f));
         }
 
-        private static readonly string[] ExpectedCueNames = { "gunshot", "footstep", "explosion", "reload", "clatter" };
+        private static readonly string[] _expectedCueNames = { "gunshot", "footstep", "explosion", "reload", "clatter" };
 
         [Test]
         public void SoundCueKindsKeepTheIdsTheShooterSubtitleFileUses()
         {
-            Assert.That(SoundCueKinds.Names, Is.EqualTo(ExpectedCueNames));
+            Assert.That(SoundCueKinds.Names, Is.EqualTo(_expectedCueNames));
         }
 
         private static IEnumerable<TestCaseData> CoverSoundTypes()
