@@ -92,7 +92,7 @@
 
 ## エフェクトを差し替える
 
-着弾 (`Assets > Create > GameKit > Surface Impact Catalog` の `Surfaces` の各行の `Effect Asset`) や機体のベイパー (`Aircraft Effects` の `Vapor Effect`) のように、エフェクトのアセットを入れる欄で出すエフェクトを替える。欄が空なら隣のプレハブの欄を、それも空ならキットの仮の形を出す。
+着弾 (`Assets > Create > GameKit > Surface Impact Catalog` の `Surfaces` の各行の `Effect Asset`) や機体のベイパー (`Aircraft Effects` の `Vapor Effect`) のように、エフェクトのアセットを入れる欄で出すエフェクトを替える。欄が空なら隣のプレハブの欄を使う。両方空のとき、着弾は何も出さず、ベイパーだけはコードで白い線を作って出す。
 
 1. ParticleSystem などのプレハブで出すなら、`Assets > Create > GameKit > Prefab Effect` でアセットを作り、Inspector の `Prefab` にプレハブを入れる。消すまでの秒数の上限は `Max Lifetime` で決める (0 なら粒が消えるまで残す)。
 2. 1. で作ったアセットを、替えたい欄に入れて Play する。
