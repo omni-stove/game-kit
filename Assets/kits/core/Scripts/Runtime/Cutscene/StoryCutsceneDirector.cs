@@ -372,10 +372,12 @@ namespace GameKit.Runtime
                 return;
             }
 
+            // 直前のカメラの命令は、この後の PlaceAtEnd が前のショットを終えた姿勢から置くので、ここでは置かない。
+            var resume = StoryCameraResume.Find(script, index);
             for (var i = 0; i < Math.Min(index, script.Commands.Count); i++)
             {
                 var command = script.Commands[i];
-                if (!IsCamera(command))
+                if (!IsCamera(command) || command == resume)
                 {
                     continue;
                 }

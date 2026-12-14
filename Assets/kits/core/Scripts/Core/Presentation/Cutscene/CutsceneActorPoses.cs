@@ -200,6 +200,18 @@ namespace GameKit.Core
             throw new ArgumentException("no shot '" + shotId + "' in " + spec.Id, nameof(shotId));
         }
 
+        // ショットの始まりの時刻。shotId が null ならカットの頭。
+        public static float ShotStartSeconds(CutsceneSpec spec, string shotId)
+        {
+            if (shotId == null)
+            {
+                return 0f;
+            }
+
+            var end = ShotEndSeconds(spec, shotId);
+            return end - spec.FindShot(shotId).Seconds;
+        }
+
         private static CutsceneAnchorPose Lerp(CutsceneAnchorPose from, CutsceneAnchorPose to, float t)
         {
             if (t >= 1f)

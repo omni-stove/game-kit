@@ -273,7 +273,7 @@ namespace GameKit.Runtime
             try
             {
                 // 目印は役者に付いていることがあるので、カメラの姿勢を決める前に役者を置く。
-                PlaceCollectedActors(spec, shotId, true);
+                PlaceCollectedActors(spec, shotId);
                 found = CutscenePlayback.TryShotEndPose(spec, shotId, _anchors.LookUp, out pose, MotionScale(), missing);
             }
             finally
@@ -468,8 +468,8 @@ namespace GameKit.Runtime
         }
 
         // 終えた移動は行き先そのものに置くので、始まりの姿勢は進んでいる途中の移動にしか効かない。今の姿勢をそれに使う。
-        // atShotEnd が真なら、役者はそのショットを流し終えた姿勢に居るので、その時刻の姿勢を始まりにする。偽ならカットを始める前の姿勢。
-        private int PlaceCollectedActors(CutsceneSpec spec, string shotId, bool atShotEnd = false)
+        // 役者はそのショットの頭の姿勢に居るものとして、ショットの始まりの時刻の姿勢を始まりにする。前のショットは終えた姿勢に置いてから渡すこと。
+        private int PlaceCollectedActors(CutsceneSpec spec, string shotId)
         {
             if (!spec.DirectsActors)
             {
@@ -477,6 +477,7 @@ namespace GameKit.Runtime
             }
 
             var seconds = CutsceneActorPoses.ShotEndSeconds(spec, shotId);
+            var startSeconds = CutsceneActorPoses.ShotStartSeconds(spec, shotId);
             var missingAnchors = new HashSet<string>(StringComparer.Ordinal);
             var missingActors = new HashSet<string>(StringComparer.Ordinal);
             var touched = new HashSet<string>(StringComparer.Ordinal);
@@ -489,7 +490,7 @@ namespace GameKit.Runtime
                     continue;
                 }
 
-                if (CutsceneActorPoses.TryPoseAt(spec, actorId, seconds, start, _anchors.LookUp, out var pose, missingAnchors, atShotEnd ? seconds : 0f))
+                if (CutsceneActorPoses.TryPoseAt(spec, actorId, seconds, start, _anchors.LookUp, out var pose, missingAnchors, startSeconds))
                 {
                     _actors.Place(actorId, pose);
                     touched.Add(actorId);
