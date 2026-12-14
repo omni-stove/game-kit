@@ -80,6 +80,15 @@ namespace Platformer.Samples.Demo.Tests
         }
 
         [Test]
+        public void TheBuiltSceneSavesToASlotOfItsOwn()
+        {
+            var bootstrap = DemoSceneBuilder.PopulateScene(_scene);
+
+            Assert.That(bootstrap.SaveSlot, Is.EqualTo(DemoSceneBuilder.SaveSlot));
+            Assert.That(bootstrap.SaveSlot, Is.Not.EqualTo(Game.DefaultSaveSlot));
+        }
+
+        [Test]
         public void PlayReadsTheSampleValuesFromTheBuiltScene()
         {
             var bootstrap = DemoSceneBuilder.PopulateScene(_scene);

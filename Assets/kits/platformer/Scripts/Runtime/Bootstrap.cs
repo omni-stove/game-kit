@@ -40,6 +40,10 @@ namespace Platformer.Runtime
         [SerializeField, Tooltip("敵のビヘイビアツリーの揺らぎの種。同じ種なら同じ入力で同じ動きになる")]
         private int _seed;
 
+        [SerializeField, Tooltip("セーブ地点の進みを残すセーブの名前。ゲームごとに変えると、別のゲームのセーブを読まない")]
+        private string _saveSlot = Game.DefaultSaveSlot;
+
+        private GameKit.Core.ISaveStorage _storage;
         private Stage _stage;
         private CameraRig _rig;
         private AudioSource _audio;
@@ -68,6 +72,8 @@ namespace Platformer.Runtime
 
         public Sounds Sounds => _sounds;
 
+        public string SaveSlot => string.IsNullOrWhiteSpace(_saveSlot) ? Game.DefaultSaveSlot : _saveSlot.Trim();
+
         public bool IsReady => Game != null && Controls != null && _stage != null;
 
         // 差し替えの欄に入っている JSON。空の欄は null で、Play ではキットの Resources/Platformer のファイルを読む。
@@ -82,6 +88,23 @@ namespace Platformer.Runtime
         public void Wire(Camera camera)
         {
             _camera = camera;
+        }
+
+        // セーブ地点の進みを書く置き場。Awake より前に入れなければ、Play では FileSaveStorage を使う。
+        public void UseSaves(GameKit.Core.ISaveStorage storage)
+        {
+            _storage = storage ?? throw new ArgumentNullException(nameof(storage));
+        }
+
+        // 別の部屋を遊ぶゲームが同じ名前のセーブを読むと、知らない部屋のセーブを断って始めからになるので、シーンを組むときにゲームごとの名前を入れる。
+        public void UseSaveSlot(string slot)
+        {
+            if (string.IsNullOrWhiteSpace(slot))
+            {
+                throw new ArgumentException("the save slot must not be empty", nameof(slot));
+            }
+
+            _saveSlot = slot.Trim();
         }
 
         // 読むのは Awake の 1 度だけなので、シーンを組むときに入れる。Play の途中で入れても次に Play するまで使われない。
@@ -166,7 +189,7 @@ namespace Platformer.Runtime
                 Unsubscribe(Game);
             }
 
-            Game = new Game(Content, log: OnLogged, seed: _seed);
+            Game = new Game(Content, _storage, SaveSlot, OnLogged, _seed);
             ResetSteps();
             Subscribe(Game);
             if (_stage == null)
@@ -234,6 +257,7 @@ namespace Platformer.Runtime
                 return;
             }
 
+            _storage ??= CreateStorage();
             _audio = GetComponent<AudioSource>();
             if (_audio == null)
             {
@@ -249,6 +273,20 @@ namespace Platformer.Runtime
         private void Start()
         {
             NewGame();
+        }
+
+        // 置き場を作れない環境 (書き込めない persistentDataPath など) でも遊べるよう、セーブを Game の中にだけ残して続ける。
+        private static GameKit.Core.ISaveStorage CreateStorage()
+        {
+            try
+            {
+                return FileSaveStorage.CreateDefault();
+            }
+            catch (Exception e) when (e is ArgumentException || e is System.IO.IOException || e is UnauthorizedAccessException || e is NotSupportedException)
+            {
+                Debug.LogWarning(Log.SaveFolderUnavailable(e.Message));
+                return null;
+            }
         }
 
         private void OnEnable()

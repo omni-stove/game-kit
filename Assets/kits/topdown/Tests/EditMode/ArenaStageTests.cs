@@ -224,6 +224,76 @@ namespace TopDown.Tests
         }
 
         [Test]
+        public void ADeadEnemyStaysUntilItsDeadClipHasPlayedOnce()
+        {
+            _prefab = FlipbookPrefab("SpriteEnemy", Poses.IdleKey, Poses.DeadKey);
+            var game = new Game(Content.Default);
+            game.Start();
+            _stage = ArenaStage.Create(game, new Look(enemy: _prefab));
+            var enemy = _stage.Enemies[0];
+            var flipbook = enemy.GetComponentInChildren<SpriteFlipbook>(true);
+
+            game.Enemies[0].Health.TakeDamage(game.Enemies[0].Health.Max);
+            _stage.Sync(game);
+
+            Assert.That(enemy.gameObject.activeSelf, Is.True, "the dead clip starts playing");
+            Assert.That(flipbook.ClipId, Is.EqualTo(Poses.DeadKey));
+            var cycle = (float)GameKit.Core.FlipbookClock.CycleSeconds(flipbook.Clip, 1);
+
+            flipbook.Advance(cycle * 0.5f);
+            _stage.Sync(game);
+            Assert.That(enemy.gameObject.activeSelf, Is.True, "halfway through the clip");
+
+            flipbook.Advance(cycle * 0.6f);
+            _stage.Sync(game);
+            Assert.That(enemy.gameObject.activeSelf, Is.False, "the clip came round once");
+
+            _stage.Sync(game);
+            Assert.That(enemy.gameObject.activeSelf, Is.False, "a hidden enemy is not shown again");
+        }
+
+        [Test]
+        public void ADeadEnemyWithAOnceClipIsHiddenWhenTheClipIsDone()
+        {
+            _prefab = FlipbookPrefab("SpriteEnemy", Poses.IdleKey, Poses.DeadKey);
+            var clips = new TextAsset("{ \"clips\": [ { \"id\": \"dead\", \"framesPerSecond\": 4, \"wrap\": \"Once\" } ] }") { name = "clips" };
+            _textures.Add(clips);
+            _prefab.GetComponent<SpriteFlipbook>().Clips = clips;
+            var game = new Game(Content.Default);
+            game.Start();
+            _stage = ArenaStage.Create(game, new Look(enemy: _prefab));
+            var enemy = _stage.Enemies[0];
+            var flipbook = enemy.GetComponentInChildren<SpriteFlipbook>(true);
+
+            game.Enemies[0].Health.TakeDamage(game.Enemies[0].Health.Max);
+            _stage.Sync(game);
+            Assert.That(flipbook.Clip.Wrap, Is.EqualTo(GameKit.Core.FlipbookWrap.Once));
+            Assert.That(enemy.gameObject.activeSelf, Is.True);
+
+            flipbook.Advance(0.1f);
+            _stage.Sync(game);
+            Assert.That(enemy.gameObject.activeSelf, Is.True, "the one frame lasts a quarter second");
+
+            flipbook.Advance(0.2f);
+            _stage.Sync(game);
+            Assert.That(enemy.gameObject.activeSelf, Is.False);
+        }
+
+        [Test]
+        public void ADeadEnemyWithNoDeadFramesIsHiddenAtOnce()
+        {
+            _prefab = FlipbookPrefab("SpriteEnemy", Poses.IdleKey);
+            var game = new Game(Content.Default);
+            game.Start();
+            _stage = ArenaStage.Create(game, new Look(enemy: _prefab));
+
+            game.Enemies[0].Health.TakeDamage(game.Enemies[0].Health.Max);
+            _stage.Sync(game);
+
+            Assert.That(_stage.Enemies[0].gameObject.activeSelf, Is.False);
+        }
+
+        [Test]
         public void TheStandInsHaveNoFlipbookToPlay()
         {
             var game = new Game(Content.Default);
