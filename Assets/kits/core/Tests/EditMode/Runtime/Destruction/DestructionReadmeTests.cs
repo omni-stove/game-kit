@@ -25,6 +25,12 @@ namespace GameKit.Runtime.Tests
         [TestCase(typeof(DebrisPool), "_debrisPrefab")]
         [TestCase(typeof(DebrisPool), "_capacity")]
         [TestCase(typeof(DebrisPool), "_lifetime")]
+        [TestCase(typeof(DebrisPool), "_density")]
+        [TestCase(typeof(DebrisPool), "_minMass")]
+        [TestCase(typeof(DestructibleStructure), "_minFragmentSize")]
+        [TestCase(typeof(DestructibleStructure), "_maxFragmentSize")]
+        [TestCase(typeof(DestructibleStructure), "_fragmentSizeRatio")]
+        [TestCase(typeof(DestructibleStructure), "_fragmentUpwardBias")]
         public void TheStepsNameInspectorFieldsThatExist(Type component, string field)
         {
             Assert.That(component.GetField(field, BindingFlags.Instance | BindingFlags.NonPublic), Is.Not.Null, field);

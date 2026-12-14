@@ -24,7 +24,7 @@ namespace Shooter.Core
 
             var handSpec = HandSpec(spec);
             Right = new Weapon(handSpec, rules);
-            Left = new Weapon(handSpec, rules);
+            Left = new Weapon(handSpec, rules, JamRoll.ForWeapon(spec.Id + ":left"));
             _reserve = Share(Right.ReserveAmmo);
             Wire();
         }
@@ -221,7 +221,8 @@ namespace Shooter.Core
                 ammo.ReloadStyle,
                 ammo.ReloadSecondsPerRound * multiplier,
                 ammo.Kind,
-                ammo.Heat));
+                ammo.Heat,
+                ammo.Jam));
         }
 
         // 予備弾が無限か熱で撃つ武器は予備弾を数えないので、分け合う予備弾を作らない。

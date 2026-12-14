@@ -18,6 +18,8 @@ namespace GameKit.Runtime
         // GameKit.Runtime はジャンルのキットを参照しないので、shooter のキャラクターの落下の下限 (ConnectAcceptedMessage.DefaultKillPlaneY) と同じ値をここにも持つ。
         public const float DefaultKillPlaneY = -50f;
         public const float DefaultMaxTravel = 100f;
+        public const float DefaultDensity = 100f;
+        public const float DefaultMinMass = 0.05f;
 
         // Ignore Raycast は Physics.DefaultRaycastLayers に含まれないので、破片が既定の Raycast (射撃など) や爆発の範囲 (StructureDamage) に拾われない。
         public const int DebrisLayer = 2;
@@ -35,6 +37,12 @@ namespace GameKit.Runtime
 
         [SerializeField, Min(0f), Tooltip("破片が出た位置からこの距離 (m) より遠くへ行ったら、寿命を待たずに消す。0 なら距離では消さない")]
         private float _maxTravel = DefaultMaxTravel;
+
+        [SerializeField, Min(0f), Tooltip("破片の密度 (kg/m³)。破片の体積に掛けて重さにする。重いほど当たったものを強く押す")]
+        private float _density = DefaultDensity;
+
+        [SerializeField, Min(0.001f), Tooltip("破片の重さの下限 (kg)。小さな破片がほとんど重さを持たないのを防ぐ")]
+        private float _minMass = DefaultMinMass;
 
         [SerializeField, Tooltip("破片の見た目。大きさ 1m の形にする (出すときに破片の大きさへ拡大する)。当たり判定が無ければ箱の当たり判定を足す。空なら仮の箱を作る")]
         private GameObject _debrisPrefab;
@@ -86,6 +94,19 @@ namespace GameKit.Runtime
         {
             get => _maxTravel;
             set => _maxTravel = SpecGuard.NonNegativeFinite(value, nameof(value));
+        }
+
+        public float Density
+        {
+            get => _density;
+            set => _density = SpecGuard.NonNegativeFinite(value, nameof(value));
+        }
+
+        // Rigidbody は重さ 0 を受け付けないので、下限は 0 より大きくする。
+        public float MinMass
+        {
+            get => _minMass;
+            set => _minMass = SpecGuard.PositiveFinite(value, nameof(value));
         }
 
         public int Count
@@ -182,7 +203,7 @@ namespace GameKit.Runtime
                     body = debris.AddComponent<Rigidbody>();
                 }
 
-                body.mass = Mathf.Max(0.05f, size.x * size.y * size.z * 100f);
+                body.mass = Mathf.Max(_minMass, size.x * size.y * size.z * _density);
                 body.linearVelocity = velocity;
             }
             catch

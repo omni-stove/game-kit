@@ -453,7 +453,7 @@ namespace Shooter.Runtime
 
         private void OnMatchEnded(Side winner)
         {
-            Debug.Log(ModeLog.Ended(winner), this);
+            EndMatch(winner);
         }
 
         private void LineUp()

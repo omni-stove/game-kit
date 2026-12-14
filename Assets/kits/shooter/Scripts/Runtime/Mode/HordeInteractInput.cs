@@ -1,3 +1,4 @@
+using GameKit.Runtime;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -18,7 +19,7 @@ namespace Shooter.Runtime
         // シーンに置いたまま再コンパイルすると、Unity が private の値も保存し直し、null の InputAction を空のアクションとして戻してしまう (再生でシーンを読み直さないので、そのまま使われる)。
         [System.NonSerialized]
         private InputAction _interactAction;
-        private bool _enabledInteractAction;
+        private bool _usingInteractAction;
 
         public HordeRunner Runner
         {
@@ -90,13 +91,8 @@ namespace Shooter.Runtime
         {
             Unsubscribe();
             _interactAction.performed += OnInteractPerformed;
-
-            // プロジェクト全体のアクションは他の部品と共有なので、自分が有効にしたときだけ後で無効に戻す。
-            if (!_interactAction.enabled)
-            {
-                _interactAction.Enable();
-                _enabledInteractAction = true;
-            }
+            SharedActionUsers.Acquire(_interactAction);
+            _usingInteractAction = true;
         }
 
         private void Unsubscribe()
@@ -107,12 +103,12 @@ namespace Shooter.Runtime
             }
 
             _interactAction.performed -= OnInteractPerformed;
-            if (_enabledInteractAction)
+            if (_usingInteractAction)
             {
-                _interactAction.Disable();
+                SharedActionUsers.Release(_interactAction);
             }
 
-            _enabledInteractAction = false;
+            _usingInteractAction = false;
         }
 
         private void OnInteractPerformed(InputAction.CallbackContext context)
