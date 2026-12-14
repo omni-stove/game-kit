@@ -2,7 +2,7 @@
   "name": "com.omnistove.game-kit.rhythm",
   "version": "0.1.0",
   "displayName": "Rhythm Kit",
-  "description": "Rhythm gameplay on the Game Kit core. The engine-free Rhythm.Core assembly holds the outcome of a play and the [Rhythm] log tag, and also builds with dotnet. Rhythm.Runtime and Rhythm.Editor are the places for the scene side and the editor tools.",
+  "description": "Rhythm gameplay on the Game Kit core. The engine-free Rhythm.Core assembly plays a chart against lane presses and releases fed with the song's beat, keeping the score, the combo, the gauge and a list of judgments, and decides a clear or a fail when the song ends. The tuning and the songs are JSON under Resources/Rhythm. The gameplay shows no text of its own. Rhythm.Core also builds with dotnet. Rhythm.Runtime and Rhythm.Editor are the places for the scene side and the editor tools.",
   "unity": "6000.6",
   "documentationUrl": "https://github.com/omni-stove/game-kit/blob/main/Assets/kits/rhythm/README.md",
   "dependencies": {

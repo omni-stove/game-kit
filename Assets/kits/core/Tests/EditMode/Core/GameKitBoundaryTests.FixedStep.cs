@@ -7,10 +7,12 @@ namespace GameKit.Core.Tests
             new[]
             {
                 typeof(FixedStep),
+                typeof(FrameClock<>),
             },
             new[]
             {
                 typeof(FixedStep),
+                typeof(FrameClock<>),
             });
     }
 }

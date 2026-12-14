@@ -70,7 +70,7 @@ namespace Action3D.Core
         public PlayerEvent Events { get; private set; }
 
         // 1 フレームぶんの入力で、ステージの足場と体を steps 回刻み進める。押し始めは最初の刻みにだけ渡す。返すのは全部の刻みで起きたこと。
-        // 刻みが 0 のフレームの押し始めはここで預からない。刻みを数える呼び手が core の ButtonLatch で次の刻みへ持ち越す。
+        // 刻みが 0 のフレームの押し始めはここで預からない。刻みを数える呼び手が core の FrameClock で次の刻みへ持ち越す。
         public PlayerEvent Advance(InputFrame input, Stage stage, int steps)
         {
             if (stage == null)

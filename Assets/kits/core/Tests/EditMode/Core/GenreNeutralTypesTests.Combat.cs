@@ -19,6 +19,9 @@ namespace GameKit.Core.Tests
             typeof(StaggerOutcome),
             typeof(StaggerVerdict),
             typeof(KnockbackForce),
+            typeof(DamageLedger),
+            typeof(AssistSpec),
+            typeof(AssistJson),
         };
     }
 }

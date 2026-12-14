@@ -47,5 +47,28 @@ namespace Shmup.Core.Tests
             Assert.That(input.Shot, Is.True);
             Assert.That(input.Bomb, Is.True);
         }
+
+        [Test]
+        public void TheBombIsThePressBit()
+        {
+            Assert.That(new InputFrame(Vector2.Zero, false, false, true).Presses, Is.EqualTo(InputFrame.BombPress));
+            Assert.That(new InputFrame(Vector2.Zero, true, true, false).Presses, Is.Zero);
+        }
+
+        [Test]
+        public void WithPressesReplacesOnlyTheBomb()
+        {
+            var held = new InputFrame(new Vector2(0.5f, 0f), true, true, false);
+
+            var bombed = held.WithPresses(InputFrame.BombPress);
+            var cleared = bombed.WithPresses(0);
+
+            Assert.That(bombed.Bomb, Is.True);
+            Assert.That(bombed.Move, Is.EqualTo(new Vector2(0.5f, 0f)));
+            Assert.That(bombed.Focus, Is.True);
+            Assert.That(bombed.Shot, Is.True);
+            Assert.That(cleared.Bomb, Is.False);
+            Assert.That(cleared.Shot, Is.True);
+        }
     }
 }

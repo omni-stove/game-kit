@@ -67,14 +67,19 @@ namespace Action3D.Core.Tests
         }
 
         // Bootstrap と同じく、描画の 1 フレームの秒を固定の刻みに直し、刻みの進まなかったフレームの押し始めを次の刻みへ持ち越して進める。
-        public static void Frame(Game game, FixedStep clock, ButtonLatch presses, InputFrame input, double deltaSeconds)
+        public static FrameClock<InputFrame> Clock(Game game)
         {
-            presses.Add(input.Presses);
-            var steps = clock.Advance(deltaSeconds);
-            for (var i = 0; i < steps && game.Outcome == Outcome.None; i++)
-            {
-                game.Step(input.WithPresses(presses.TakePresses()));
-            }
+            return new FrameClock<InputFrame>(
+                game.Spec.StepsPerSecond,
+                game.Spec.MaxStepsPerFrame,
+                (input, presses) => input.WithPresses(presses),
+                () => game.Outcome == Outcome.None,
+                input => game.Step(input));
+        }
+
+        public static int Frame(FrameClock<InputFrame> clock, InputFrame input, double deltaSeconds)
+        {
+            return clock.Advance(input, input.Presses, deltaSeconds);
         }
 
         public static void Frames(Game game, InputFrame input, int frames)

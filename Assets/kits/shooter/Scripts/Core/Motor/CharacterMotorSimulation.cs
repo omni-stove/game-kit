@@ -1068,13 +1068,15 @@ namespace Shooter.Core
             for (var i = 0; i < _ladders.Count; i++)
             {
                 var ladder = _ladders[i];
-                var entry = ladder.Span.Probe(feet, velocity, Body.Radius, ladder.Spec.GrabDistance, _motor.Spec);
+                var spec = _motor.Spec;
+                var entry = ladder.Span.Probe(
+                    feet, velocity, Body.Radius, ladder.Spec.GrabDistance, spec.LadderMinApproachSpeed, spec.LadderMinApproachDot, spec.LadderTopEntryDepth);
                 if (entry == LadderEntry.None)
                 {
                     continue;
                 }
 
-                var climb = new LadderClimb(ladder.Span, ladder.Spec, entry, ladder.Span.HeightOf(feet), _motor.Spec);
+                var climb = new LadderClimb(ladder.Span, ladder.Spec, entry, ladder.Span.HeightOf(feet), spec.LadderTopEntryDepth);
                 return CharacterLadderState.Climbing(i, climb.Entry, climb.Height, climb.IsInputLatched, climb.LatchedDownSign);
             }
 
@@ -1089,7 +1091,7 @@ namespace Shooter.Core
             var ladder = _ladders[state.Index];
             var span = ladder.Span;
             var radius = Body.Radius;
-            var climb = LadderClimb.Resume(span, ladder.Spec, state.Entry, state.Height, state.IsInputLatched, state.LatchedDownSign, _motor.Spec);
+            var climb = LadderClimb.Resume(span, ladder.Spec, state.Entry, state.Height, state.IsInputLatched, state.LatchedDownSign, _motor.Spec.LadderTopEntryDepth);
             // 置く前の接地は、つかまる前に立っていた床 (上の足場など) のものなので読まない
             var outcome = climb.Step(forward, jump, placed && grounded, TickSeconds);
             ResolveStance(stance, false, false);

@@ -37,8 +37,8 @@ namespace Rpg.Core
             Enemy = enemy;
 
             // HP の上限が 0 の敵は出た時点で倒れていて、戦わずに勝ってしまうので 1 を下限にする。
-            _enemyMaxHp = Math.Max(1, Points(Stats, content.Rules.HpStatId));
-            _enemyMaxMp = Points(Stats, content.Rules.MpStatId);
+            _enemyMaxHp = Math.Max(1, Stats.Points(content.Rules.HpStatId));
+            _enemyMaxMp = Stats.Points(content.Rules.MpStatId);
             _enemyHp = _enemyMaxHp;
             _enemyMp = _enemyMaxMp;
         }
@@ -190,12 +190,6 @@ namespace Rpg.Core
             }
 
             return stats;
-        }
-
-        private static int Points(StatSheet stats, string statId)
-        {
-            var value = stats.Value(statId);
-            return value <= 0f ? 0 : value >= int.MaxValue ? int.MaxValue : (int)Math.Floor(value);
         }
 
         private StatusEffects EffectsAt(BattleStatusPhase phase)

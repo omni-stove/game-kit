@@ -47,11 +47,10 @@ namespace Platformer.Runtime
         private Stage _stage;
         private CameraRig _rig;
         private AudioSource _audio;
-        // GameKit.Core を using しないのは、Platformer.Core の AbilitySpec と同じ名前の型があり、どちらか決まらなくなるため。
-        private readonly GameKit.Core.ButtonLatch _presses = new GameKit.Core.ButtonLatch();
 
         // 止まった後の 1 フレームで刻みを溜め込みすぎないよう、1 フレームに進める刻みの数は tuning.json の maxStepsPerFrame で抑える。
-        private GameKit.Core.FixedStep _steps;
+        // GameKit.Core を using しないのは、Platformer.Core の AbilitySpec と同じ名前の型があり、どちらか決まらなくなるため。
+        private GameKit.Core.FrameClock<InputFrame> _steps;
 
         public event Action<Game> GameStarted;
 
@@ -225,8 +224,12 @@ namespace Platformer.Runtime
         // 負けている間に溜まった端数の秒と押下を、遊び直した最初の刻みに持ち込まない。
         private void ResetSteps()
         {
-            _steps = new GameKit.Core.FixedStep(Content.Spec.StepsPerSecond, Content.Spec.MaxStepsPerFrame);
-            _presses.Clear();
+            _steps = new GameKit.Core.FrameClock<InputFrame>(
+                Content.Spec.StepsPerSecond,
+                Content.Spec.MaxStepsPerFrame,
+                (input, presses) => input.WithPresses(presses),
+                () => Game.Outcome == Outcome.None,
+                input => Game.Step(input));
         }
 
         private void Awake()
@@ -331,12 +334,7 @@ namespace Platformer.Runtime
             else
             {
                 var input = Controls.Read();
-                _presses.Add(input.Presses);
-                var steps = _steps.Advance(Time.deltaTime);
-                for (var i = 0; i < steps && Game.Outcome == Outcome.None; i++)
-                {
-                    Game.Step(input.WithPresses(_presses.TakePresses()));
-                }
+                _steps.Advance(input, input.Presses, Time.deltaTime);
             }
 
             _stage.Sync(Game);

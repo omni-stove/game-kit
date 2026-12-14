@@ -124,7 +124,7 @@ namespace Shooter.Runtime.Traversal
             }
 
             _ladder = ladder;
-            _climb = new LadderClimb(span, spec, _pendingEntry, span.HeightOf(FeetOf(mover).ToNumerics()), mover.Motor.Spec);
+            _climb = new LadderClimb(span, spec, _pendingEntry, span.HeightOf(FeetOf(mover).ToNumerics()), mover.Motor.Spec.LadderTopEntryDepth);
             _placed = false;
             if (_weapon != null)
             {
@@ -238,6 +238,7 @@ namespace Shooter.Runtime.Traversal
             var feet = FeetOf(_mover).ToNumerics();
             var velocity = _mover.Motor.Velocity;
             var radius = RadiusOf(_mover);
+            var motor = _mover.Motor.Spec;
             var ladders = Ladder.Enabled;
             for (var i = 0; i < ladders.Count; i++)
             {
@@ -247,7 +248,8 @@ namespace Shooter.Runtime.Traversal
                     continue;
                 }
 
-                entry = span.Probe(feet, velocity, radius, spec.GrabDistance, _mover.Motor.Spec);
+                entry = span.Probe(
+                    feet, velocity, radius, spec.GrabDistance, motor.LadderMinApproachSpeed, motor.LadderMinApproachDot, motor.LadderTopEntryDepth);
                 if (entry != LadderEntry.None)
                 {
                     found = ladder;

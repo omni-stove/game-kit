@@ -41,9 +41,8 @@ namespace RailShooter.Runtime
         private string _stageId = StageCatalog.OpeningId;
 
         private AudioSource _audio;
-        private GameKit.Core.FixedStep _step;
+        private GameKit.Core.FrameClock<InputFrame> _step;
         private UnityEngine.Vector2 _pendingMouseAim;
-        private readonly GameKit.Core.ButtonLatch _presses = new GameKit.Core.ButtonLatch();
 
         public event Action<Game> GameStarted;
 
@@ -202,7 +201,12 @@ namespace RailShooter.Runtime
 
             Content = ReadContent(problems);
             View = ReadView(problems);
-            _step = new GameKit.Core.FixedStep(View.StepsPerSecond, View.MaxStepsPerFrame);
+            _step = new GameKit.Core.FrameClock<InputFrame>(
+                View.StepsPerSecond,
+                View.MaxStepsPerFrame,
+                (input, presses) => input.WithPresses(presses),
+                () => !Game.IsOver,
+                StepWithMouseAim);
             var stage = PickStage(Content, _stageId, problems);
             if (stage == null)
             {
@@ -244,7 +248,6 @@ namespace RailShooter.Runtime
             Chase = new Chase(View, Game.Spec);
             Chase.Snap(Game);
             _step?.Reset();
-            _presses.Clear();
 
             if (Stage != null)
             {
@@ -369,7 +372,7 @@ namespace RailShooter.Runtime
         }
 
         // 1 フレームの入力で固定の刻みの数だけ進め、進めた刻みの数を返す。
-        // 押した・離した瞬間を ButtonLatch に預けるのは、刻みが 0 回のフレームに押して離したボタンを次の刻みで使うため。
+        // 押した・離した瞬間を FrameClock に預けるのは、刻みが 0 回のフレームに押して離したボタンを次の刻みで使うため。
         public int Frame(InputFrame input, float deltaTime)
         {
             if (Game == null || _step == null)
@@ -377,21 +380,20 @@ namespace RailShooter.Runtime
                 throw new InvalidOperationException("no game has started");
             }
 
-            _presses.Add(input.Presses);
-            var steps = _step.Advance(deltaTime);
-            if (steps > 0 && _pendingMouseAim != UnityEngine.Vector2.zero)
+            return _step.Advance(input, input.Presses, deltaTime);
+        }
+
+        // 溜めたマウスの照準は、刻みが進むフレームの最初の刻みの前に 1 度だけ動かす。刻みごとに分けると、1 フレームの刻みの数で照準の動く量が変わるため。
+        private void StepWithMouseAim(InputFrame input)
+        {
+            if (_pendingMouseAim != UnityEngine.Vector2.zero)
             {
                 var amount = _pendingMouseAim * View.MouseAimSensitivity;
                 Game.Ship.ShiftAim(new System.Numerics.Vector2(amount.x, amount.y));
                 _pendingMouseAim = UnityEngine.Vector2.zero;
             }
 
-            for (var i = 0; i < steps && !Game.IsOver; i++)
-            {
-                Tick(input.WithPresses(_presses.TakePresses()));
-            }
-
-            return steps;
+            Tick(input);
         }
 
         private void LateUpdate()

@@ -23,7 +23,7 @@ namespace Rpg.Core
 
         public MenuSpec Spec { get; }
 
-        public PartyAilments Ailments => Game.Ailments;
+        public GameKit.Core.PartyAilments Ailments => Game.Ailments;
 
         public ShopSpec Shop { get; private set; }
 

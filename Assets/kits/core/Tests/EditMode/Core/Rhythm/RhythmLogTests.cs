@@ -39,9 +39,24 @@ namespace GameKit.Core.Tests
         }
 
         [Test]
+        public void SavedLatencyLinesNameTheSlotAndTheOffsetInUse()
+        {
+            Assert.That(
+                RhythmLog.LatencySettingsUnreadable(_tag, "latency", "bad version", 0),
+                Is.EqualTo("[Rhythm] the saved latency offset 'latency' could not be read (bad version); using 0ms until it is saved again"));
+            Assert.That(
+                RhythmLog.LatencySettingsOutOfRange(_tag, "latency", 412.5, 300),
+                Is.EqualTo("[Rhythm] the saved latency offset 'latency' is 412.5ms, outside the allowed range; using 300ms"));
+            Assert.That(
+                RhythmLog.LatencySettingsNotSaved(_tag, "latency", "disk full"),
+                Is.EqualTo("[Rhythm] the latency offset could not be saved to 'latency' (disk full); the previous save is kept"));
+        }
+
+        [Test]
         public void ATagIsRequired()
         {
             Assert.Throws<ArgumentNullException>(() => RhythmLog.ChartRejected(null, "a", "b"));
+            Assert.Throws<ArgumentNullException>(() => RhythmLog.LatencySettingsNotSaved(null, "a", "b"));
             Assert.Throws<ArgumentNullException>(() => RhythmLog.Calibrated(null, default(LatencyCalibrationResult), 8));
         }
     }

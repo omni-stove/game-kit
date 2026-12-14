@@ -46,7 +46,7 @@ namespace TopDown.Runtime
 
         private AudioSource _audio;
 
-        private FrameClock _clock;
+        private FrameClock<InputFrame> _clock;
 
         public event Action<Game> GameStarted;
 
@@ -130,7 +130,7 @@ namespace TopDown.Runtime
             }
 
             Game = new Game(Content, _seed);
-            _clock = new FrameClock(Content.Spec);
+            _clock = GameClock.For(Game);
             Subscribe(Game);
             EnsureStage();
             _stage.Place(Game);
@@ -203,7 +203,8 @@ namespace TopDown.Runtime
                 return;
             }
 
-            _clock.Advance(Game, Controls.Read(), Time.deltaTime);
+            var input = Controls.Read();
+            _clock.Advance(input, input.Presses, Time.deltaTime);
             _stage.Sync(Game);
         }
 
