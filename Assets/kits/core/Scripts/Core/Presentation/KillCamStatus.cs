@@ -1,6 +1,6 @@
 using System;
 
-namespace Shooter.Core
+namespace GameKit.Core
 {
     // 試合の進行は文を作らず、何をどう出すかは UI が決めるので、再生の値だけを持つ。
     // 倒した相手は名前でなく PlayerId と (敵なら) データの名前のキーで持つ。GameObject の名前を表示に流さないため。

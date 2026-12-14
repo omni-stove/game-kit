@@ -421,14 +421,14 @@ namespace Shooter.Server.Tests
             var slow = new Vector3(0f, 0f, 0.8f);
             var slanted = new Vector3(MathF.Sin(1f), 0f, MathF.Cos(1f)) * 3f;
 
-            Assert.That(_ladder.Probe(feet, slow, _radius, LadderSpec.DefaultGrabDistance, MotorSpec.Default), Is.EqualTo(LadderEntry.Front));
+            Assert.That(ProbeLadder(feet, slow, MotorSpec.Default), Is.EqualTo(LadderEntry.Front));
             Assert.That(
-                _ladder.Probe(feet, slow, _radius, LadderSpec.DefaultGrabDistance, SpecWith("ladderMinApproachSpeed", 1f)),
+                ProbeLadder(feet, slow, SpecWith("ladderMinApproachSpeed", 1f)),
                 Is.EqualTo(LadderEntry.None),
                 "0.8 m/s is slower than 1 m/s");
-            Assert.That(_ladder.Probe(feet, slanted, _radius, LadderSpec.DefaultGrabDistance, MotorSpec.Default), Is.EqualTo(LadderEntry.Front), "cos 57° ≈ 0.54");
+            Assert.That(ProbeLadder(feet, slanted, MotorSpec.Default), Is.EqualTo(LadderEntry.Front), "cos 57° ≈ 0.54");
             Assert.That(
-                _ladder.Probe(feet, slanted, _radius, LadderSpec.DefaultGrabDistance, SpecWith("ladderMinApproachDot", 0.8f)),
+                ProbeLadder(feet, slanted, SpecWith("ladderMinApproachDot", 0.8f)),
                 Is.EqualTo(LadderEntry.None));
         }
 
@@ -439,14 +439,23 @@ namespace Shooter.Server.Tests
             var nearTop = new Vector3(0f, 2.5f, -0.6f);
             var toward = new Vector3(0f, 0f, 3f);
 
-            Assert.That(_ladder.Probe(nearTop, toward, _radius, LadderSpec.DefaultGrabDistance, MotorSpec.Default), Is.EqualTo(LadderEntry.Front));
-            Assert.That(_ladder.Probe(nearTop, toward, _radius, LadderSpec.DefaultGrabDistance, deep), Is.EqualTo(LadderEntry.None), "2.5 m is above 3 - 1 m");
-            Assert.That(new LadderClimb(_ladder, LadderSpec.Default, LadderEntry.Top, 3f, deep).Height, Is.EqualTo(2f).Within(1e-5f));
-            Assert.That(new LadderClimb(_ladder, LadderSpec.Default, LadderEntry.Top, 3f, MotorSpec.Default).Height, Is.EqualTo(2.7f).Within(1e-5f));
+            Assert.That(ProbeLadder(nearTop, toward, MotorSpec.Default), Is.EqualTo(LadderEntry.Front));
+            Assert.That(ProbeLadder(nearTop, toward, deep), Is.EqualTo(LadderEntry.None), "2.5 m is above 3 - 1 m");
+            Assert.That(new LadderClimb(_ladder, LadderSpec.Default, LadderEntry.Top, 3f, deep.LadderTopEntryDepth).Height, Is.EqualTo(2f).Within(1e-5f));
             Assert.That(
-                LadderClimb.Resume(_ladder, LadderSpec.Default, LadderEntry.Front, 2.9f, false, 0, deep).Height,
+                new LadderClimb(_ladder, LadderSpec.Default, LadderEntry.Top, 3f, MotorSpec.Default.LadderTopEntryDepth).Height,
+                Is.EqualTo(2.7f).Within(1e-5f));
+            Assert.That(
+                LadderClimb.Resume(_ladder, LadderSpec.Default, LadderEntry.Front, 2.9f, false, 0, deep.LadderTopEntryDepth).Height,
                 Is.EqualTo(2.9f).Within(1e-5f),
                 "a resumed climb keeps the height it had");
+        }
+
+        private static LadderEntry ProbeLadder(Vector3 feet, Vector3 velocity, MotorSpec motor)
+        {
+            return _ladder.Probe(
+                feet, velocity, _radius, LadderSpec.DefaultGrabDistance,
+                motor.LadderMinApproachSpeed, motor.LadderMinApproachDot, motor.LadderTopEntryDepth);
         }
 
         private static MotorSpec Tuned()

@@ -1,6 +1,4 @@
-using GameKit.Core;
-
-namespace Shooter.Core
+namespace GameKit.Core
 {
     public sealed class AssistSpec
     {
