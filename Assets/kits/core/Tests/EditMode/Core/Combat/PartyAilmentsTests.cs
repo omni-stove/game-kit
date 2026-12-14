@@ -17,9 +17,10 @@ namespace GameKit.Core.Tests
         {
             var ailments = new PartyAilments();
 
-            ailments.Of(_hero).Afflict(new StatusEffectSpec(_poison, 3f, 1f, 2), null, null);
+            var first = ailments.Of(_hero);
+            first.Afflict(new StatusEffectSpec(_poison, 3f, 1f, 2), null, null);
 
-            Assert.That(ailments.Of(_hero), Is.SameAs(ailments.Of(_hero)));
+            Assert.That(ailments.Of(_hero), Is.SameAs(first));
             Assert.That(ailments.Has(_hero, _poison), Is.True);
             Assert.That(ailments.Has(_mage, _poison), Is.False);
             Assert.That(ailments.HasAny(_hero), Is.True);
