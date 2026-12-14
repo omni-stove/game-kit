@@ -3,7 +3,6 @@ using System.Numerics;
 using GameKit.Core;
 using GameKit.Net;
 using NUnit.Framework;
-using Shooter.Core;
 
 namespace Shooter.Protocol.Tests
 {

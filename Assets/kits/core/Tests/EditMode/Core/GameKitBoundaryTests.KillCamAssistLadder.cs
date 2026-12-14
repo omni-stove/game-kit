@@ -57,20 +57,20 @@ namespace GameKit.Core.Tests
         {
             if (type.BaseType != null)
             {
-                foreach (var used in Unwrap(type.BaseType))
+                foreach (var used in UnwrapUsed(type.BaseType))
                 {
                     yield return used;
                 }
             }
 
-            foreach (var used in type.GetInterfaces().SelectMany(Unwrap))
+            foreach (var used in type.GetInterfaces().SelectMany(UnwrapUsed))
             {
                 yield return used;
             }
 
             foreach (var field in type.GetFields(_declared))
             {
-                foreach (var used in Unwrap(field.FieldType))
+                foreach (var used in UnwrapUsed(field.FieldType))
                 {
                     yield return used;
                 }
@@ -78,7 +78,7 @@ namespace GameKit.Core.Tests
 
             foreach (var property in type.GetProperties(_declared))
             {
-                foreach (var used in Unwrap(property.PropertyType))
+                foreach (var used in UnwrapUsed(property.PropertyType))
                 {
                     yield return used;
                 }
@@ -86,7 +86,7 @@ namespace GameKit.Core.Tests
 
             foreach (var method in type.GetMethods(_declared))
             {
-                foreach (var used in Unwrap(method.ReturnType).Concat(method.GetParameters().SelectMany(p => Unwrap(p.ParameterType))))
+                foreach (var used in UnwrapUsed(method.ReturnType).Concat(method.GetParameters().SelectMany(p => UnwrapUsed(p.ParameterType))))
                 {
                     yield return used;
                 }
@@ -94,7 +94,7 @@ namespace GameKit.Core.Tests
 
             foreach (var constructor in type.GetConstructors(_declared))
             {
-                foreach (var used in constructor.GetParameters().SelectMany(p => Unwrap(p.ParameterType)))
+                foreach (var used in constructor.GetParameters().SelectMany(p => UnwrapUsed(p.ParameterType)))
                 {
                     yield return used;
                 }
@@ -109,11 +109,11 @@ namespace GameKit.Core.Tests
             }
         }
 
-        private static IEnumerable<Type> Unwrap(Type type)
+        private static IEnumerable<Type> UnwrapUsed(Type type)
         {
             if (type.HasElementType)
             {
-                foreach (var used in Unwrap(type.GetElementType()))
+                foreach (var used in UnwrapUsed(type.GetElementType()))
                 {
                     yield return used;
                 }
@@ -129,7 +129,7 @@ namespace GameKit.Core.Tests
             if (type.IsGenericType)
             {
                 yield return type.GetGenericTypeDefinition();
-                foreach (var used in type.GetGenericArguments().SelectMany(Unwrap))
+                foreach (var used in type.GetGenericArguments().SelectMany(UnwrapUsed))
                 {
                     yield return used;
                 }
