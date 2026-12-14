@@ -1,0 +1,19 @@
+{
+    "name": "Rhythm.Runtime",
+    "rootNamespace": "Rhythm.Runtime",
+    "references": [
+        "GameKit.Core",
+        "GameKit.Runtime",
+        "Rhythm.Core",
+        "Unity.InputSystem"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

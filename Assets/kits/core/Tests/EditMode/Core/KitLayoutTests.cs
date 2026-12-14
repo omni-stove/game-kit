@@ -17,6 +17,7 @@ namespace GameKit.Core.Tests
         private const string _action3DKit = "action3d";
         private const string _brawlerKit = "brawler";
         private const string _railShooterKit = "railshooter";
+        private const string _rhythmKit = "rhythm";
         private const string _effekseerKit = "effekseer";
         private const string _engineFreeSuffix = ".Core";
 
@@ -24,7 +25,7 @@ namespace GameKit.Core.Tests
         private static readonly string[] _adapterKits = { _effekseerKit };
 
         // 決まりはどのキットにも同じに当てるが、キットのフォルダが消えても黙って通らないよう、今あるジャンルのキットを名前で挙げる。
-        private static readonly string[] _genreKits = { _action3DKit, "adv", _brawlerKit, _platformerKit, _railShooterKit, "rpg", _rtsKit, _shmupKit, "shooter", "tactics", _topDownKit };
+        private static readonly string[] _genreKits = { _action3DKit, "adv", _brawlerKit, _platformerKit, _railShooterKit, _rhythmKit, "rpg", _rtsKit, _shmupKit, "shooter", "tactics", _topDownKit };
 
         [Test]
         public void TheGenreKitsAreAllChecked()
@@ -115,6 +116,7 @@ namespace GameKit.Core.Tests
         [TestCase(_action3DKit)]
         [TestCase(_brawlerKit)]
         [TestCase(_railShooterKit)]
+        [TestCase(_rhythmKit)]
         [TestCase("adv")]
         [TestCase("rpg")]
         public void TheKitDependsOnTheCoreKitAlone(string name)
@@ -132,6 +134,7 @@ namespace GameKit.Core.Tests
         [TestCase(_action3DKit, "Action3D")]
         [TestCase(_brawlerKit, "Brawler")]
         [TestCase(_railShooterKit, "RailShooter")]
+        [TestCase(_rhythmKit, "Rhythm")]
         [TestCase("adv", "Adv")]
         [TestCase("rpg", "Rpg")]
         public void TheKitAssembliesAreTheEngineFreeCoreAndTheRuntime(string name, string prefix)
