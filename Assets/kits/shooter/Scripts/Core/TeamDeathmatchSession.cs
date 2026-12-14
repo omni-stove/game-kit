@@ -417,8 +417,9 @@ namespace Shooter.Core
 
             var kills = GetKills(playerId);
             var deaths = GetDeaths(playerId);
+            var assists = GetAssists(playerId);
             _match.RemovePlayer(playerId);
-            _match.AddPlayer(playerId, team, kills, deaths);
+            _match.AddPlayer(playerId, team, kills, deaths, assists);
             return true;
         }
 

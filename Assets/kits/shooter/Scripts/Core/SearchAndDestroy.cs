@@ -373,7 +373,12 @@ namespace Shooter.Core
             var defuser = FirstDefuser();
             if (defuser.HasValue)
             {
-                DefuserId = defuser;
+                if (DefuserId != defuser)
+                {
+                    DefuserId = defuser;
+                    DefuseProgress = 0f;
+                }
+
                 var needed = Spec.DefuseSeconds - DefuseProgress;
                 if (needed <= deltaSeconds && needed <= FuseRemaining)
                 {

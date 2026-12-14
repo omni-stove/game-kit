@@ -46,6 +46,24 @@ namespace Shooter.Core.Tests
         }
 
         [Test]
+        public void MovingKeepsTheAssists()
+        {
+            var session = Create();
+            session.Join(1);
+            session.Join(2);
+            session.Join(3);
+            session.ApplyDamage(3, 2, 30);
+            Assert.That(session.ApplyDamage(1, 2, 70), Is.EqualTo(DamageOutcome.Killed));
+            Assert.That(session.GetAssists(3), Is.EqualTo(1));
+            session.Finish(Team.Alpha);
+
+            Assert.That(session.ChangeTeam(3, Team.Bravo), Is.True);
+
+            Assert.That(session.GetTeam(3), Is.EqualTo(Team.Bravo));
+            Assert.That(session.GetAssists(3), Is.EqualTo(1));
+        }
+
+        [Test]
         public void MovingToTheSameTeamDoesNothing()
         {
             var session = Create();
@@ -84,7 +102,10 @@ namespace Shooter.Core.Tests
                 100,
                 points,
                 new SpawnSelector(),
-                id => _positions[id]);
+                id => _positions[id],
+                null,
+                TeamDeathmatchSession.DefaultReconnectGraceSeconds,
+                new AssistSpec(windowSeconds: 10f, minDamage: 20));
             session.Spawned += (id, point) => _positions[id] = point.Position;
             return session;
         }
