@@ -95,7 +95,7 @@ namespace Shooter.Tests.EditMode
             Assert.That(bounds.size.x, Is.LessThanOrEqualTo(spec.Width + 1e-3f));
             Assert.That(bounds.size.z, Is.LessThanOrEqualTo(spec.Depth + 1e-3f));
             Assert.That(drone.GetComponent<NavMeshObstacle>(), Is.Null, "it flies away, so it does not carve the NavMesh");
-            Assert.That(drone.GetComponentInChildren<Shooter.Runtime.CoverPoint>(), Is.Null);
+            Assert.That(drone.GetComponentInChildren<GameKit.Runtime.CoverPoint>(), Is.Null);
             Assert.That(drone.Damageable.Health.Current, Is.EqualTo(DroneSpec.DefaultMaxHealth));
             Assert.That(spec.MaxActive, Is.EqualTo(DroneSpec.DefaultMaxActive));
             Assert.That(drone.IsArmed, Is.True);

@@ -11,6 +11,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.AI;
 using UnityEngine.SceneManagement;
+using CoverHeight = GameKit.Core.CoverHeight;
 
 namespace Shooter.Tests.EditMode
 {

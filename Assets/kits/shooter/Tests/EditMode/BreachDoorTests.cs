@@ -32,7 +32,7 @@ namespace Shooter.Tests.EditMode
             _savedRule = StaggerReaction.ActiveRule;
             StaggerReaction.ActiveRule = Stagger.Off;
             CombatEvents.DoorBreached += OnBreached;
-            SoundStimuli.Emitted += OnSound;
+            GameKit.Runtime.SoundStimuli.Emitted += OnSound;
 
             _tuning = new TextAsset(TuningJson) { name = "breach-test" };
             _door = Spawn("Door").AddComponent<BreachDoor>();
@@ -53,7 +53,7 @@ namespace Shooter.Tests.EditMode
         public void TearDown()
         {
             CombatEvents.DoorBreached -= OnBreached;
-            SoundStimuli.Emitted -= OnSound;
+            GameKit.Runtime.SoundStimuli.Emitted -= OnSound;
             StaggerReaction.ActiveRule = _savedRule;
             foreach (var spawned in _spawned)
             {

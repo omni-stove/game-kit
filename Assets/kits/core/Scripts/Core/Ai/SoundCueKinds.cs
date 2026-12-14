@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
 
-namespace Shooter.Core
+namespace GameKit.Core
 {
-    // 種類を列挙にせずキーの文字列にするのは、ゲームが Core を変えずに音の種類を足し、そのまま core の SoundCue の Id として字幕に渡せるようにするため。
+    // 種類を列挙にせずキーの文字列にするのは、ゲームが GameKit.Core を変えずに音の種類を足し、そのまま SoundCue の Id として字幕に渡せるようにするため。
     // キーは sound-cue-subtitles の JSON の kinds[].id と同じ値にする。
     public static class SoundCueKinds
     {

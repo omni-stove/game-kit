@@ -75,7 +75,7 @@ namespace Shooter.Tests.EditMode
             Assert.That(turret.Head.name, Is.EqualTo(Turret.HeadName));
             Assert.That(turret.Head.position.y, Is.LessThan(TurretSpec.DefaultHeight));
             Assert.That(turret.GetComponent<NavMeshObstacle>(), Is.Not.Null);
-            Assert.That(turret.GetComponentInChildren<Shooter.Runtime.CoverPoint>(), Is.Null);
+            Assert.That(turret.GetComponentInChildren<GameKit.Runtime.CoverPoint>(), Is.Null);
             Assert.That(turret.Damageable.Health.Current, Is.EqualTo(TurretSpec.DefaultMaxHealth));
             Assert.That(turret.IsArmed, Is.True);
             Assert.That(Turret.Armed, Has.Member(turret));

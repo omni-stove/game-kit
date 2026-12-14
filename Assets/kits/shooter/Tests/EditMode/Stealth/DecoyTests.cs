@@ -75,7 +75,7 @@ namespace Shooter.Tests.EditMode
             Assert.That(bounds.max.y, Is.EqualTo(spec.Height).Within(1e-3f));
             Assert.That(bounds.size.x, Is.LessThanOrEqualTo(spec.Width + 1e-3f));
             Assert.That(decoy.GetComponent<NavMeshObstacle>(), Is.Not.Null);
-            Assert.That(decoy.GetComponentInChildren<Shooter.Runtime.CoverPoint>(), Is.Null);
+            Assert.That(decoy.GetComponentInChildren<GameKit.Runtime.CoverPoint>(), Is.Null);
             Assert.That(decoy.Damageable.Health.Current, Is.EqualTo(DecoySpec.DefaultMaxHealth));
             Assert.That(decoy.IsArmed, Is.True);
             Assert.That(Decoy.Armed, Has.Member(decoy));

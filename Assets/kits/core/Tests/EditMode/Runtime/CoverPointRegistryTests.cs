@@ -1,14 +1,12 @@
 using System;
 using System.Text.RegularExpressions;
-using GameKit.Runtime;
-using Shooter.Core;
-using Shooter.Runtime;
+using GameKit.Core;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
 using Object = UnityEngine.Object;
 
-namespace Shooter.Tests.EditMode
+namespace GameKit.Runtime.Tests
 {
     // 印は NavMesh の無い遠く (x = 500) に置くので、位置は寄せられずにそのまま使われる。
     public sealed class CoverPointRegistryTests
@@ -142,9 +140,9 @@ namespace Shooter.Tests.EditMode
             Assert.Throws<ArgumentNullException>(() => _registry.SetPoints(null));
         }
 
-        private Shooter.Runtime.CoverPoint Marker(string name, Vector3 offset, Vector3 facing, CoverHeight height)
+        private CoverPoint Marker(string name, Vector3 offset, Vector3 facing, CoverHeight height)
         {
-            var marker = new GameObject(name).AddComponent<Shooter.Runtime.CoverPoint>();
+            var marker = new GameObject(name).AddComponent<CoverPoint>();
             marker.transform.SetParent(_root.transform, false);
             marker.transform.SetPositionAndRotation(Origin + offset, Quaternion.LookRotation(facing));
             marker.Height = height;

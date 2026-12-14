@@ -1,5 +1,6 @@
 using GameKit.Net;
 using Shooter.Core;
+using CoverHeight = GameKit.Core.CoverHeight;
 
 namespace Shooter.Protocol
 {

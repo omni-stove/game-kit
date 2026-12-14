@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using Shooter.Core;
 using UnityEngine;
+using SoundStimuli = GameKit.Runtime.SoundStimuli;
+using SoundStimulus = GameKit.Core.SoundStimulus;
 
 namespace Shooter.Runtime
 {

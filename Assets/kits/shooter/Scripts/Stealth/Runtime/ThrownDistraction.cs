@@ -3,6 +3,8 @@ using System.Globalization;
 using GameKit.Runtime;
 using Shooter.Core;
 using UnityEngine;
+using SoundCueKinds = GameKit.Core.SoundCueKinds;
+using SoundStimulus = GameKit.Core.SoundStimulus;
 
 namespace Shooter.Runtime
 {

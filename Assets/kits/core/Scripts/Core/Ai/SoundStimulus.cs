@@ -2,7 +2,7 @@ using System;
 using System.Numerics;
 using GameKit.World;
 
-namespace Shooter.Core
+namespace GameKit.Core
 {
     // 上がり方を音に持たせず聞いた側の AwarenessSpec で決めるのは、同じ銃声でも敵の種類ごとに耳の良さを変えられるようにするため。
     public readonly struct SoundStimulus

@@ -456,7 +456,7 @@ namespace Shooter.Tests.EditMode
             try
             {
                 // 撃った者 (-z 側) へ向いた点。敵から 3m ほどで、点から撃った者への向きは点の向きとほぼ同じ。
-                var marker = new GameObject("Cover-A").AddComponent<Shooter.Runtime.CoverPoint>();
+                var marker = new GameObject("Cover-A").AddComponent<GameKit.Runtime.CoverPoint>();
                 marker.transform.SetParent(registryObject.transform, false);
                 marker.transform.SetPositionAndRotation(new Vector3(2f, 0f, -2f), Quaternion.LookRotation(Vector3.back));
                 marker.Height = CoverHeight.Low;

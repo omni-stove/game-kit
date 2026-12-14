@@ -10,6 +10,9 @@ using UnityEditor;
 using UnityEngine;
 using UnityEngine.AI;
 using UnityEngine.SceneManagement;
+using CoverHeight = GameKit.Core.CoverHeight;
+using CoverPoint = GameKit.Runtime.CoverPoint;
+using CoverPointRegistry = GameKit.Runtime.CoverPointRegistry;
 
 namespace Shooter.Editor
 {
@@ -528,7 +531,7 @@ namespace Shooter.Editor
             Place(scene, parent, root);
             var registry = root.AddComponent<CoverPointRegistry>();
 
-            var points = new Shooter.Runtime.CoverPoint[placements.Count];
+            var points = new CoverPoint[placements.Count];
             for (var i = 0; i < placements.Count; i++)
             {
                 var placement = placements[i];
@@ -536,7 +539,7 @@ namespace Shooter.Editor
                 marker.transform.SetParent(root.transform, false);
                 marker.transform.SetPositionAndRotation(placement.Position, FacingTowards(Vector3.zero, placement.Facing));
 
-                points[i] = marker.AddComponent<Shooter.Runtime.CoverPoint>();
+                points[i] = marker.AddComponent<CoverPoint>();
                 points[i].Height = placement.Height;
                 points[i].SetPeekOffsetWorld(placement.PeekOffset);
             }

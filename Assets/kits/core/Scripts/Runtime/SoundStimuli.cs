@@ -1,8 +1,8 @@
 using System;
-using Shooter.Core;
+using GameKit.Core;
 using UnityEngine;
 
-namespace Shooter.Runtime
+namespace GameKit.Runtime
 {
     public static class SoundStimuli
     {
