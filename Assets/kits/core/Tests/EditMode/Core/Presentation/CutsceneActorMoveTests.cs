@@ -58,6 +58,23 @@ namespace GameKit.Core.Tests
         }
 
         [Test]
+        public void AMoveInProgressAtTheStartContinuesFromTheStartPose()
+        {
+            var spec = Spec(new CutsceneActorMove("hero", "door", 1f, 2f));
+            var atTwo = new CutsceneAnchorPose(new Vector3(5f, 0f, 0f), Quaternion.Identity);
+
+            // 時刻 2 に (5, 0, 0) に居る役者は、時刻 2.5 に進み 0.75 の (7.5, 0, 0) へ向かう途中に居て、飛ばない。
+            Assert.That(CutsceneActorPoses.TryPoseAt(spec, "hero", 2f, atTwo, Lookup, out var same, null, 2f), Is.True);
+            AssertVector(new Vector3(5f, 0f, 0f), same.Position);
+
+            Assert.That(CutsceneActorPoses.TryPoseAt(spec, "hero", 2.5f, atTwo, Lookup, out var next, null, 2f), Is.True);
+            AssertVector(new Vector3(7.5f, 0f, 0f), next.Position);
+
+            Assert.That(CutsceneActorPoses.TryPoseAt(spec, "hero", 3f, atTwo, Lookup, out var end, null, 2f), Is.True);
+            AssertVector(new Vector3(10f, 0f, 0f), end.Position);
+        }
+
+        [Test]
         public void AZeroSecondMovePlacesTheActorAtOnce()
         {
             var spec = Spec(new CutsceneActorMove("hero", "door", 1f, 0f));

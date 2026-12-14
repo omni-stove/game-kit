@@ -280,7 +280,7 @@ namespace GameKit.Core
                     continue;
                 }
 
-                if (CutsceneActorPoses.TryPoseAt(Spec, actorId, now, _actorStarts[actorId], _anchors, out var pose, _missingAnchorIds))
+                if (CutsceneActorPoses.TryPoseAt(Spec, actorId, now, _actorStarts[actorId], _anchors, out var pose, _missingAnchorIds, StartSeconds))
                 {
                     _actors.Place(actorId, pose);
                 }

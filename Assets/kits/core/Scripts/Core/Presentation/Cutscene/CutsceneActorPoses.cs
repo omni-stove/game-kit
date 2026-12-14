@@ -104,7 +104,8 @@ namespace GameKit.Core
             CutsceneAnchorPose start,
             CutsceneAnchorLookup anchors,
             out CutsceneAnchorPose pose,
-            ICollection<string> missingAnchorIds = null)
+            ICollection<string> missingAnchorIds = null,
+            float startSeconds = 0f)
         {
             if (spec == null)
             {
@@ -130,6 +131,7 @@ namespace GameKit.Core
                     break;
                 }
 
+                var isFirst = !moved;
                 moved = true;
                 if (!anchors(move.ToAnchorId, out var target))
                 {
@@ -138,7 +140,10 @@ namespace GameKit.Core
                 }
 
                 // 終わりちょうどの時刻で丸めにより 1 に届かず、移動先から僅かにずれたまま残らないよう、終わりを越えたら割らずに 1 にする。
-                var progress = seconds >= move.EndSeconds ? 1f : (seconds - move.AtSeconds) / move.Seconds;
+                // start は startSeconds の時刻の姿勢なので、その時刻に進んでいる途中の最初の移動は、そこから行き先まで残りの分だけ補間する。
+                // 直線の補間は途中から引き直しても同じ道筋になるので、始まりの姿勢を逆算せずに済む。
+                var from = isFirst && move.AtSeconds < startSeconds && startSeconds < move.EndSeconds ? startSeconds : move.AtSeconds;
+                var progress = seconds >= move.EndSeconds ? 1f : (seconds - from) / (move.EndSeconds - from);
                 pose = Lerp(pose, target, progress);
                 if (progress < 1f)
                 {
