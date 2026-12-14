@@ -12,6 +12,8 @@ namespace GameKit.Core.Tests
         // 平均 30 ms 遅れの 8 回。
         private static readonly double[] _steadyMs = { 28, 30, 32, 29, 31, 30, 27, 33 };
 
+        private static readonly double[] _oneTap = { 0.0 };
+
         [Test]
         public void OutliersAreDroppedBeforeAveraging()
         {
@@ -90,6 +92,8 @@ namespace GameKit.Core.Tests
             Assert.That(short7.HasOffset, Is.False);
             Assert.That(short7.OffsetMs, Is.EqualTo(0.0));
             Assert.That(short7.TapCount, Is.EqualTo(7));
+            Assert.That(short7.UsedCount, Is.EqualTo(7));
+            Assert.That(short7.DiscardedCount, Is.EqualTo(0));
             Assert.That(scattered.Status, Is.EqualTo(LatencyCalibrationStatus.TooFewTaps));
             Assert.That(scattered.UsedCount, Is.EqualTo(6));
             Assert.That(scattered.DiscardedCount, Is.EqualTo(2));
@@ -123,7 +127,7 @@ namespace GameKit.Core.Tests
             Assert.Throws<ArgumentNullException>(() => new LatencyCalibration(null));
             Assert.Throws<ArgumentNullException>(() => calibration.Measure(null));
             Assert.Throws<ArgumentNullException>(() => calibration.MeasureTaps(null, TempoMap.Constant(120)));
-            Assert.Throws<ArgumentNullException>(() => calibration.MeasureTaps(new[] { 0.0 }, null));
+            Assert.Throws<ArgumentNullException>(() => calibration.MeasureTaps(_oneTap, null));
             Assert.Throws<ArgumentOutOfRangeException>(() => calibration.Measure(new[] { double.NaN }));
             Assert.Throws<ArgumentOutOfRangeException>(() => calibration.MeasureTaps(new[] { double.PositiveInfinity }, TempoMap.Constant(120)));
         }

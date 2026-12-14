@@ -55,7 +55,7 @@ namespace GameKit.Core
 
             if (offsetsMs.Count < Spec.MinTaps)
             {
-                return TooFew(offsetsMs.Count, 0);
+                return TooFew(offsetsMs.Count, offsetsMs.Count);
             }
 
             var median = Median(offsetsMs);
