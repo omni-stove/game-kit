@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using Shooter.Core;
+using GameKit.Core;
 using Shooter.Protocol;
 
 namespace Shooter.Server

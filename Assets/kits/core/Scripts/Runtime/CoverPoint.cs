@@ -1,9 +1,8 @@
 using System;
-using GameKit.Runtime;
-using Shooter.Core;
+using GameKit.Core;
 using UnityEngine;
 
-namespace Shooter.Runtime
+namespace GameKit.Runtime
 {
     // 動かない地形に置く前提なので、Play 中に動かしても選ぶ位置は変わらない。
     [DisallowMultipleComponent]
@@ -38,11 +37,11 @@ namespace Shooter.Runtime
             _peekOffset = Quaternion.Inverse(transform.rotation) * worldOffset;
         }
 
-        public bool TryToCore(Vector3 position, out Shooter.Core.CoverPoint point, out string error)
+        public bool TryToCore(Vector3 position, out GameKit.Core.CoverPoint point, out string error)
         {
             try
             {
-                point = new Shooter.Core.CoverPoint(position.ToNumerics(), Facing.ToNumerics(), _height);
+                point = new GameKit.Core.CoverPoint(position.ToNumerics(), Facing.ToNumerics(), _height);
                 error = null;
                 return true;
             }

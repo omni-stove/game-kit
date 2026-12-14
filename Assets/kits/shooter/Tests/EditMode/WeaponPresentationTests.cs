@@ -279,7 +279,7 @@ namespace Shooter.Tests.EditMode
             var received = Listen(() => presenter.PlayShot(new ShotFiredInfo(presenter.gameObject, origin, Vector3.forward, RifleId)));
 
             Assert.That(received, Has.Count.EqualTo(1));
-            Assert.That(received[0].KindId, Is.EqualTo(Shooter.Core.SoundCueKinds.Gunshot));
+            Assert.That(received[0].KindId, Is.EqualTo(GameKit.Core.SoundCueKinds.Gunshot));
             Assert.That(received[0].Position, Is.EqualTo(origin));
             Assert.That(received[0].AudibleDistance, Is.EqualTo(WeaponPresentation.SoundMaxDistance));
 
@@ -301,7 +301,7 @@ namespace Shooter.Tests.EditMode
             var received = Listen(() => presenter.PlayReload(RifleId));
 
             Assert.That(received, Has.Count.EqualTo(1));
-            Assert.That(received[0].KindId, Is.EqualTo(Shooter.Core.SoundCueKinds.Reload));
+            Assert.That(received[0].KindId, Is.EqualTo(GameKit.Core.SoundCueKinds.Reload));
             Assert.That(received[0].Position, Is.Null, "the player's own reload has no direction");
             Assert.That(received[0].TryLocate(new Vector3(9f, 0f, 9f), 45f, out var cue), Is.True);
             Assert.That(cue.Direction, Is.EqualTo(SoundCueDirection.None));

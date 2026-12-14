@@ -4,6 +4,7 @@ using System.Globalization;
 using GameKit.Runtime;
 using Shooter.Core;
 using UnityEngine;
+using SoundCueKinds = GameKit.Core.SoundCueKinds;
 
 namespace Shooter.Runtime
 {

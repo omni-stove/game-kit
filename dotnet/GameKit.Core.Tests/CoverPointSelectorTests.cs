@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Numerics;
 using NUnit.Framework;
 
-namespace Shooter.Core.Tests
+namespace GameKit.Core.Tests
 {
     public sealed class CoverPointSelectorTests
     {

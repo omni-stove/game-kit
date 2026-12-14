@@ -66,7 +66,7 @@ namespace Shooter.Tests.EditMode
             Assert.That(bounds.max.y, Is.EqualTo(spec.Height).Within(1e-3f));
             Assert.That(bounds.size.x, Is.LessThanOrEqualTo(spec.Width + 1e-3f));
             Assert.That(beacon.GetComponent<NavMeshObstacle>(), Is.Not.Null);
-            Assert.That(beacon.GetComponentInChildren<Shooter.Runtime.CoverPoint>(), Is.Null);
+            Assert.That(beacon.GetComponentInChildren<GameKit.Runtime.CoverPoint>(), Is.Null);
             Assert.That(beacon.Damageable.Health.Current, Is.EqualTo(BeaconSpec.DefaultMaxHealth));
             Assert.That(spec.MaxActive, Is.EqualTo(BeaconSpec.DefaultMaxActive));
             Assert.That(beacon.IsArmed, Is.True);

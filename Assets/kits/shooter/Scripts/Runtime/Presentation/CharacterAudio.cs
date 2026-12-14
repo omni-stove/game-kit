@@ -4,7 +4,6 @@ using GameKit.Core;
 using GameKit.Core.Surfaces;
 using GameKit.Runtime;
 using GameKit.Runtime.Surfaces;
-using Shooter.Core;
 using UnityEngine;
 using Random = UnityEngine.Random;
 

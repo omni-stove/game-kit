@@ -1,10 +1,10 @@
 using System;
 using System.Collections.Generic;
-using Shooter.Core;
+using GameKit.Core;
 using UnityEngine;
 using UnityEngine.AI;
 
-namespace Shooter.Runtime
+namespace GameKit.Runtime
 {
     // 敵が CoverPointSelector を 1 つ共有するのは、同じ selector を渡した敵どうしが同じ点を選ばないようにするため。
     // 点は動かない地形に置く前提なので、点の位置を NavMesh に寄せた selector は、点の一覧か選び方の設定を変えるまで作り直さない。
@@ -134,7 +134,7 @@ namespace Shooter.Runtime
             _markers.Clear();
             _peekPositions.Clear();
 
-            var points = new List<Shooter.Core.CoverPoint>(_points.Length);
+            var points = new List<GameKit.Core.CoverPoint>(_points.Length);
             foreach (var marker in _points)
             {
                 if (marker == null)
@@ -178,7 +178,7 @@ namespace Shooter.Runtime
             Debug.Log($"{LogTag} registry={name} points={points.Count}", this);
         }
 
-        // EnemyAgent が巡回地点を寄せるのと同じく、寄せられなければ警告してそのまま使う (着けなければ EnemyBrain が別の点を選ぶ)。
+        // 寄せられない点も捨てずに警告してそのまま使う。着けなければ点を選ぶ側が別の点を選び直せるため。
         private static Vector3 Snap(CoverPoint marker, Vector3 position, string what)
         {
             if (NavMesh.SamplePosition(position, out var hit, NavMeshSnapRadius, NavMesh.AllAreas))

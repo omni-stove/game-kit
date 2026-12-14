@@ -6,6 +6,7 @@ using Shooter.Runtime;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using CoverHeight = GameKit.Core.CoverHeight;
 
 namespace Shooter.Editor
 {

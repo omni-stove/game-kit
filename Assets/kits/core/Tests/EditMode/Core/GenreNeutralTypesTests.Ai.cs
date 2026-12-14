@@ -18,6 +18,11 @@ namespace GameKit.Core.Tests
             typeof(AwarenessSpec),
             typeof(StuckMonitor),
             typeof(StuckRecovery),
+            typeof(CoverHeight),
+            typeof(CoverPoint),
+            typeof(CoverPointSelector),
+            typeof(SoundStimulus),
+            typeof(SoundCueKinds),
         };
     }
 }

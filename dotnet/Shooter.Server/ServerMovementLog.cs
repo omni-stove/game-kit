@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Numerics;
 using Shooter.Core;
+using CoverHeight = GameKit.Core.CoverHeight;
 
 namespace Shooter.Server
 {

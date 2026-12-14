@@ -170,7 +170,7 @@ namespace Shooter.Tests.EditMode
         }
 
         // 敵は (0,1,0) で -z を向き、遮蔽点は撃ってくる -z 側へ向けて置く。
-        private Damageable PrepareEnemyNearCover(out CoverPointRegistry registry, out Shooter.Runtime.CoverPoint marker)
+        private Damageable PrepareEnemyNearCover(out CoverPointRegistry registry, out GameKit.Runtime.CoverPoint marker)
         {
             _host.transform.SetPositionAndRotation(new Vector3(0f, 1f, 0f), Quaternion.LookRotation(Vector3.back));
             _host.GetComponent<NavMeshAgent>().baseOffset = 1f;
@@ -181,7 +181,7 @@ namespace Shooter.Tests.EditMode
             Assert.That(_agent.TryInitialize(), Is.True);
 
             var registryObject = Track(new GameObject("CoverPoints"));
-            marker = new GameObject("Cover-A").AddComponent<Shooter.Runtime.CoverPoint>();
+            marker = new GameObject("Cover-A").AddComponent<GameKit.Runtime.CoverPoint>();
             marker.transform.SetParent(registryObject.transform, false);
             marker.transform.SetPositionAndRotation(new Vector3(2f, 0f, -2f), Quaternion.LookRotation(Vector3.back));
             marker.Height = CoverHeight.Low;
