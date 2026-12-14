@@ -314,12 +314,12 @@ namespace Shooter.Tests.EditMode
             _context.Tick(0.5f);
             Assert.That(_context.IsPerforming, Is.True, "the downed target is not lost mid-move");
 
-            LogAssert.Expect(LogType.Log, "[ContextMelee] resolved id=Body target=enemy-1 move=execute outcome=Kill dmg=0 killed=true");
+            LogAssert.Expect(LogType.Log, "[ContextMelee] resolved id=Body target=enemy-1 move=execute outcome=Kill dmg=0 killed=false");
             _context.Tick(1f);
 
             Assert.That(_context.IsPerforming, Is.False);
             Assert.That(presenter.Resolved, Is.EqualTo(1));
-            Assert.That(presenter.LastKilled, Is.True);
+            Assert.That(presenter.LastKilled, Is.False, "without an ExecutionRunner the downed body is not finished off");
         }
 
         [Test]
