@@ -50,7 +50,7 @@ namespace Shooter.Net.Tests
             };
 
             var played = new List<(int Tick, TransportEventKind Kind, TransportChannel Channel, string Bytes, string Reason)>();
-            using (var replay = new ReplayTransport(new MemoryStream(file), _logs.Add))
+            using (var replay = MatchReplays.OpenPlayback(new MemoryStream(file), _logs.Add))
             {
                 replay.Connect("ignored", 0);
                 for (var tick = 0; tick <= 25 && replay.IsActive; tick++)
@@ -160,7 +160,7 @@ namespace Shooter.Net.Tests
         public void TooManyEventsBeforeTheAcceptStopRecordingButNotTheMatch()
         {
             var output = new MemoryStream();
-            var recorder = new ReplayRecorder(_inner, output, ClientVersion, _logs.Add, () => _now, () => _recordedAt, 2);
+            var recorder = MatchReplays.CreateRecorder(_inner, output, ClientVersion, _logs.Add, () => _now, () => _recordedAt, 2);
             recorder.Connect("127.0.0.1", 7777);
             for (var i = 0; i < 3; i++)
             {
@@ -203,7 +203,7 @@ namespace Shooter.Net.Tests
 
             var kinds = new List<TransportEventKind>();
             string reason = null;
-            using (var replay = new ReplayTransport(new MemoryStream(cut), _logs.Add))
+            using (var replay = MatchReplays.OpenPlayback(new MemoryStream(cut), _logs.Add))
             {
                 replay.Connect("ignored", 0);
                 replay.Advance(10f);
@@ -233,7 +233,7 @@ namespace Shooter.Net.Tests
                 writer.Append(0, ReplayRecordKind.Connected, _server.Value, 0, default);
             }
 
-            var error = Assert.Throws<InvalidDataException>(() => new ReplayTransport(new MemoryStream(output.ToArray()), _logs.Add));
+            var error = Assert.Throws<InvalidDataException>(() => MatchReplays.OpenPlayback(new MemoryStream(output.ToArray()), _logs.Add));
             Assert.That(error.Message, Does.Contain("9.9.9"));
         }
 
@@ -241,7 +241,7 @@ namespace Shooter.Net.Tests
         public void PausingHoldsTheEventsAndSpeedMovesTheClockFaster()
         {
             var file = RecordMatch();
-            using (var replay = new ReplayTransport(new MemoryStream(file), _logs.Add))
+            using (var replay = MatchReplays.OpenPlayback(new MemoryStream(file), _logs.Add))
             {
                 replay.Connect("ignored", 0);
                 Assert.That(replay.TryReceive(out var first), Is.True);
@@ -266,7 +266,7 @@ namespace Shooter.Net.Tests
         public void AMatchClientReadingTheReplayIsAcceptedOnTheRecordedMapAndLeavesAtTheEnd()
         {
             var file = RecordMatch();
-            var replay = new ReplayTransport(new MemoryStream(file), _logs.Add);
+            var replay = MatchReplays.OpenPlayback(new MemoryStream(file), _logs.Add);
             using (var client = new MatchClient(replay, ClientVersion, RejoinKey.NewDeviceKey(), "viewer", _logs.Add))
             {
                 var accepted = 0;
@@ -308,7 +308,7 @@ namespace Shooter.Net.Tests
 
         private ReplayRecorder NewRecorder(Stream output)
         {
-            return new ReplayRecorder(_inner, output, ClientVersion, _logs.Add, () => _now, () => _recordedAt);
+            return MatchReplays.CreateRecorder(_inner, output, ClientVersion, _logs.Add, () => _now, () => _recordedAt);
         }
 
         private void Receive(ReplayRecorder recorder, double seconds, TransportEvent transportEvent)

@@ -25,8 +25,7 @@ namespace Shooter.Protocol
         {
             return new IMessage[]
             {
-                new ConnectRequestMessage(),
-                new NetStatsProbeMessage(),
+                new ConnectRequestMessage(MatchProtocol.Version),
                 new AntiCheatToServerMessage(),
                 new InputMessage(),
                 new FireRequestMessage(),
@@ -64,9 +63,8 @@ namespace Shooter.Protocol
             return new IMessage[]
             {
                 new ConnectAcceptedMessage(),
-                new ConnectRejectedMessage(),
-                new ServerDisconnectingMessage(),
-                new NetStatsEchoMessage(),
+                new ConnectRejectedMessage(MatchProtocol.MaxReasonBytes),
+                new ServerDisconnectingMessage(MatchProtocol.MaxReasonBytes),
                 new AntiCheatToClientMessage(),
                 new SnapshotMessage(),
                 new StructureStateMessage(),

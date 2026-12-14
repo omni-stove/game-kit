@@ -1,13 +1,12 @@
 using System;
 using System.Globalization;
 using GameKit.Core;
-using GameKit.Net;
 
-namespace Shooter.Protocol
+namespace GameKit.Net
 {
     // AntiCheatPacket を形を変えずに運ぶのは、EOS の P2P のピア同士と同じ Hello とメッセージの手順を
     // .NET のサーバーとの間でもそのまま使うため。向きごとに Id を分けるのは、受け取る種類を向きで分けている表
-    // (MatchMessages) に、相手が送るはずの無い向きを読ませないため。
+    // (MessageTable) に、相手が送るはずの無い向きを読ませないため。
     // 読んだパケットを写すのは、通信路の受信用の配列が次の受け取りで上書きされるため。
     public abstract class AntiCheatMessage : IMessage
     {
@@ -72,11 +71,11 @@ namespace Shooter.Protocol
 
     public sealed class AntiCheatToServerMessage : AntiCheatMessage
     {
-        public override ushort Id => MessageIds.AntiCheatToServer;
+        public override ushort Id => ConnectionMessageIds.AntiCheatToServer;
     }
 
     public sealed class AntiCheatToClientMessage : AntiCheatMessage
     {
-        public override ushort Id => MessageIds.AntiCheatToClient;
+        public override ushort Id => ConnectionMessageIds.AntiCheatToClient;
     }
 }

@@ -58,7 +58,7 @@ namespace Shooter.NetV2.Tests
             // 表は種類ごとに入れ物を使い回すので、次に読む前に写しておく
             if (message is ConnectRequestMessage request)
             {
-                LastConnectRequest = new ConnectRequestMessage
+                LastConnectRequest = new ConnectRequestMessage(request.ProtocolVersion)
                 {
                     ClientVersion = request.ClientVersion,
                     RejoinKey = request.RejoinKey,

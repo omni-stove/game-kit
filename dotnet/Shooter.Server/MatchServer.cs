@@ -35,8 +35,8 @@ namespace Shooter.Server
         private readonly ServerRulesData _rules;
         private readonly ServerBanList _bans;
         private readonly ConnectAcceptedMessage _accepted = new ConnectAcceptedMessage();
-        private readonly ConnectRejectedMessage _rejected = new ConnectRejectedMessage();
-        private readonly ServerDisconnectingMessage _disconnecting = new ServerDisconnectingMessage();
+        private readonly ConnectRejectedMessage _rejected = new ConnectRejectedMessage(MatchProtocol.MaxReasonBytes);
+        private readonly ServerDisconnectingMessage _disconnecting = new ServerDisconnectingMessage(MatchProtocol.MaxReasonBytes);
         private bool _matchEndedWhileDraining;
         private bool _wroteServerStopping;
         private float _nextDrainStatusTime;

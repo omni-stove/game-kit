@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using GameKit.Core;
 using GameKit.Net;
-using Shooter.Protocol;
 
 namespace Shooter.NetV2
 {

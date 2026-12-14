@@ -75,8 +75,8 @@ namespace Shooter.Server.Tests
             Assert.That(_log.ToString(), Does.Contain("[Net] approved client 1 (version 0.2.0)"));
             Assert.That(_log.ToString(), Does.Contain("[Match] joined player=1 team=Alpha"));
 
-            client.Send(new NetStatsProbeMessage());
-            Pump(() => _calls.Contains("a.Message#1:" + MessageIds.NetStatsProbe));
+            client.Send(new WeaponLightRequestMessage());
+            Pump(() => _calls.Contains("a.Message#1:" + MessageIds.WeaponLightRequest));
 
             client.Dispose();
             Pump(() => _server.Match.PlayerCount == 0);
@@ -187,7 +187,7 @@ namespace Shooter.Server.Tests
         {
             Start();
             var early = ConnectClient();
-            early.Send(new NetStatsProbeMessage());
+            early.Send(new WeaponLightRequestMessage());
             var garbage = ConnectClient();
             garbage.SendRaw(new byte[] { 0xFF, 0xFF, 0x01 });
             Pump(() => early.Disconnected && garbage.Disconnected);
@@ -443,7 +443,7 @@ namespace Shooter.Server.Tests
         private TestClient RequestWithProductUserId(string productUserId)
         {
             var client = ConnectClient();
-            client.Send(new ConnectRequestMessage
+            client.Send(new ConnectRequestMessage(MatchProtocol.Version)
             {
                 ClientVersion = "0.2.0",
                 RejoinKey = "device1",
@@ -457,7 +457,7 @@ namespace Shooter.Server.Tests
         private TestClient RequestWithDisplayName(string displayName)
         {
             var client = ConnectClient();
-            client.Send(new ConnectRequestMessage
+            client.Send(new ConnectRequestMessage(MatchProtocol.Version)
             {
                 ClientVersion = "0.2.0",
                 RejoinKey = "device1",

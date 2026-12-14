@@ -9,8 +9,6 @@ namespace Shooter.Protocol
         public const ushort ConnectAccepted = ConnectionMessageIds.ConnectAccepted;
         public const ushort ConnectRejected = ConnectionMessageIds.ConnectRejected;
         public const ushort ServerDisconnecting = ConnectionMessageIds.ServerDisconnecting;
-        public const ushort NetStatsProbe = ConnectionMessageIds.NetStatsProbe;
-        public const ushort NetStatsEcho = ConnectionMessageIds.NetStatsEcho;
         public const ushort AntiCheatToServer = ConnectionMessageIds.AntiCheatToServer;
         public const ushort AntiCheatToClient = ConnectionMessageIds.AntiCheatToClient;
 
