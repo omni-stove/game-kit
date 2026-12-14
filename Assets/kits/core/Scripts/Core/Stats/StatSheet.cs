@@ -77,6 +77,30 @@ namespace GameKit.Core
             return Spec.Compute(stat, _baseValues[stat.Id], flat, percent, multiplier);
         }
 
+        // 端数を切り上げず切り捨てるのは、補正で 1 に届かない分を整数の上限に足さないため。
+        public int Points(string statId)
+        {
+            var value = Value(statId);
+            return value <= 0f ? 0 : value >= int.MaxValue ? int.MaxValue : (int)Math.Floor(value);
+        }
+
+        // Changed の受け手を写さないのは、写しで試した変更を元の受け手へ知らせないため。
+        public StatSheet Clone()
+        {
+            var copy = new StatSheet(Spec);
+            foreach (var pair in _baseValues)
+            {
+                copy._baseValues[pair.Key] = pair.Value;
+            }
+
+            foreach (var active in _modifiers)
+            {
+                copy._modifiers.Add(new ActiveStatModifier(active.Modifier) { RemainingSeconds = active.RemainingSeconds });
+            }
+
+            return copy;
+        }
+
         // 出どころ・ステータス・種類が同じ補正は重ねずに置き換え、時間も付け直す。同じ強化を何度受けても 1 つ分しか効かせないため。
         public ActiveStatModifier Apply(StatModifier modifier)
         {

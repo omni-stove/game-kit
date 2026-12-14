@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Adv.Runtime;
+using GameKit.Runtime;
 using NUnit.Framework;
 using UnityEngine;
 using Object = UnityEngine.Object;
@@ -29,7 +30,7 @@ namespace Adv.Tests
         {
             var fallback = MakeSprite();
             var cellar = MakeSprite();
-            var look = new Look(background: fallback, places: new[] { new LookEntry("cellar", cellar) });
+            var look = new Look(background: fallback, places: new[] { new LookEntry<Sprite>("cellar", cellar) });
 
             Assert.That(look.BackgroundSprite("cellar"), Is.SameAs(cellar));
             Assert.That(look.BackgroundSprite("hall"), Is.SameAs(fallback));
@@ -43,8 +44,8 @@ namespace Adv.Tests
             var any = MakeSprite();
             var look = new Look(portraits: new[]
             {
-                new LookEntry("detective", calm, "calm"),
-                new LookEntry("detective", any),
+                new ExpressionLookEntry<Sprite>("detective", calm, "calm"),
+                new ExpressionLookEntry<Sprite>("detective", any),
             });
 
             Assert.That(look.PortraitSprite("detective", "calm"), Is.SameAs(calm));
@@ -57,10 +58,24 @@ namespace Adv.Tests
         public void AnEntryWithoutASpriteIsSkipped()
         {
             var knife = MakeSprite();
-            var look = new Look(evidence: new[] { new LookEntry("knife", null), new LookEntry("knife", knife) });
+            var look = new Look(evidence: new[] { new LookEntry<Sprite>("knife", null), new LookEntry<Sprite>("knife", knife) });
 
             Assert.That(look.EvidenceSprite("knife"), Is.SameAs(knife));
             Assert.That(look.EvidenceSprite("letter"), Is.Null);
+        }
+
+        [Test]
+        public void APortraitWithoutASpriteFallsBackToTheCharacterAlone()
+        {
+            var any = MakeSprite();
+            var look = new Look(portraits: new[]
+            {
+                new ExpressionLookEntry<Sprite>("detective", null, "calm"),
+                new ExpressionLookEntry<Sprite>("detective", any),
+            });
+
+            Assert.That(look.PortraitSprite("detective", "calm"), Is.SameAs(any));
+            Assert.That(look.PortraitSprite("detective", null), Is.SameAs(any), "no expression reads as the empty one");
         }
 
         [Test]

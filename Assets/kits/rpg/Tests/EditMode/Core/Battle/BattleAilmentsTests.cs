@@ -144,6 +144,21 @@ namespace Rpg.Core.Tests
         }
 
         [Test]
+        public void TheTurnsLeftAreZeroWithoutThePoisonAndCountAPartTurnAsWhole()
+        {
+            var game = new Game(Read());
+
+            Assert.That(game.Ailments.RemainingTurns(_hero, _poison), Is.EqualTo(0));
+            Assert.That(game.Ailments.RemainingTurns(null, _poison), Is.EqualTo(0));
+            Assert.That(((PartyAilments)null).RemainingTurns(_hero, _poison), Is.EqualTo(0));
+
+            game.Ailments.Of(_hero).Afflict(new StatusEffectSpec(_poison, 1.5f, 1f, 2), null, null);
+
+            Assert.That(game.Ailments.RemainingSeconds(_hero, _poison), Is.EqualTo(1.5f));
+            Assert.That(game.Ailments.RemainingTurns(_hero, _poison), Is.EqualTo(2));
+        }
+
+        [Test]
         public void AMemberTakenOutOfThePartyComesBackWithoutThePoison()
         {
             var content = Read();

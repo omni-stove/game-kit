@@ -98,7 +98,7 @@ namespace Adv.Tests
         public void APortraitSpriteIsUsedAndScaledToThePortraitHeight()
         {
             var sprite = MakeSprite(4, 8);
-            var view = View(new Look(portraits: new[] { new LookEntry("detective", sprite, "calm") }, portraitHeight: 6f));
+            var view = View(new Look(portraits: new[] { new ExpressionLookEntry<Sprite>("detective", sprite, "calm") }, portraitHeight: 6f));
 
             view.ShowPortrait(NovelCastChange.Entered, "detective", "calm");
 

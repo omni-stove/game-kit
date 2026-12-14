@@ -22,13 +22,13 @@ namespace Adv.Runtime
         private AssetOverride<Sprite> _background;
 
         [SerializeField]
-        private List<LookEntry> _places = new List<LookEntry>();
+        private List<LookEntry<Sprite>> _places = new List<LookEntry<Sprite>>();
 
         [SerializeField]
-        private List<LookEntry> _portraits = new List<LookEntry>();
+        private List<ExpressionLookEntry<Sprite>> _portraits = new List<ExpressionLookEntry<Sprite>>();
 
         [SerializeField]
-        private List<LookEntry> _evidence = new List<LookEntry>();
+        private List<LookEntry<Sprite>> _evidence = new List<LookEntry<Sprite>>();
 
         [SerializeField, Tooltip("仮の形に使う材質。空なら今の描画の仕組みに合う物を作る")]
         private AssetOverride<Material> _material;
@@ -60,9 +60,9 @@ namespace Adv.Runtime
 
         public Look(
             Sprite background = null,
-            IEnumerable<LookEntry> places = null,
-            IEnumerable<LookEntry> portraits = null,
-            IEnumerable<LookEntry> evidence = null,
+            IEnumerable<LookEntry<Sprite>> places = null,
+            IEnumerable<ExpressionLookEntry<Sprite>> portraits = null,
+            IEnumerable<LookEntry<Sprite>> evidence = null,
             Material material = null,
             float viewHeight = DefaultViewHeight,
             float portraitHeight = DefaultPortraitHeight,
@@ -73,9 +73,9 @@ namespace Adv.Runtime
             float evidenceShowSeconds = DefaultEvidenceShowSeconds)
         {
             _background = background;
-            _places = new List<LookEntry>(places ?? Array.Empty<LookEntry>());
-            _portraits = new List<LookEntry>(portraits ?? Array.Empty<LookEntry>());
-            _evidence = new List<LookEntry>(evidence ?? Array.Empty<LookEntry>());
+            _places = new List<LookEntry<Sprite>>(places ?? Array.Empty<LookEntry<Sprite>>());
+            _portraits = new List<ExpressionLookEntry<Sprite>>(portraits ?? Array.Empty<ExpressionLookEntry<Sprite>>());
+            _evidence = new List<LookEntry<Sprite>>(evidence ?? Array.Empty<LookEntry<Sprite>>());
             _material = material;
             _viewHeight = viewHeight;
             _portraitHeight = portraitHeight;
@@ -88,11 +88,11 @@ namespace Adv.Runtime
 
         public AssetOverride<Sprite> Background => _background;
 
-        public IReadOnlyList<LookEntry> Places => _places;
+        public IReadOnlyList<LookEntry<Sprite>> Places => _places;
 
-        public IReadOnlyList<LookEntry> Portraits => _portraits;
+        public IReadOnlyList<ExpressionLookEntry<Sprite>> Portraits => _portraits;
 
-        public IReadOnlyList<LookEntry> Evidence => _evidence;
+        public IReadOnlyList<LookEntry<Sprite>> Evidence => _evidence;
 
         public AssetOverride<Material> Material => _material;
 
@@ -114,40 +114,17 @@ namespace Adv.Runtime
         // 空なら仮の形を作る。
         public Sprite BackgroundSprite(string placeId)
         {
-            return Find(_places, placeId, null) ?? _background.Asset;
+            return LookEntries.Find(_places, placeId) ?? _background.Asset;
         }
 
-        // 表情の合う絵が無ければ、表情を空にした同じ人物の絵を使う。
         public Sprite PortraitSprite(string characterId, string expressionId)
         {
-            return Find(_portraits, characterId, expressionId ?? string.Empty) ?? Find(_portraits, characterId, string.Empty);
+            return LookEntries.Find(_portraits, characterId, expressionId);
         }
 
         public Sprite EvidenceSprite(string evidenceId)
         {
-            return Find(_evidence, evidenceId, null);
-        }
-
-        // expressionId が null なら表情を見ない。
-        private static Sprite Find(List<LookEntry> entries, string id, string expressionId)
-        {
-            if (string.IsNullOrEmpty(id) || entries == null)
-            {
-                return null;
-            }
-
-            foreach (var entry in entries)
-            {
-                if (entry != null
-                    && entry.Sprite.IsSet
-                    && string.Equals(entry.Id, id, StringComparison.Ordinal)
-                    && (expressionId == null || string.Equals(entry.ExpressionId, expressionId, StringComparison.Ordinal)))
-                {
-                    return entry.Sprite.Asset;
-                }
-            }
-
-            return null;
+            return LookEntries.Find(_evidence, evidenceId);
         }
 
         private static float Positive(float value, float fallback)

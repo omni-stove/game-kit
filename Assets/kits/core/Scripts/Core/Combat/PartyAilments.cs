@@ -1,10 +1,9 @@
 using System;
 using System.Collections.Generic;
-using GameKit.Core;
 
-namespace Rpg.Core
+namespace GameKit.Core
 {
-    // 仲間ごとの状態異常を core の StatusEffects で持つ。戦闘でかかった状態異常をメニューの道具や宿で治せるよう、Game が 1 つ持ち、戦闘とメニューで同じものを使う。
+    // 仲間ごとの状態異常を StatusEffects で持つ。戦闘でかかった状態異常をメニューの道具や宿で治せるよう、ゲームが 1 つ持ち、戦闘とメニューで同じものを使う。
     public sealed class PartyAilments
     {
         private readonly Dictionary<string, StatusEffects> _byMember = new Dictionary<string, StatusEffects>(StringComparer.Ordinal);
@@ -33,10 +32,10 @@ namespace Rpg.Core
             return memberId != null && _byMember.TryGetValue(memberId, out var effects) && effects.Has(kindId);
         }
 
-        // かかっていなければ 0 を返す。
-        public int RemainingTurns(string memberId, string kindId)
+        // 残りをターンで数えるか秒で数えるかはゲームが決めるので、ここでは秒のまま返す。
+        public float RemainingSeconds(string memberId, string kindId)
         {
-            return Has(memberId, kindId) ? BattleStatusSpec.TurnsOf(_byMember[memberId].RemainingSeconds(kindId)) : 0;
+            return Has(memberId, kindId) ? _byMember[memberId].RemainingSeconds(kindId) : 0f;
         }
 
         public bool HasAny(string memberId)
@@ -69,15 +68,18 @@ namespace Rpg.Core
         }
 
         // 戦闘の終わりや読み込みで入れ替えるときは治したのではないので、Cured を知らせない。
-        internal void Clear()
+        public void Clear()
         {
             _byMember.Clear();
         }
 
         // 仲間から外すのも治したのではないので、Cured を知らせない。
-        internal void Forget(string memberId)
+        public void Forget(string memberId)
         {
-            _byMember.Remove(memberId);
+            if (memberId != null)
+            {
+                _byMember.Remove(memberId);
+            }
         }
     }
 }

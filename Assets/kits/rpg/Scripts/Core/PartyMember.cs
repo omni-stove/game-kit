@@ -44,9 +44,9 @@ namespace Rpg.Core
         public int Mp { get; private set; }
 
         // HP の上限が 0 の仲間は加えた時点で倒れてしまうので、敵の Battler と同じく 1 を下限にする。
-        public int MaxHp => Math.Max(1, Points(_content.Rules.HpStatId));
+        public int MaxHp => Math.Max(1, Stats.Points(_content.Rules.HpStatId));
 
-        public int MaxMp => Points(_content.Rules.MpStatId);
+        public int MaxMp => Stats.Points(_content.Rules.MpStatId);
 
         public bool IsDown => Hp == 0;
 
@@ -130,12 +130,6 @@ namespace Rpg.Core
             Hp = Math.Min(Hp, MaxHp);
             Mp = Math.Min(Mp, MaxMp);
             Changed?.Invoke();
-        }
-
-        private int Points(string statId)
-        {
-            var value = Stats.Value(statId);
-            return value <= 0f ? 0 : value >= int.MaxValue ? int.MaxValue : (int)Math.Floor(value);
         }
     }
 }

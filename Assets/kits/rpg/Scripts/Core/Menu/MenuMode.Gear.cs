@@ -22,25 +22,9 @@ namespace Rpg.Core
             }
 
             var current = member.Stats;
-            var sheet = new StatSheet(current.Spec);
-            foreach (var stat in current.Spec.Stats)
+            if (member.Gear.TryPreview(gearId, slot.Id, out var sheet) != GearResult.Done)
             {
-                sheet.SetBaseValue(stat.Id, current.BaseValue(stat.Id));
-            }
-
-            foreach (var active in current.Modifiers)
-            {
-                sheet.Apply(active.Modifier);
-            }
-
-            var sourceId = member.Gear.Spec.SourceIdOf(slot.Id);
-            sheet.RemoveSource(sourceId);
-            if (gearId != null)
-            {
-                foreach (var modifier in Content.FindGear(gearId).Modifiers)
-                {
-                    sheet.Apply(modifier.ToModifier(sourceId));
-                }
+                return EquipResult.UnknownItem;
             }
 
             var list = new List<StatChange>(current.Spec.Stats.Count);

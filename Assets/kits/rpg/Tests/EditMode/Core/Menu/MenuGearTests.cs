@@ -47,6 +47,25 @@ namespace Rpg.Core.Tests
         }
 
         [Test]
+        public void ThePreviewKeepsModifiersFromOutsideTheSlotAndSendsNoChange()
+        {
+            var menu = TestMenu.Start();
+            var hero = menu.Game.Party.Find("hero");
+            hero.Stats.Apply(new GameKit.Core.StatModifier("attack", "blessing", GameKit.Core.StatModifierKind.Flat, 2f, 3f));
+            var changed = 0;
+            hero.Stats.Changed += () => changed++;
+
+            menu.PreviewEquip("hero", "weapon", null, out var changes);
+
+            // 剣の +3 だけを外し、祝福の +2 は残す: 5 + 3 + 2 = 10 から 5 + 2 = 7
+            var attack = ByStat(changes)["attack"];
+            Assert.That(attack.Before, Is.EqualTo(10f));
+            Assert.That(attack.After, Is.EqualTo(7f));
+            Assert.That(changed, Is.EqualTo(0));
+            Assert.That(hero.Stats.Modifiers[hero.Stats.Modifiers.Count - 1].RemainingSeconds, Is.EqualTo(3f));
+        }
+
+        [Test]
         public void EquippingGivesTheStatsThePreviewPromised()
         {
             var menu = TestMenu.StartOpen();
