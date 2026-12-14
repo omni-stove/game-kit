@@ -104,7 +104,7 @@
 
 1. 建物の根の GameObject に `Add Component` から `Destructible Structure` を足し、`Destruction Enabled` に印を付ける。
 2. 部品にする子の GameObject それぞれに当たり判定と `Destructible Piece` を足し、`Index` に 0 から部品の数 - 1 までを重ならないように振る。地面に接する部品は `Grounded` に印を付け、硬くする部品は `Max Health` を上げる。
-3. 破片の見た目や数を変えるなら、シーンに空の GameObject を置いて `Debris Pool` を足し、Inspector で `Debris Prefab`・`Capacity`・`Lifetime` を決めて、建物の `Debris Pool` に入れる。入れなければ、Play 中に仮の箱の破片を出すものが作られる。
+3. 破片の見た目や数を変えるなら、シーンに空の GameObject を置いて `Debris Pool` を足し、Inspector で `Debris Prefab`・`Capacity`・`Lifetime` を決めて、建物の `Debris Pool` に入れる。入れなければ、Play 中に仮の箱の破片を出すものが作られる。破片がものを押す強さは `Density` と `Min Mass` で、破片の大きさと飛ぶ向きは建物の `Min Fragment Size`・`Max Fragment Size`・`Fragment Size Ratio`・`Fragment Upward Bias` で決める。
 4. Play して、ジャンルのキットの武器や爆発で部品を壊す。壊れた部品と崩れた部品が Console に `[Destruction]` の行で出る。
 
 ## 配る
