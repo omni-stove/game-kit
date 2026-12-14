@@ -12,12 +12,15 @@ namespace Shooter.Core
 
         public const string NetStatsIntervalSecondsItem = "netStatsIntervalSeconds";
 
+        public const string PredictedEndDistanceItem = "predictedEndDistance";
+
         private const string _kind = "net client JSON";
 
         public static IReadOnlyList<string> ItemNames { get; } = new[]
         {
             ChatCapacityItem,
             NetStatsIntervalSecondsItem,
+            PredictedEndDistanceItem,
         };
 
         public static NetClientSpec Parse(string text, string sourceName)
@@ -28,9 +31,10 @@ namespace Shooter.Core
                 var fields = new ServerDataJson.Fields(source, _kind, ServerDataJson.ParseDocument(text, source, _kind), string.Empty, ItemNames);
                 var chatCapacity = fields.ReadInt(ChatCapacityItem, NetClientSpec.DefaultChatCapacity);
                 var netStatsIntervalSeconds = fields.ReadFloat(NetStatsIntervalSecondsItem, NetClientSpec.DefaultNetStatsIntervalSeconds);
+                var predictedEndDistance = fields.ReadFloat(PredictedEndDistanceItem, NetClientSpec.DefaultPredictedEndDistance);
                 try
                 {
-                    return new NetClientSpec(chatCapacity, netStatsIntervalSeconds);
+                    return new NetClientSpec(chatCapacity, netStatsIntervalSeconds, predictedEndDistance);
                 }
                 catch (ArgumentException e)
                 {

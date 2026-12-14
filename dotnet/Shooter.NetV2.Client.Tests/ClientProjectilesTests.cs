@@ -129,6 +129,65 @@ namespace Shooter.NetV2.Tests
         }
 
         [Test]
+        public void AnotherPlayersRoundEndingFarAwayLeavesTheShootersRocketFlying()
+        {
+            _projectiles.LocalFired(Fire(_rocketId, Vector3.UnitZ), Find(_rocketId));
+            Advance(0.1f);
+            var rocket = _views.Single();
+
+            // 発射の知らせを受けていない他人の弾の終わり。誰の弾かは分からず、位置だけが届く。
+            var elsewhere = rocket.Position + new Vector3(ClientProjectiles.DefaultPredictedEndDistance + 1f, 0f, 0f);
+            _projectiles.Ended(new ProjectileEndedMessage { ProjectileId = 30, Reason = ProjectileEndReason.HitWorld, Position = elsewhere });
+
+            Assert.That(rocket.Removed, Is.False);
+            Assert.That(_projectiles.Count, Is.EqualTo(1));
+
+            Advance(0.1f);
+            Assert.That(rocket.Position.Z, Is.EqualTo(_eye.Z + 4f).Within(0.05f), "the rocket keeps flying");
+        }
+
+        [Test]
+        public void AnEndAmongTheShootersPelletsEndsOnlyThePelletWhereItEnded()
+        {
+            var spec = Weapon(_rocketId, WorldHitResponse.Stop, gravity: 0f, pellets: 3, spreadDegrees: 20f);
+            var planned = PelletPattern.Count(spec.Round);
+            _projectiles.LocalFired(Fire(_rocketId, Vector3.UnitZ), spec);
+            Advance(0.5f);
+
+            var last = _views.Shown[planned - 1];
+            _projectiles.Ended(new ProjectileEndedMessage { ProjectileId = 31, Reason = ProjectileEndReason.HitCharacter, Position = last.Position });
+
+            Assert.That(last.Removed, Is.True);
+            for (var i = 0; i < planned - 1; i++)
+            {
+                Assert.That(_views.Shown[i].Removed, Is.False, "pellet " + i + " was not where the round ended");
+            }
+
+            Assert.That(_projectiles.Count, Is.EqualTo(planned - 1));
+        }
+
+        [Test]
+        public void TheDistanceAnEndMayBeFromAPredictionComesFromTheSpec()
+        {
+            var near = new ClientProjectiles(Find, predictedEndDistance: 1f);
+            near.Attach(_views, new Wall(_wallZ), ~0, _gravity, _me);
+            near.LocalFired(Fire(_rocketId, Vector3.UnitZ), Find(_rocketId));
+
+            near.Ended(new ProjectileEndedMessage { ProjectileId = 32, Reason = ProjectileEndReason.Expired, Position = _eye + new Vector3(2f, 0f, 0f) });
+            Assert.That(_views.Single().Removed, Is.False, "2 m is past the 1 m allowed");
+
+            near.Ended(new ProjectileEndedMessage { ProjectileId = 33, Reason = ProjectileEndReason.Expired, Position = _eye + new Vector3(0.5f, 0f, 0f) });
+            Assert.That(_views.Single().Removed, Is.True);
+
+            var hooks = new ClientWeaponHooks(Find, new NetClientSpec(predictedEndDistance: 1f));
+            hooks.Projectiles.Attach(_views, new Wall(_wallZ), ~0, _gravity, _me);
+            hooks.LocalFired(Fire(_rocketId, Vector3.UnitZ), Find(_rocketId));
+            hooks.Handle(new ProjectileEndedMessage { ProjectileId = 34, Reason = ProjectileEndReason.Expired, Position = _eye + new Vector3(2f, 0f, 0f) });
+            Assert.That(_views.Shown[1].Removed, Is.False);
+            Assert.Throws<ArgumentOutOfRangeException>(() => new ClientProjectiles(Find, predictedEndDistance: 0f));
+        }
+
+        [Test]
         public void ALateEndForAnArrowAlreadyGoneDoesNotTakeAPrediction()
         {
             _projectiles.Apply(Snapshot(Row(8, _other, _crossbowId, _eye, new Vector3(0f, 0f, 30f))));

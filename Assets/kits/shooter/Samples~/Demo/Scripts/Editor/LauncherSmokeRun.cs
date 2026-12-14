@@ -672,7 +672,7 @@ namespace Shooter.Editor
 
             public void EndClient(ProjectileEndReason reason)
             {
-                _client.Ended(new ProjectileEndedMessage { ProjectileId = 0, Reason = reason });
+                _client.Ended(new ProjectileEndedMessage { ProjectileId = 0, Position = ExplosionCenter.ToNumerics(), Reason = reason });
             }
 
             public string CheckClient(Vector3 offlineEnd, float tolerance)
