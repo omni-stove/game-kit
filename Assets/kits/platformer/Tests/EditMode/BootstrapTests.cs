@@ -8,6 +8,7 @@ using UnityEditor;
 using UnityEngine;
 using DataFileSet = GameKit.Runtime.DataFileSet;
 using Object = UnityEngine.Object;
+using Progress = Platformer.Core.Progress;
 
 namespace Platformer.Tests
 {
