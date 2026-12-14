@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using System.Numerics;
-using GameKit.Core;
 using NUnit.Framework;
 
 namespace Action3D.Core.Tests
