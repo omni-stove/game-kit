@@ -4,6 +4,7 @@ using System.Text.RegularExpressions;
 using GameKit.Core;
 using GameKit.Runtime;
 using Shooter.Core;
+using Shooter.Editor;
 using Shooter.Runtime;
 using NUnit.Framework;
 using UnityEngine;
@@ -267,6 +268,72 @@ namespace Shooter.Tests.EditMode
             Assert.Throws<InvalidOperationException>(() => _ = gun.Spec);
             Assert.Throws<ArgumentNullException>(() => gun.SetWeapon((WeaponSpec)null));
             Assert.Throws<ArgumentException>(() => _gun.ApplySpec(new VehicleWeaponSpec("other", 1)));
+        }
+
+        [Test]
+        public void ConfiguringAnotherWeaponAlsoSwapsTheDefinition()
+        {
+            var rifle = Definition("Rifle", TestWeapons.RifleSpec());
+            var handgun = Definition("Handgun", TestWeapons.HandgunSpec());
+            UseCatalog(rifle, handgun);
+            try
+            {
+                _gun.SetWeapon(rifle);
+                Assert.That(_gun.Definition, Is.SameAs(rifle));
+
+                _vehicle.Configure(Spec(TestWeapons.HandgunId, 1), new WeaponCatalog(new[] { TestWeapons.RifleSpec(), TestWeapons.HandgunSpec() }));
+
+                Assert.That(_gun.WeaponSpec.Id, Is.EqualTo(TestWeapons.HandgunId));
+                Assert.That(_gun.Definition, Is.SameAs(handgun), "the shots must look and sound like the new weapon");
+            }
+            finally
+            {
+                GameContent.Use(null);
+            }
+        }
+
+        [Test]
+        public void SettingAWeaponSpecLooksUpItsDefinitionById()
+        {
+            var rifle = Definition("Rifle", TestWeapons.RifleSpec());
+            var handgun = Definition("Handgun", TestWeapons.HandgunSpec());
+            UseCatalog(handgun);
+            try
+            {
+                _gun.SetWeapon(rifle);
+                _gun.SetWeapon(TestWeapons.RifleSpec());
+                Assert.That(_gun.Definition, Is.SameAs(rifle), "a spec with the same id keeps the definition, even one missing from the catalog");
+
+                _gun.SetWeapon(TestWeapons.HandgunSpec());
+                Assert.That(_gun.Definition, Is.SameAs(handgun));
+
+                _gun.SetWeapon(TestWeapons.LauncherSpec());
+                Assert.That(_gun.Definition, Is.Null, "a weapon missing from the catalog must not keep the old weapon's definition");
+                Assert.That(_gun.WeaponSpec.Id, Is.EqualTo(TestWeapons.LauncherId));
+            }
+            finally
+            {
+                GameContent.Use(null);
+            }
+        }
+
+        private WeaponDefinition Definition(string name, WeaponSpec spec)
+        {
+            var definition = Track(ScriptableObject.CreateInstance<WeaponDefinition>());
+            definition.name = name;
+            WeaponAssets.Configure(definition, spec);
+            return definition;
+        }
+
+        private void UseCatalog(params WeaponDefinition[] weapons)
+        {
+            var catalog = Track(ScriptableObject.CreateInstance<WeaponCatalogAsset>());
+            catalog.name = "Catalog";
+            catalog.SetWeapons(weapons);
+            var content = Track(ScriptableObject.CreateInstance<GameContent>());
+            content.name = "VehicleWeapons";
+            content.WeaponCatalog = catalog;
+            GameContent.Use(content);
         }
 
         private static VehicleCombatSpec Spec(string weaponId, int seatIndex)

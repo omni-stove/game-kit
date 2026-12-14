@@ -33,6 +33,7 @@ namespace Shooter.Runtime
         private GameObject _visualPrefab;
         private PickupCollectMode _collectMode;
         private Rigidbody _body;
+        private Vector3 _lastVelocity;
         private float _flightSeconds;
         private float _stillSeconds;
         private bool _struck;
@@ -122,6 +123,7 @@ namespace Shooter.Runtime
                 thrown._visualPrefab = visualPrefab;
                 thrown._collectMode = collectMode;
                 thrown._body = body;
+                thrown._lastVelocity = body.linearVelocity;
                 return thrown;
             }
             catch
@@ -144,18 +146,26 @@ namespace Shooter.Runtime
 
         private void FixedUpdate()
         {
+            if (_body != null)
+            {
+                _lastVelocity = _body.linearVelocity;
+            }
+
             Advance(Time.fixedDeltaTime);
         }
 
+        // OnCollisionEnter の時には _body.linearVelocity は跳ね返った後の速さになっていて、正面から当てると向きが逆になる。
+        // 相手から見た速さ (relativeVelocity) は当たる前の向きを持つので、それを裏返して使う。
         private void OnCollisionEnter(Collision collision)
         {
             var point = collision.contactCount > 0 ? collision.GetContact(0).point : transform.position;
             var normal = collision.contactCount > 0 ? collision.GetContact(0).normal : -transform.forward;
-            Strike(collision.collider, point, normal);
+            Strike(collision.collider, point, normal, -collision.relativeVelocity);
         }
 
         // 最初に触れた物にだけ当たりを決める。跳ね返った先でもう一度当たると、1 回の投げで何人も倒せてしまう。
-        public bool Strike(Collider collider, Vector3 point, Vector3 normal)
+        // travel が無い (または 0 の) ときは、FixedUpdate で控えた当たる前の速さから向きを取る。
+        public bool Strike(Collider collider, Vector3 point, Vector3 normal, Vector3? travel = null)
         {
             if (_struck || HasLanded || collider == null)
             {
@@ -176,8 +186,7 @@ namespace Shooter.Runtime
                 return true;
             }
 
-            var velocity = _body != null ? _body.linearVelocity : transform.forward;
-            var direction = velocity.sqrMagnitude > 1e-6f ? velocity.normalized : transform.forward;
+            var direction = HitDirection(travel);
             Vector3? source = _thrower != null ? _thrower.transform.position : (Vector3?)null;
             Debug.Log(MeleeLog.ThrowHit(_throwerId, WeaponId, target.Id, _spec.Damage), this);
             // 投げた近接武器は弾 (属性を書く所) を持たないので、既定の属性として耐性を当てる。
@@ -204,6 +213,16 @@ namespace Shooter.Runtime
             }
 
             return true;
+        }
+
+        private Vector3 HitDirection(Vector3? travel)
+        {
+            if (travel.HasValue && travel.Value.sqrMagnitude > 1e-6f)
+            {
+                return travel.Value.normalized;
+            }
+
+            return _lastVelocity.sqrMagnitude > 1e-6f ? _lastVelocity.normalized : transform.forward;
         }
 
         public bool Advance(float deltaSeconds)

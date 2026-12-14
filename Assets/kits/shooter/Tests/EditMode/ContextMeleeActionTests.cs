@@ -299,6 +299,51 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
+        public void ADownedEnemyIsExecuted()
+        {
+            _context.Selector.Register(ContextMeleeMove.Execute(new ExecutionSpec(1f, 2.5f)));
+            _enemy.Kill();
+            _enemy.SetDowned(true);
+
+            Assert.That(_context.TryBegin(), Is.False, "without an ExecutionRunner a downed body is not the execution's target");
+            Assert.That(_context.IsPerforming, Is.False);
+        }
+
+        [Test]
+        public void AnEnemyGettingUpOrDyingForGoodEndsTheExecution()
+        {
+            _context.Selector.Register(ContextMeleeMove.Execute(new ExecutionSpec(1f, 2.5f)));
+            _enemy.Kill();
+            Assert.That(_context.TryBegin(), Is.False, "a body that is dead but not downed is not a target");
+
+            _enemy.SetDowned(true);
+            Assert.That(_context.TryBegin(), Is.False, "without an ExecutionRunner the downed body is not a target either");
+
+            _enemy.SetDowned(false);
+            Assert.That(_context.TryBegin(), Is.False);
+            Assert.That(_context.IsPerforming, Is.False);
+        }
+
+        [Test]
+        public void OnlyAMoveThatNeedsTheDownCanTargetADownedBody()
+        {
+            var execute = ContextMeleeMove.Execute(new ExecutionSpec(1f, 2.5f));
+            var finisher = ContextMeleeMove.Finisher(_melee.Spec);
+
+            Assert.That(ContextMeleeAction.CanTarget(_enemy, execute), Is.True, "a living target suits any move");
+            Assert.That(ContextMeleeAction.CanTarget(_enemy, finisher), Is.True);
+
+            _enemy.Kill();
+            _enemy.SetDowned(true);
+            Assert.That(ContextMeleeAction.CanTarget(_enemy, execute), Is.True);
+            Assert.That(ContextMeleeAction.CanTarget(_enemy, finisher), Is.False);
+
+            _enemy.SetDowned(false);
+            Assert.That(ContextMeleeAction.CanTarget(_enemy, execute), Is.False);
+            Assert.That(ContextMeleeAction.CanTarget(null, execute), Is.False);
+        }
+
+        [Test]
         public void ThePresenterHearsTheMove()
         {
             var presenter = new RecordingPresenter();

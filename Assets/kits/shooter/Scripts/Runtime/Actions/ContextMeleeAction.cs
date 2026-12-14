@@ -220,7 +220,9 @@ namespace Shooter.Runtime
                 return false;
             }
 
-            if (!MeleeStrike.TryFind(transform, transform.position, _melee.AimForward(), spec, _melee.HitMask, out var hit))
+            var runner = FindFirstObjectByType<ExecutionRunner>();
+            var includeDowned = HasDownedMove() && runner != null;
+            if (!MeleeStrike.TryFind(transform, transform.position, _melee.AimForward(), spec, _melee.HitMask, out var hit, includeDowned: includeDowned))
             {
                 return false;
             }
@@ -229,7 +231,9 @@ namespace Shooter.Runtime
             var move = _selector.Select(situation);
 
             // ゲームが Selector に足した処刑 (execute) は SyncMoves が外せないので、選んだ後にルールで断る。
-            if (move != null && !Allows(move.Id))
+            // 同じ側のダウンは Resolve が処刑に回さないので、技を始めて縛られる前にここで断る。
+            // 倒れた体は ExecutionRunner が確定できるときだけ相手にする (Resolve が倒し切れる口はそこだけ)。
+            if (move != null && (!Allows(move.Id) || !CanTarget(hit.Target, move) || IsDownedAlly(hit.Target) || !CanExecuteTarget(runner, hit.Target)))
             {
                 move = null;
             }
@@ -242,6 +246,57 @@ namespace Shooter.Runtime
 
             Begin(move, hit.Target);
             return true;
+        }
+
+        private bool CanExecuteTarget(ExecutionRunner runner, Damageable target)
+        {
+            if (target == null || !target.IsDowned)
+            {
+                return true;
+            }
+
+            var executor = SideMember.Of(gameObject);
+            var victim = SideMember.Of(target.gameObject);
+            return runner != null && executor != null && victim != null && runner.CanExecuteDowned(executor, victim);
+        }
+
+        private bool IsDownedAlly(Damageable target)
+        {
+            if (target == null || !target.IsDowned)
+            {
+                return false;
+            }
+
+            var self = SideMember.Of(gameObject);
+            var other = SideMember.Of(target.gameObject);
+            return self != null && other != null && self.IsAllyOf(other);
+        }
+
+        // 処刑の技が無いのに倒れた体を候補に入れると、その奥の生きた相手への技が選ばれなくなるので、技があるときだけ入れる。
+        private bool HasDownedMove()
+        {
+            var moves = _selector.Moves;
+            for (var i = 0; i < moves.Count; i++)
+            {
+                if ((moves[i].Required & ContextMeleeConditions.TargetDowned) != 0 && Allows(moves[i].Id))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        // ダウンは体力 0 のまま倒れている状態で IsDead でもあるので、IsDead だけで見ると処刑の技 (TargetDowned を要る技) が相手を失う。
+        // ダウンを要らない技は、倒れた体に当てないよう IsDead ではじく。
+        internal static bool CanTarget(Damageable target, ContextMeleeMove move)
+        {
+            if (target == null || move == null)
+            {
+                return false;
+            }
+
+            return !target.IsDead || (target.IsDowned && (move.Required & ContextMeleeConditions.TargetDowned) != 0);
         }
 
         public ContextMeleeConditions Observe(Damageable target)
@@ -318,7 +373,7 @@ namespace Shooter.Runtime
                 return;
             }
 
-            if (_target == null || _target.IsDead)
+            if (!CanTarget(_target, _run.Move))
             {
                 Stop(ContextMeleeInterruption.TargetLost, true);
                 return;
@@ -576,6 +631,18 @@ namespace Shooter.Runtime
             }
 
             var killed = target != null && target.IsDead;
+            if (target != null && target.IsDowned && target.IsDead)
+            {
+                // ダウンした体はダメージが入らないので、モードの処刑の口で倒し切る。ダウンを持つ他のモードを
+                // 直接 SetDowned で書き換えると食い違うため、口が無いときは確定させない。同じ側は Interact が蘇生に回すので呼ばない。
+                var executor = SideMember.Of(gameObject);
+                var victim = SideMember.Of(target.gameObject);
+                var runner = FindFirstObjectByType<ExecutionRunner>();
+                killed = runner != null && executor != null && victim != null
+                    && !executor.IsAllyOf(victim)
+                    && runner.ExecuteDowned(executor, victim);
+            }
+
             Debug.Log(ContextMeleeLog.Resolved(AttackerId, target != null ? target.Id : string.Empty, move.Id, move.Outcome, damage, killed), this);
 
             if (!killed && target != null)
