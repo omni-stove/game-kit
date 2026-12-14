@@ -115,6 +115,32 @@ namespace Shooter.Core.Tests
         }
 
         [Test]
+        public void AHeatWeaponFiresAfterSwitchingTheAmmoType()
+        {
+            var spec = new WeaponSpec(
+                _rifleId,
+                null,
+                WeaponCategory.AssaultRifle,
+                ammo: new AmmoSpec(5, 10, 1f, kind: AmmoKind.Heat, heat: new HeatSpec(0.2f, 0.5f, 0.25f, 1f)),
+                ammoTypes: new[]
+                {
+                    new AmmoTypeSpec("00000000-0000-4000-8000-0000000000b1", "ammo.plasma.standard"),
+                    new AmmoTypeSpec("00000000-0000-4000-8000-0000000000b2", "ammo.plasma.charged"),
+                });
+            var weapon = new ServerWeapon(spec);
+            var reloads = 0;
+            weapon.ReloadStarted += _ => reloads++;
+
+            Assert.That(weapon.TrySwitchAmmoType(), Is.True);
+            Assert.That(weapon.AmmoInMagazine, Is.Zero);
+
+            Assert.That(weapon.TryFire(), Is.EqualTo(ShotRejection.None));
+            Assert.That(weapon.HeatFraction, Is.EqualTo(0.2f));
+            Assert.That(weapon.AmmoTypes.Index, Is.EqualTo(1));
+            Assert.That(reloads, Is.Zero);
+        }
+
+        [Test]
         public void FiringTheLastRoundStartsReloadAutomatically()
         {
             var weapon = new ServerWeapon(Spec());
