@@ -16,7 +16,7 @@ namespace Shooter.NetV2
         private readonly Func<IMessage, bool> _send;
         private readonly SpectateRequestMessage _request = new SpectateRequestMessage();
         private readonly Dictionary<int, Remote> _remotes = new Dictionary<int, Remote>();
-        private readonly HashSet<int> _present = new HashSet<int>();
+        private readonly RemoteTrackSet<RemotePose> _tracks = RemotePose.CreateTrackSet();
         private readonly List<int> _gone = new List<int>();
         private readonly List<SpectateCandidate> _candidates = new List<SpectateCandidate>();
         private readonly InterpolationClock _clock;
@@ -56,7 +56,6 @@ namespace Shooter.NetV2
             _deathCamera = snapshot.Match.Rules.DeathCamera;
             Round = snapshot.Match.HasRound ? snapshot.Match.Round : (RoundPhase?)null;
             _hasSelf = false;
-            _present.Clear();
             var players = snapshot.Players;
             for (var i = 0; i < players.Count; i++)
             {
@@ -69,7 +68,6 @@ namespace Shooter.NetV2
                     continue;
                 }
 
-                _present.Add(row.PlayerId);
                 if (!_remotes.TryGetValue(row.PlayerId, out var remote))
                 {
                     remote = new Remote();
@@ -78,26 +76,18 @@ namespace Shooter.NetV2
 
                 remote.Team = row.Team;
                 remote.IsAlive = row.Health > 0 || row.Downed.IsDowned;
-
-                // 隠れた行の位置は空なので記録に入れず、見え直した tick から記録し直す (ClientMatch と同じ)
                 if (row.Concealed)
                 {
-                    remote.Track.Clear();
-                    continue;
+                    _tracks.Hide(row.PlayerId);
                 }
-
-                remote.Track.Record(snapshot.Tick, RemotePose.From(row));
+                else
+                {
+                    _tracks.Record(row.PlayerId, snapshot.Tick, RemotePose.From(row));
+                }
             }
 
             _gone.Clear();
-            foreach (var id in _remotes.Keys)
-            {
-                if (!_present.Contains(id))
-                {
-                    _gone.Add(id);
-                }
-            }
-
+            _tracks.RemoveUnseen(_gone);
             foreach (var id in _gone)
             {
                 _remotes.Remove(id);
@@ -153,8 +143,7 @@ namespace Shooter.NetV2
             eye = default;
             yaw = 0f;
             var target = TargetId;
-            if (!target.HasValue || !_remotes.TryGetValue(target.Value, out var remote)
-                || !remote.Track.TrySample(_clock.RenderTick, out var pose))
+            if (!target.HasValue || !_tracks.TrySample(target.Value, _clock.RenderTick, out var pose))
             {
                 return false;
             }
@@ -167,6 +156,7 @@ namespace Shooter.NetV2
         public bool Reset()
         {
             _remotes.Clear();
+            _tracks.Clear();
             _newestTick = -1;
             _hasSelf = false;
             _target = null;
@@ -224,8 +214,6 @@ namespace Shooter.NetV2
 
         private sealed class Remote
         {
-            public RemoteTrack<RemotePose> Track { get; } = RemotePose.CreateTrack();
-
             public Team Team { get; set; }
 
             public bool IsAlive { get; set; }

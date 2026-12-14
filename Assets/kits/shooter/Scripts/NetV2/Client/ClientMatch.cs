@@ -15,9 +15,7 @@ namespace Shooter.NetV2
         private readonly OwnerPrediction _prediction;
         private readonly TickClock _clock;
         private readonly InputMessage _input = new InputMessage();
-        private readonly Dictionary<int, RemoteTrack<RemotePose>> _remotes = new Dictionary<int, RemoteTrack<RemotePose>>();
-        private readonly HashSet<int> _present = new HashSet<int>();
-        private readonly HashSet<int> _concealed = new HashSet<int>();
+        private readonly RemoteTrackSet<RemotePose> _remotes = RemotePose.CreateTrackSet();
         private readonly List<int> _gone = new List<int>();
         private int _nextTick;
         private CharacterLungeState _queuedLunge;
@@ -66,7 +64,7 @@ namespace Shooter.NetV2
 
         public CharacterMotorState LocalState => _prediction.Current;
 
-        public IEnumerable<int> RemotePlayerIds => _remotes.Keys;
+        public IEnumerable<int> RemotePlayerIds => _remotes.Ids;
 
         public int Corrections { get; private set; }
 
@@ -203,25 +201,19 @@ namespace Shooter.NetV2
 
         public bool TrySampleRemote(int playerId, out RemotePose pose)
         {
-            pose = default;
-            return !_concealed.Contains(playerId)
-                && _remotes.TryGetValue(playerId, out var track)
-                && track.TrySample(Interpolation.RenderTick, out pose);
+            return _remotes.TrySample(playerId, Interpolation.RenderTick, out pose);
         }
 
         // 隠れた相手は名簿に残したまま (PlayerRemoved を出さず)、体だけを描かない
         public bool IsConcealed(int playerId)
         {
-            return _concealed.Contains(playerId);
+            return _remotes.IsHidden(playerId);
         }
 
         // 置き直された人が前の位置から滑って見えないよう、補間の記録を捨てる。
         public void ForgetRemoteHistory(int playerId)
         {
-            if (_remotes.TryGetValue(playerId, out var track))
-            {
-                track.Clear();
-            }
+            _remotes.Forget(playerId);
         }
 
         public void Detach()
@@ -239,36 +231,18 @@ namespace Shooter.NetV2
         {
             Vehicles.Apply(snapshot);
             var players = snapshot.Players;
-            _present.Clear();
             for (var i = 0; i < players.Count; i++)
             {
                 ref var row = ref players[i];
-                _present.Add(row.PlayerId);
                 if (row.PlayerId == _client.PlayerId)
                 {
                     ReconcileOwn(snapshot, row);
                     continue;
                 }
 
-                var added = !_remotes.TryGetValue(row.PlayerId, out var track);
-                if (added)
-                {
-                    track = RemotePose.CreateTrack();
-                    _remotes.Add(row.PlayerId, track);
-                }
-
-                // 隠れた行の位置は空なので記録に入れない。記録を捨てておくのは、見え直したとき隠れる前の位置から滑って見えないよう、その tick から記録し直すため
-                if (row.Concealed)
-                {
-                    _concealed.Add(row.PlayerId);
-                    track.Clear();
-                }
-                else
-                {
-                    _concealed.Remove(row.PlayerId);
-                    track.Record(snapshot.Tick, RemotePose.From(row));
-                }
-
+                var added = row.Concealed
+                    ? _remotes.Hide(row.PlayerId)
+                    : _remotes.Record(row.PlayerId, snapshot.Tick, RemotePose.From(row));
                 if (added)
                 {
                     PlayerAdded?.Invoke(row.PlayerId);
@@ -276,18 +250,9 @@ namespace Shooter.NetV2
             }
 
             _gone.Clear();
-            foreach (var id in _remotes.Keys)
-            {
-                if (!_present.Contains(id))
-                {
-                    _gone.Add(id);
-                }
-            }
-
+            _remotes.RemoveUnseen(_gone);
             foreach (var id in _gone)
             {
-                _remotes.Remove(id);
-                _concealed.Remove(id);
                 PlayerRemoved?.Invoke(id);
             }
         }

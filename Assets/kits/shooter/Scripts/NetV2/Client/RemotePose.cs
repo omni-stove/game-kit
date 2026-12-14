@@ -125,6 +125,11 @@ namespace Shooter.NetV2
             return new RemoteTrack<RemotePose>(Lerp, capacity);
         }
 
+        public static RemoteTrackSet<RemotePose> CreateTrackSet(int capacity = RemoteTrack<RemotePose>.DefaultCapacity)
+        {
+            return new RemoteTrackSet<RemotePose>(Lerp, capacity);
+        }
+
         // しゃがみ・泳ぎ・壁走り・パラシュート・パルクールの動き・ウェポンライトは補間で切り替わらないので、前の記録の値を使う。リーンと銃の下げ具合は量なので位置と同じく補間する。
         public static RemotePose Lerp(RemotePose before, RemotePose after, float t)
         {
