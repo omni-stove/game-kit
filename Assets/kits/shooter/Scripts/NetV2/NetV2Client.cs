@@ -396,7 +396,7 @@ namespace Shooter.NetV2
 
             _structures = new NetV2Structures(this);
             _vehicles = new NetV2Vehicles(this);
-            _weaponHooks = new ClientWeaponHooks(_weapons.SpecFor);
+            _weaponHooks = new ClientWeaponHooks(_weapons.SpecFor, KitTuning.NetClient);
             _weaponHooks.StatusEffects.Started += ShowStatusEffect;
             _weaponHooks.StatusEffects.Ended += HideStatusEffect;
             _weaponHooks.AreaEffects.Started += ShowArea;

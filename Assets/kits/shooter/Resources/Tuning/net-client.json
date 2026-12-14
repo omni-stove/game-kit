@@ -1,4 +1,5 @@
 {
   "chatCapacity": 50,
-  "netStatsIntervalSeconds": 1
+  "netStatsIntervalSeconds": 1,
+  "predictedEndDistance": 5
 }
