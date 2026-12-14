@@ -1,11 +1,10 @@
 using System;
 using GameKit.Core;
 using GameKit.Runtime;
-using Shooter.Core;
 
 namespace Shooter.Runtime
 {
-    // core の StashStore は山の並びだけを読み書きし、持ち物庫 (Shooter.Core.Stash) を知らないので、組み立てはここで行う。
+    // core の StashStore は山の並びだけを読み書きし、保存が無いときの最初の持ち物 (StashSpec) をどう入れるかを持たないので、Stash の組み立てはここで行う。
     public static class StashStoreExtensions
     {
         public static Stash Load(this StashStore store, StashSpec spec, ItemCatalog catalog)

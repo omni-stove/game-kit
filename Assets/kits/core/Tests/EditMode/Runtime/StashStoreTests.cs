@@ -14,18 +14,27 @@ namespace GameKit.Runtime.Tests
         private const string _bandage = "5b0c55a4-8f0e-4a43-9c55-0b1f3ad1e002";
 
         private StashStore _store;
+        private StashStore _moving;
 
         [SetUp]
         public void SetUp()
         {
             // 本物の持ち物庫 (DefaultKey) を壊さないよう、テストごとに別のキーを使う。
-            _store = new StashStore("GameKit.Tests.Stash." + Guid.NewGuid().ToString("N"));
+            var id = Guid.NewGuid().ToString("N");
+            _store = new StashStore("GameKit.Tests.Stash." + id);
+            _moving = new StashStore("GameKit.Tests.Stash.New." + id, "GameKit.Tests.Stash.Old." + id);
         }
 
         [TearDown]
         public void TearDown()
         {
             _store.Delete();
+            _moving.Delete();
+        }
+
+        private static string Json(string itemId, int count)
+        {
+            return "{\"version\":1,\"stacks\":[{\"itemId\":\"" + itemId + "\",\"count\":" + count + "}]}";
         }
 
         private static void AssertStacks(IReadOnlyList<StashEntry> stacks, params (string ItemId, int Count)[] expected)
@@ -41,11 +50,84 @@ namespace GameKit.Runtime.Tests
         [Test]
         public void UsesItsOwnKey()
         {
-            Assert.That(StashStore.DefaultKey, Is.EqualTo("Shooter.Stash"), "the key the shooter kit saved under before the move");
+            Assert.That(StashStore.DefaultKey, Is.EqualTo("GameKit.Stash"));
+            Assert.That(StashStore.LegacyDefaultKey, Is.EqualTo("Shooter.Stash"), "the key the shooter kit saved under before the move");
             Assert.That(new StashStore().Key, Is.EqualTo(StashStore.DefaultKey));
+            Assert.That(new StashStore().LegacyKey, Is.EqualTo(StashStore.LegacyDefaultKey));
+            Assert.That(_store.LegacyKey, Is.Null, "a store given only its key moves nothing");
             Assert.That(_store.BrokenKey, Is.EqualTo(_store.Key + ".broken"));
             Assert.Throws<ArgumentNullException>(() => new StashStore(null));
             Assert.Throws<ArgumentException>(() => new StashStore(string.Empty));
+            Assert.Throws<ArgumentException>(() => new StashStore("a", string.Empty));
+            Assert.Throws<ArgumentException>(() => new StashStore("a", "a"));
+        }
+
+        [Test]
+        public void ASaveUnderTheOldKeyIsMovedToTheNewKeyAndLoaded()
+        {
+            PlayerPrefs.SetString(_moving.LegacyKey, Json(_ammo, 20));
+            Assert.That(_moving.HasSave, Is.True, "the old save counts before it is moved");
+            LogAssert.Expect(LogType.Log, "[Stash] moved the saved stash from '" + _moving.LegacyKey + "' to '" + _moving.Key + "'");
+
+            Assert.That(_moving.TryLoad(10, out var stacks), Is.True);
+
+            AssertStacks(stacks, (_ammo, 20));
+            Assert.That(PlayerPrefs.GetString(_moving.Key), Is.EqualTo(Json(_ammo, 20)));
+            Assert.That(PlayerPrefs.HasKey(_moving.LegacyKey), Is.False);
+            LogAssert.NoUnexpectedReceived();
+        }
+
+        [Test]
+        public void TheNewKeyWinsOverTheOldKeyAndTheOldKeyIsLeftAlone()
+        {
+            PlayerPrefs.SetString(_moving.Key, Json(_bandage, 3));
+            PlayerPrefs.SetString(_moving.LegacyKey, Json(_ammo, 20));
+
+            Assert.That(_moving.MoveLegacySave(), Is.False);
+            Assert.That(_moving.TryLoad(10, out var stacks), Is.True);
+
+            AssertStacks(stacks, (_bandage, 3));
+            Assert.That(PlayerPrefs.GetString(_moving.LegacyKey), Is.EqualTo(Json(_ammo, 20)));
+            LogAssert.NoUnexpectedReceived();
+        }
+
+        [Test]
+        public void NothingIsMovedWithoutAnOldSave()
+        {
+            Assert.That(_moving.MoveLegacySave(), Is.False);
+            Assert.That(_moving.TryLoad(10, out var stacks), Is.False);
+
+            Assert.That(stacks, Is.Null);
+            Assert.That(PlayerPrefs.HasKey(_moving.Key), Is.False);
+            Assert.That(_moving.HasSave, Is.False);
+            LogAssert.NoUnexpectedReceived();
+        }
+
+        [Test]
+        public void ABrokenOldSaveIsMovedAndKeptAsTheBrokenCopyOfTheNewKey()
+        {
+            PlayerPrefs.SetString(_moving.LegacyKey, "{not json");
+            LogAssert.Expect(LogType.Log, new Regex(@"^\[Stash\] moved "));
+            LogAssert.Expect(LogType.Warning, new Regex(@"^\[Stash\] .*not valid JSON.*\.broken"));
+
+            Assert.That(_moving.TryLoad(10, out var stacks), Is.False);
+
+            Assert.That(stacks, Is.Null);
+            Assert.That(PlayerPrefs.GetString(_moving.BrokenKey), Is.EqualTo("{not json"));
+            Assert.That(PlayerPrefs.HasKey(_moving.LegacyKey), Is.False);
+        }
+
+        [Test]
+        public void DeleteAlsoRemovesTheOldSaveSoItDoesNotComeBack()
+        {
+            PlayerPrefs.SetString(_moving.LegacyKey, Json(_ammo, 20));
+            PlayerPrefs.SetString(_moving.LegacyKey + StashStore.BrokenSuffix, "{not json");
+
+            _moving.Delete();
+
+            Assert.That(PlayerPrefs.HasKey(_moving.LegacyKey), Is.False);
+            Assert.That(PlayerPrefs.HasKey(_moving.LegacyKey + StashStore.BrokenSuffix), Is.False);
+            Assert.That(_moving.TryLoad(10, out _), Is.False);
         }
 
         [Test]
