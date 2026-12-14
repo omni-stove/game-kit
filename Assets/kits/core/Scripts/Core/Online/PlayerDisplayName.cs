@@ -1,13 +1,15 @@
 using System;
 using System.Text;
 
-namespace Shooter.Core
+namespace GameKit.Core
 {
     // 名前はほかの人の画面にそのまま出るので、サーバーが受け取るときと名簿を読むときの両方で同じ決まりに通す
     public static class PlayerDisplayName
     {
-        // Core からは Protocol を参照できないので、ここに置いて ConnectRequestMessage.MaxDisplayNameBytes から使う
         public const int MaxBytes = 64;
+
+        // 名前を 1 文字 3 バイトで数えても MaxBytes に収まり、長さの上限の内なら送れない名前が出ないようにする
+        public const int MaxLength = MaxBytes / 3;
 
         private static readonly UTF8Encoding _utf8 = new UTF8Encoding(false, true);
 
@@ -79,10 +81,10 @@ namespace Shooter.Core
 
         private static void RequireMaxLength(int maxLength)
         {
-            if (maxLength < 1 || maxLength > NetMatchSettings.MaxMaxDisplayNameLength)
+            if (maxLength < 1 || maxLength > MaxLength)
             {
                 throw new ArgumentOutOfRangeException(
-                    nameof(maxLength), maxLength, nameof(maxLength) + " must be between 1 and " + NetMatchSettings.MaxMaxDisplayNameLength);
+                    nameof(maxLength), maxLength, nameof(maxLength) + " must be between 1 and " + MaxLength);
             }
         }
     }

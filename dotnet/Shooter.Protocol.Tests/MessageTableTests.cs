@@ -134,8 +134,6 @@ namespace Shooter.Protocol.Tests
             Assert.That(MessageIds.ConnectAccepted, Is.EqualTo(ConnectionMessageIds.ConnectAccepted));
             Assert.That(MessageIds.ConnectRejected, Is.EqualTo(ConnectionMessageIds.ConnectRejected));
             Assert.That(MessageIds.ServerDisconnecting, Is.EqualTo(ConnectionMessageIds.ServerDisconnecting));
-            Assert.That(MessageIds.NetStatsProbe, Is.EqualTo(ConnectionMessageIds.NetStatsProbe));
-            Assert.That(MessageIds.NetStatsEcho, Is.EqualTo(ConnectionMessageIds.NetStatsEcho));
             Assert.That(MessageIds.AntiCheatToServer, Is.EqualTo(ConnectionMessageIds.AntiCheatToServer));
             Assert.That(MessageIds.AntiCheatToClient, Is.EqualTo(ConnectionMessageIds.AntiCheatToClient));
             Assert.That(

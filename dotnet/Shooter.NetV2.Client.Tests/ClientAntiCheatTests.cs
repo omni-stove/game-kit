@@ -2,8 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using GameKit.Core;
+using GameKit.Net;
 using NUnit.Framework;
-using Shooter.Protocol;
 
 namespace Shooter.NetV2.Tests
 {

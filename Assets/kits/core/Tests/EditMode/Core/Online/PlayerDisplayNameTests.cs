@@ -1,11 +1,11 @@
 using System;
 using NUnit.Framework;
 
-namespace Shooter.Core.Tests
+namespace GameKit.Core.Tests
 {
     public sealed class PlayerDisplayNameTests
     {
-        private const int _max = NetMatchSettings.DefaultMaxDisplayNameLength;
+        private const int _max = 16;
 
         // An attribute argument must be a constant, and a raw U+2028 in the source would end the line.
         private static readonly string[] _separatorAndBidiNames =
@@ -72,16 +72,16 @@ namespace Shooter.Core.Tests
         [Test]
         public void TheLongestNameOfAnyLimitFitsTheBytesOfTheConnectRequest()
         {
-            var longest = new string('あ', NetMatchSettings.MaxMaxDisplayNameLength);
+            var longest = new string('あ', PlayerDisplayName.MaxLength);
 
-            Assert.That(NetMatchSettings.MaxMaxDisplayNameLength, Is.EqualTo(21));
+            Assert.That(PlayerDisplayName.MaxLength, Is.EqualTo(21));
             Assert.That(PlayerDisplayName.MaxBytes, Is.EqualTo(64));
-            Assert.That(PlayerDisplayName.Sanitize(longest, NetMatchSettings.MaxMaxDisplayNameLength), Is.EqualTo(longest));
+            Assert.That(PlayerDisplayName.Sanitize(longest, PlayerDisplayName.MaxLength), Is.EqualTo(longest));
         }
 
         [TestCase(0)]
         [TestCase(-1)]
-        [TestCase(NetMatchSettings.MaxMaxDisplayNameLength + 1)]
+        [TestCase(PlayerDisplayName.MaxLength + 1)]
         public void ALimitOutsideTheSettingsIsRefused(int maxLength)
         {
             Assert.Throws<ArgumentOutOfRangeException>(() => PlayerDisplayName.Sanitize("Ace", maxLength));

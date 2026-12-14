@@ -39,7 +39,7 @@ namespace Shooter.Server.Tests
             host.Start(Context());
             host.Tick(0.1f);
             host.OnConnected(new ConnectionId(7));
-            host.OnMessage(new ConnectionId(7), new NetStatsProbeMessage());
+            host.OnMessage(new ConnectionId(7), new WeaponLightRequestMessage());
             host.OnDisconnected(new ConnectionId(7));
             host.Stop();
 
@@ -47,7 +47,7 @@ namespace Shooter.Server.Tests
                 "a.Start", "b.Start",
                 "a.Tick1", "b.Tick1",
                 "a.Connected#7", "b.Connected#7",
-                "a.Message#7:" + MessageIds.NetStatsProbe, "b.Message#7:" + MessageIds.NetStatsProbe,
+                "a.Message#7:" + MessageIds.WeaponLightRequest, "b.Message#7:" + MessageIds.WeaponLightRequest,
                 "a.Disconnected#7", "b.Disconnected#7",
                 "b.Stop", "a.Stop")));
             Assert.That(host.State, Is.EqualTo(ServerHostState.Stopped));
@@ -136,7 +136,7 @@ namespace Shooter.Server.Tests
             Assert.Throws<ArgumentOutOfRangeException>(() => host.Tick(-1f));
             Assert.Throws<ArgumentOutOfRangeException>(() => host.Tick(float.NaN));
             Assert.Throws<ArgumentException>(() => host.OnConnected(ConnectionId.None));
-            Assert.Throws<ArgumentException>(() => host.OnMessage(ConnectionId.None, new NetStatsProbeMessage()));
+            Assert.Throws<ArgumentException>(() => host.OnMessage(ConnectionId.None, new WeaponLightRequestMessage()));
             Assert.Throws<ArgumentNullException>(() => host.OnMessage(new ConnectionId(1), null));
             Assert.That(host.TickCount, Is.Zero);
         }

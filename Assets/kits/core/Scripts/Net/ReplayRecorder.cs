@@ -4,10 +4,8 @@ using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using GameKit.Core;
-using GameKit.Net;
-using Shooter.Protocol;
 
-namespace Shooter.NetV2
+namespace GameKit.Net
 {
     public enum ReplayRecorderState
     {
@@ -17,34 +15,42 @@ namespace Shooter.NetV2
         Abandoned,
     }
 
-    // MatchClient と本物の通信路の間に挟み、届いた知らせをそのまま渡しながら tick 付きで残す。
-    // MatchClient から読み取らずに通信路の段で残すのは、再生でも同じ MatchClient に承認から順に読ませれば、
+    // クライアントと本物の通信路の間に挟み、届いた知らせをそのまま渡しながら tick 付きで残す。
+    // クライアントから読み取らずに通信路の段で残すのは、再生でも同じクライアントに承認から順に読ませれば、
     // 試合中と同じ部品がそのまま動くため (送る側は再生しないので、届いた側だけ残す)。
-    // ファイルは承認 (ConnectAcceptedMessage) が届いてから書き始める。マップ・自分の Id・tick の速さが承認で決まり、
+    // ファイルは承認が届いてから書き始める。マップ・自分の Id・tick の速さが承認で決まり、
     // 承認されなかった接続は残しても再生できないため。それまでの知らせは届いた時刻と一緒に覚えておく。
-    // IConnectionLoss を持つのは、挟んだことで中の通信路が測るロスを MatchClient から読めなくしないため。中が測れなければ false を返す。
+    // 承認の読み方とプロトコル版を受けるのは、承認メッセージの形と版がゲームごとに違うため。
+    // IConnectionLoss を持つのは、挟んだことで中の通信路が測るロスをクライアントから読めなくしないため。中が測れなければ false を返す。
     public sealed class ReplayRecorder : IMatchTransport, IConnectionLoss
     {
         public const int DefaultMaxPendingEvents = 512;
 
         private readonly IMatchTransport _inner;
         private readonly Stream _output;
+        private readonly ushort _protocolVersion;
+        private readonly ReplayAcceptanceReader _readAcceptance;
         private readonly string _clientVersion;
         private readonly Func<double> _seconds;
         private readonly Func<DateTime> _utcNow;
         private readonly Action<string> _log;
         private readonly int _maxPendingEvents;
-        private readonly MessageReader _reader = new MessageReader(Array.Empty<byte>());
-        private readonly ConnectAcceptedMessage _accepted = new ConnectAcceptedMessage();
         private readonly List<Pending> _pending = new List<Pending>();
+        private ReplayAcceptance _accepted;
         private ReplayWriter _writer;
         private double _startSeconds = double.NaN;
         private DateTime _startedAtUtc;
         private bool _outputClosed;
         private bool _disposed;
 
-        public ReplayRecorder(IMatchTransport inner, Stream output, string clientVersion, Action<string> log)
-            : this(inner, output, clientVersion, log, null, null, DefaultMaxPendingEvents)
+        public ReplayRecorder(
+            IMatchTransport inner,
+            Stream output,
+            ushort protocolVersion,
+            ReplayAcceptanceReader readAcceptance,
+            string clientVersion,
+            Action<string> log)
+            : this(inner, output, protocolVersion, readAcceptance, clientVersion, log, null, null, DefaultMaxPendingEvents)
         {
         }
 
@@ -52,6 +58,8 @@ namespace Shooter.NetV2
         public ReplayRecorder(
             IMatchTransport inner,
             Stream output,
+            ushort protocolVersion,
+            ReplayAcceptanceReader readAcceptance,
             string clientVersion,
             Action<string> log,
             Func<double> seconds,
@@ -65,6 +73,8 @@ namespace Shooter.NetV2
                 throw new ArgumentException("the replay output must be writable", nameof(output));
             }
 
+            _protocolVersion = protocolVersion;
+            _readAcceptance = readAcceptance ?? throw new ArgumentNullException(nameof(readAcceptance));
             _clientVersion = clientVersion ?? throw new ArgumentNullException(nameof(clientVersion));
             if (clientVersion.Length > ReplayFile.MaxTextLength)
             {
@@ -244,7 +254,7 @@ namespace Shooter.NetV2
             try
             {
                 header = new ReplayHeader(
-                    MatchProtocol.Version, _clientVersion, _accepted.Map, _startedAtUtc, _accepted.TickRate, _accepted.PlayerId);
+                    _protocolVersion, _clientVersion, _accepted.Map, _startedAtUtc, _accepted.TickRate, _accepted.PlayerId);
                 _writer = new ReplayWriter(_output, header, true);
             }
             catch (Exception e) when (IsWriteFailure(e) || e is ArgumentException)
@@ -296,19 +306,17 @@ namespace Shooter.NetV2
         {
             try
             {
-                _reader.Reset(payload);
-                if (_reader.ReadMessageId() != MessageIds.ConnectAccepted)
+                if (!_readAcceptance(payload, out var accepted))
                 {
                     return false;
                 }
 
-                _reader.ReadMessageBody(_accepted);
-                _reader.ExpectEnd();
+                _accepted = accepted;
                 return true;
             }
             catch (MessageReadException)
             {
-                // MatchClient も読めない承認は捨てるので、記録も始めない
+                // クライアントも読めない承認は捨てるので、記録も始めない
                 return false;
             }
         }

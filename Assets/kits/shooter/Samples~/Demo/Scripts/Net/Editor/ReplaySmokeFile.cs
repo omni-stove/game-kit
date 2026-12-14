@@ -42,7 +42,7 @@ namespace Shooter.Editor
             var inner = new ScriptedTransport();
             var output = new MemoryStream();
             var now = 0d;
-            var recorder = new ReplayRecorder(inner, output, version, _ => { }, () => now, () => recordedAtUtc);
+            var recorder = MatchReplays.CreateRecorder(inner, output, version, _ => { }, () => now, () => recordedAtUtc);
             try
             {
                 recorder.Connect(string.Empty, 0);
