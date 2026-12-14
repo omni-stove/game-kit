@@ -21,7 +21,9 @@ namespace GameKit.Core
             float unskippableSeconds = DefaultUnskippableSeconds,
             bool locksInput = DefaultLocksInput,
             string timeScaleReason = DefaultTimeScaleReason,
-            IReadOnlyList<CutsceneSubtitle> subtitles = null)
+            IReadOnlyList<CutsceneSubtitle> subtitles = null,
+            IReadOnlyList<CutsceneActorMove> moves = null,
+            IReadOnlyList<CutsceneActorMotion> motions = null)
         {
             Id = SpecLists.Id(id, nameof(id));
             if (shots == null)
@@ -49,6 +51,8 @@ namespace GameKit.Core
 
             TotalSeconds = total;
             Subtitles = SortedSubtitles(subtitles ?? Array.Empty<CutsceneSubtitle>(), total);
+            Moves = SortedMoves(moves ?? Array.Empty<CutsceneActorMove>(), total);
+            Motions = SortedMotions(motions ?? Array.Empty<CutsceneActorMotion>(), total);
         }
 
         public string Id { get; }
@@ -72,9 +76,112 @@ namespace GameKit.Core
 
         public float TotalSeconds { get; }
 
+        // 動き始めの早い順。
+        public IReadOnlyList<CutsceneActorMove> Moves { get; }
+
+        // 移り始めの早い順。
+        public IReadOnlyList<CutsceneActorMotion> Motions { get; }
+
+        public bool DirectsActors => Moves.Count > 0 || Motions.Count > 0;
+
         public CameraShot FindShot(string id)
         {
             return SpecLists.FindById(Shots, s => s.Id, id);
+        }
+
+        private static CutsceneActorMove[] SortedMoves(IReadOnlyList<CutsceneActorMove> moves, float totalSeconds)
+        {
+            var copy = new CutsceneActorMove[moves.Count];
+            for (var i = 0; i < copy.Length; i++)
+            {
+                var move = moves[i] ?? throw new ArgumentException(nameof(moves) + " must not contain null", nameof(moves));
+
+                // カットを飛ばしたときは終わりの時刻の姿勢に置くので、終わりより後まで続く移動は流したときと飛ばしたときで行き先が変わってしまう。
+                if (move.EndSeconds > totalSeconds)
+                {
+                    throw new ArgumentOutOfRangeException(
+                        nameof(moves), move.EndSeconds, "the move of '" + move.ActorId + "' to '" + move.ToAnchorId + "' ends after the cutscene ends");
+                }
+
+                copy[i] = move;
+            }
+
+            // 同じ時刻の並びを書いた順に保つよう、挿入で並べる。
+            for (var i = 1; i < copy.Length; i++)
+            {
+                var item = copy[i];
+                var j = i - 1;
+                while (j >= 0 && copy[j].AtSeconds > item.AtSeconds)
+                {
+                    copy[j + 1] = copy[j];
+                    j--;
+                }
+
+                copy[j + 1] = item;
+            }
+
+            // 同じ役者の移動が重なると、どちらの行き先に向かうかが決まらないので断る。
+            for (var i = 0; i < copy.Length; i++)
+            {
+                for (var j = i + 1; j < copy.Length; j++)
+                {
+                    if (string.Equals(copy[i].ActorId, copy[j].ActorId, StringComparison.Ordinal) && copy[j].AtSeconds < copy[i].EndSeconds)
+                    {
+                        throw new ArgumentException(
+                            "the moves of '" + copy[i].ActorId + "' to '" + copy[i].ToAnchorId + "' and to '" + copy[j].ToAnchorId + "' overlap",
+                            nameof(moves));
+                    }
+                }
+            }
+
+            return copy;
+        }
+
+        private static CutsceneActorMotion[] SortedMotions(IReadOnlyList<CutsceneActorMotion> motions, float totalSeconds)
+        {
+            var copy = new CutsceneActorMotion[motions.Count];
+            for (var i = 0; i < copy.Length; i++)
+            {
+                var motion = motions[i] ?? throw new ArgumentException(nameof(motions) + " must not contain null", nameof(motions));
+
+                // カットが終わってから移るモーションは流れずに捨てられるので、書き間違いとして断る。
+                if (motion.AtSeconds > totalSeconds)
+                {
+                    throw new ArgumentOutOfRangeException(
+                        nameof(motions), motion.AtSeconds, "the motion '" + motion.State + "' of '" + motion.ActorId + "' starts after the cutscene ends");
+                }
+
+                copy[i] = motion;
+            }
+
+            for (var i = 1; i < copy.Length; i++)
+            {
+                var item = copy[i];
+                var j = i - 1;
+                while (j >= 0 && copy[j].AtSeconds > item.AtSeconds)
+                {
+                    copy[j + 1] = copy[j];
+                    j--;
+                }
+
+                copy[j + 1] = item;
+            }
+
+            // 同じ役者の同じレイヤーに同じ時刻で 2 つあると、どちらのステートで残るかが決まらないので断る。
+            for (var i = 1; i < copy.Length; i++)
+            {
+                for (var j = i - 1; j >= 0 && copy[j].AtSeconds == copy[i].AtSeconds; j--)
+                {
+                    if (string.Equals(copy[j].ActorId, copy[i].ActorId, StringComparison.Ordinal) && copy[j].Layer == copy[i].Layer)
+                    {
+                        throw new ArgumentException(
+                            "the motions '" + copy[j].State + "' and '" + copy[i].State + "' of '" + copy[i].ActorId + "' start at the same time on layer " + copy[i].Layer,
+                            nameof(motions));
+                    }
+                }
+            }
+
+            return copy;
         }
 
         private static CutsceneSubtitle[] SortedSubtitles(IReadOnlyList<CutsceneSubtitle> subtitles, float totalSeconds)

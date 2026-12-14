@@ -14,6 +14,8 @@ namespace GameKit.Core
         public const string LocksInputItem = "locksInput";
         public const string TimeScaleReasonItem = "timeScaleReason";
         public const string SubtitlesItem = "subtitles";
+        public const string MovesItem = "moves";
+        public const string MotionsItem = "motions";
 
         public const string FromAnchorIdItem = "fromAnchorId";
         public const string SecondsItem = "seconds";
@@ -29,12 +31,18 @@ namespace GameKit.Core
         public const string TextKeyItem = "textKey";
         public const string AtSecondsItem = "atSeconds";
 
+        public const string ActorIdItem = "actorId";
+        public const string ToAnchorIdItem = "toAnchorId";
+        public const string StateItem = "state";
+        public const string FadeSecondsItem = "fadeSeconds";
+        public const string LayerItem = "layer";
+
         private const string _kind = "cutscene JSON";
 
         // 項目名はコンストラクターの引数名にそろえ、値の検査で断られた項目を ParamName から示せるようにする。
         public static IReadOnlyList<string> ItemNames { get; } = new[]
         {
-            IdItem, ShotsItem, SkippableItem, UnskippableSecondsItem, LocksInputItem, TimeScaleReasonItem, SubtitlesItem,
+            IdItem, ShotsItem, SkippableItem, UnskippableSecondsItem, LocksInputItem, TimeScaleReasonItem, SubtitlesItem, MovesItem, MotionsItem,
         };
 
         public static IReadOnlyList<string> ShotItemNames { get; } = new[]
@@ -47,6 +55,10 @@ namespace GameKit.Core
         public static IReadOnlyList<string> BlendItemNames { get; } = new[] { KindItem, SecondsItem };
 
         public static IReadOnlyList<string> SubtitleItemNames { get; } = new[] { TextKeyItem, AtSecondsItem };
+
+        public static IReadOnlyList<string> MoveItemNames { get; } = new[] { ActorIdItem, ToAnchorIdItem, AtSecondsItem, SecondsItem };
+
+        public static IReadOnlyList<string> ActorMotionItemNames { get; } = new[] { ActorIdItem, StateItem, AtSecondsItem, FadeSecondsItem, LayerItem };
 
         public static CutsceneSpec Parse(string text, string sourceName)
         {
@@ -69,10 +81,12 @@ namespace GameKit.Core
             var locksInput = fields.ReadBool(LocksInputItem, CutsceneSpec.DefaultLocksInput);
             var timeScaleReason = fields.ReadString(TimeScaleReasonItem, CutsceneSpec.DefaultTimeScaleReason);
             var subtitles = SpecJsonReader.ReadList(fields, SubtitlesItem, SubtitleItemNames, ReadSubtitle);
+            var moves = SpecJsonReader.ReadList(fields, MovesItem, MoveItemNames, ReadMove);
+            var motions = SpecJsonReader.ReadList(fields, MotionsItem, ActorMotionItemNames, ReadActorMotion);
             return SpecJsonReader.Build(
                 fields,
                 ItemNames,
-                () => new CutsceneSpec(id, shots, skippable, unskippableSeconds, locksInput, timeScaleReason, subtitles));
+                () => new CutsceneSpec(id, shots, skippable, unskippableSeconds, locksInput, timeScaleReason, subtitles, moves, motions));
         }
 
         private static CameraShot ReadShot(ServerDataJson.Fields entry)
@@ -111,6 +125,26 @@ namespace GameKit.Core
             var kind = blend.ToEnum<CameraBlendKind>(blend.ItemPath(KindItem), blend.Require(KindItem));
             var seconds = blend.ReadFloat(SecondsItem, kind == CameraBlendKind.Cut ? 0f : CameraBlend.DefaultSeconds);
             return SpecJsonReader.Build(blend, BlendItemNames, () => new CameraBlend(kind, seconds));
+        }
+
+        // 秒数を書き忘れて瞬間移動になったと気付けないよう、0 で置くときも seconds は書かせる。
+        private static CutsceneActorMove ReadMove(ServerDataJson.Fields entry)
+        {
+            var actorId = SpecJsonReader.RequireText(entry, ActorIdItem);
+            var toAnchorId = SpecJsonReader.RequireText(entry, ToAnchorIdItem);
+            var atSeconds = entry.ReadFloat(AtSecondsItem, 0f);
+            var seconds = entry.ToFloat(entry.ItemPath(SecondsItem), entry.Require(SecondsItem));
+            return SpecJsonReader.Build(entry, MoveItemNames, () => new CutsceneActorMove(actorId, toAnchorId, atSeconds, seconds));
+        }
+
+        private static CutsceneActorMotion ReadActorMotion(ServerDataJson.Fields entry)
+        {
+            var actorId = SpecJsonReader.RequireText(entry, ActorIdItem);
+            var state = SpecJsonReader.RequireText(entry, StateItem);
+            var atSeconds = entry.ReadFloat(AtSecondsItem, 0f);
+            var fadeSeconds = entry.ReadFloat(FadeSecondsItem, CutsceneActorMotion.DefaultFadeSeconds);
+            var layer = entry.ReadInt(LayerItem, CutsceneActorMotion.DefaultLayer);
+            return SpecJsonReader.Build(entry, ActorMotionItemNames, () => new CutsceneActorMotion(actorId, state, atSeconds, fadeSeconds, layer));
         }
 
         private static CutsceneSubtitle ReadSubtitle(ServerDataJson.Fields entry)

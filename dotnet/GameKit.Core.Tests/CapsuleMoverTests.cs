@@ -256,6 +256,38 @@ namespace GameKit.Core.Tests
         }
 
         [Test]
+        public void DoesNotHangOnTheTopEdgeOfAWallItFallsPast()
+        {
+            AddFloor();
+            _world.AddBox(new Vector3(-0.5f, 0f, -10f), new Vector3(0.5f, 4f, 10f));
+            var mover = NewMover(new Vector3(0.5f + (_radius * 0.98f), 6f, 0f));
+
+            for (var i = 0; i < 120; i++)
+            {
+                mover.Move(new Vector3(0f, _gravityStep, 0f));
+            }
+
+            Assert.That(mover.Position.Y, Is.EqualTo(_skin).Within(1e-3f));
+            Assert.That(mover.IsGrounded, Is.True);
+        }
+
+        [Test]
+        public void StandsOnTheTopEdgeOfAWallWhileTheCornerIsUnderfoot()
+        {
+            AddFloor();
+            _world.AddBox(new Vector3(-0.5f, 0f, -10f), new Vector3(0.5f, 4f, 10f));
+            var mover = NewMover(new Vector3(0.5f + (_radius * 0.6f), 6f, 0f));
+
+            for (var i = 0; i < 120; i++)
+            {
+                mover.Move(new Vector3(0f, _gravityStep, 0f));
+            }
+
+            Assert.That(mover.Position.Y, Is.GreaterThan(3.5f));
+            Assert.That(mover.IsGrounded, Is.True);
+        }
+
+        [Test]
         public void StopsUnderACeilingWhenMovingUp()
         {
             AddFloor();
