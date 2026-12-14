@@ -89,7 +89,7 @@ namespace Shooter.Editor
         // シーンを読み直しても Play Mode のドメインは読み直さないので、static に置けば読み直しをまたいで残る。
         private static int _persistence;
         private static double _persistenceStartedAt = -1d;
-        private static int _campaignBeforeReload;
+        private static EntityId _campaignBeforeReload;
         private static Dictionary<string, string> _expectedStates = new Dictionary<string, string>(StringComparer.Ordinal);
         private static string _persistenceProblem;
         private static int _restoredPlaced;
@@ -227,7 +227,7 @@ namespace Shooter.Editor
             _finished = false;
             _persistence = PersistencePending;
             _persistenceStartedAt = -1d;
-            _campaignBeforeReload = 0;
+            _campaignBeforeReload = EntityId.None;
             _expectedStates = new Dictionary<string, string>(StringComparer.Ordinal);
             _persistenceProblem = null;
             _restoredPlaced = 0;
@@ -457,7 +457,7 @@ namespace Shooter.Editor
             }
 
             // 読み直す前の CampaignRunner が消えるまでは、前のシーンを見ている。
-            if (campaign.GetInstanceID() == _campaignBeforeReload)
+            if (campaign.GetEntityId() == _campaignBeforeReload)
             {
                 return false;
             }
@@ -518,7 +518,7 @@ namespace Shooter.Editor
 
             var scene = SceneManager.GetActiveScene();
             Debug.Log($"{LogTag} saved {_expectedStates.Count} placed object states at checkpoint={checkpointId}; reloading '{scene.path}'");
-            _campaignBeforeReload = campaign.GetInstanceID();
+            _campaignBeforeReload = campaign.GetEntityId();
             _persistence = PersistenceReloading;
             SceneManager.LoadScene(scene.buildIndex);
             return false;

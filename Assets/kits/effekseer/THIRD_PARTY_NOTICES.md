@@ -1,6 +1,6 @@
 # Third-party notices
 
-This package calls Effekseer for Unity (https://github.com/effekseer/EffekseerForUnity), which the project installs as the `com.effekseer.effekseer` package from https://github.com/effekseer/EffekseerForUnity_Release. A game that ships Effekseer effects ships Effekseer under the license below.
+This package calls Effekseer for Unity (https://github.com/effekseer/EffekseerForUnity), which the project installs as the `org.effekseer.effekseerforunity` package from https://github.com/effekseer/EffekseerForUnity_Release. A game that ships Effekseer effects ships Effekseer under the license below.
 
 ## Effekseer
 

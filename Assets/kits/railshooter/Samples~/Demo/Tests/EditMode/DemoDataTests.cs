@@ -137,7 +137,7 @@ namespace RailShooter.Samples.Demo.Tests
         [Test]
         public void TheSampleInputActionsDriveTheKitControls()
         {
-            using (var controls = Controls.Load(DemoSceneBuilder.LoadFiles().InputActions.text))
+            using (var controls = Controls.Load(DemoSceneBuilder.LoadFiles()[ResourcePaths.InputActionsFile].text))
             {
                 Assert.That(controls.Actions.name, Is.EqualTo("RailShooterDemoInput"));
                 Assert.That(controls.Shot.bindings.Select(b => b.path), Has.Member("<Keyboard>/k"), "the sample adds K to shoot");

@@ -92,7 +92,11 @@ namespace Brawler.Core.Tests
         public void EveryStateHasItsOwnKey()
         {
             var keys = new System.Collections.Generic.HashSet<string>(StringComparer.Ordinal);
-            foreach (var state in Enum.GetValues<FighterState>())
+            // Unity の .NET には Enum.GetValues<TEnum>() が無いので、dotnet でだけ出る CA2263 を止める
+#pragma warning disable CA2263
+            var states = (FighterState[])Enum.GetValues(typeof(FighterState));
+#pragma warning restore CA2263
+            foreach (var state in states)
             {
                 Assert.That(keys.Add(FighterClips.KeyOf(state)), Is.True, state.ToString());
             }

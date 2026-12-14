@@ -2,7 +2,7 @@
   "name": "com.omnistove.game-kit.effekseer",
   "version": "0.1.0",
   "displayName": "Game Kit Effekseer",
-  "description": "Plays Effekseer effects (Effekseer for Unity, MIT, see THIRD_PARTY_NOTICES.md) through the Game Kit effect slot: an Effekseer Effect asset (Assets > Create > GameKit > Effekseer Effect) holds an imported .efkefc with its speed, scale, color and longest life, and goes into any slot that takes a prefab effect, whose handle stops the Effekseer effect and reports when it has ended. A demo builder (Tools > Game Kit > Effekseer Demo > Build Scene, or -executeMethod GameKit.Effekseer.Editor.EffekseerDemoBuilder.Build) lays out the sample effects of the Effekseer package in a scene that plays them over and over and logs each play with [Effekseer]. Its assemblies build only when the com.effekseer.effekseer package is installed.",
+  "description": "Plays Effekseer effects (Effekseer for Unity, MIT, see THIRD_PARTY_NOTICES.md) through the Game Kit effect slot: an Effekseer Effect asset (Assets > Create > GameKit > Effekseer Effect) holds an imported .efkefc with its speed, scale, color and longest life, and goes into any slot that takes a prefab effect, whose handle stops the Effekseer effect and reports when it has ended. A demo builder (Tools > Game Kit > Effekseer Demo > Build Scene, or -executeMethod GameKit.Effekseer.Editor.EffekseerDemoBuilder.Build) lays out the sample effects of the Effekseer package in a scene that plays them over and over and logs each play with [Effekseer]. Its assemblies build only when the org.effekseer.effekseerforunity package is installed.",
   "unity": "6000.6",
   "documentationUrl": "https://github.com/omni-stove/game-kit/blob/main/Assets/kits/effekseer/README.md",
   "dependencies": {

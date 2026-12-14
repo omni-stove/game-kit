@@ -136,7 +136,7 @@ namespace Rts.Core.Tests
             game.Step();
 
             Assert.That(game.TryFindUnit(target.Id, out _), Is.False);
-            Assert.That(game.Units, Does.Not.Contain(target));
+            Assert.That(game.Units, Has.No.Member(target));
             Assert.That(game.Events.Select(e => (e.Kind, e.EntityId)), Is.EqualTo(new[]
             {
                 (MatchEventKind.UnitDestroyed, target.Id),

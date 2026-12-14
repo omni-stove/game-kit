@@ -4,6 +4,7 @@ using Shooter.Runtime;
 using NUnit.Framework;
 using UnityEngine.UIElements;
 using Object = UnityEngine.Object;
+using VoiceText = Shooter.Runtime.VoiceText;
 
 namespace Shooter.Tests.EditMode
 {

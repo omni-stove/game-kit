@@ -3,6 +3,7 @@
     "rootNamespace": "GameKit.Navigation.Editor",
     "references": [
         "GameKit.Navigation",
+        "GameKit.Core",
         "GameKit.Runtime",
         "GameKit.Editor",
         "Unity.AI.Navigation"

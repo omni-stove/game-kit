@@ -111,7 +111,7 @@ namespace Action3D.Samples.Demo.Tests
         [Test]
         public void TheSampleInputActionsDriveTheKitControls()
         {
-            using (var controls = Controls.Load(DemoSceneBuilder.LoadFiles().InputActions.text))
+            using (var controls = Controls.Load(DemoSceneBuilder.LoadFiles()[ResourcePaths.InputActionsFile].text))
             {
                 Assert.That(controls.Actions.name, Is.EqualTo("Action3DDemoInput"));
                 Assert.That(controls.Jump.bindings.Select(b => b.path), Has.Member("<Keyboard>/j"), "the sample adds J to jump");

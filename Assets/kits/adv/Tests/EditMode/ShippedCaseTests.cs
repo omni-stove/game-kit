@@ -6,6 +6,7 @@ using Adv.Runtime;
 using GameKit.Core;
 using NUnit.Framework;
 using UnityEngine;
+using Match = System.Text.RegularExpressions.Match;
 using Object = UnityEngine.Object;
 
 namespace Adv.Tests

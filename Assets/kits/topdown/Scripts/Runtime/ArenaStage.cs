@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using GameKit.Runtime;
 using TopDown.Core;
 using UnityEngine;
+using Pose = TopDown.Core.Pose;
 
 namespace TopDown.Runtime
 {

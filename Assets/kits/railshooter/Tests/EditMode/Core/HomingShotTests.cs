@@ -133,7 +133,7 @@ namespace RailShooter.Core.Tests
             Assert.That(shot.SecondsLeft, Is.EqualTo(0.0625f));
 
             game.Step(InputFrame.None, _exactStep);
-            Assert.That(game.Shots, Does.Not.Contain(shot));
+            Assert.That(game.Shots, Has.No.Member(shot));
             Assert.That(shot.Projectile.IsAlive, Is.False);
         }
 

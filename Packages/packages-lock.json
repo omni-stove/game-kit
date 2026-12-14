@@ -54,7 +54,7 @@
     },
     "com.unity.burst": {
       "version": "2.0.0",
-      "depth": 1,
+      "depth": 0,
       "source": "builtin",
       "dependencies": {}
     },
@@ -67,7 +67,7 @@
     },
     "com.unity.collections": {
       "version": "6.6.0",
-      "depth": 1,
+      "depth": 0,
       "source": "builtin",
       "dependencies": {
         "com.unity.burst": "1.8.25",
@@ -135,7 +135,7 @@
     },
     "com.unity.mathematics": {
       "version": "1.4.0",
-      "depth": 1,
+      "depth": 0,
       "source": "builtin",
       "dependencies": {}
     },
@@ -232,7 +232,7 @@
     },
     "com.unity.test-framework.performance": {
       "version": "6.6.0",
-      "depth": 2,
+      "depth": 1,
       "source": "builtin",
       "dependencies": {
         "com.unity.test-framework": "1.1.33",
@@ -271,6 +271,13 @@
         "com.unity.modules.jsonserialize": "1.0.0"
       },
       "url": "https://packages.unity.com"
+    },
+    "org.effekseer.effekseerforunity": {
+      "version": "https://github.com/effekseer/EffekseerForUnity_Release.git?path=Assets/Effekseer#1808",
+      "depth": 0,
+      "source": "git",
+      "dependencies": {},
+      "hash": "f02f739f5910a4a14aac12a9a4a57022930e163f"
     },
     "com.unity.modules.accessibility": {
       "version": "1.0.0",

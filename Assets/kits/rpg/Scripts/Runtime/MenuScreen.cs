@@ -5,6 +5,7 @@ using GameKit.Core;
 using GameKit.Runtime;
 using Rpg.Core;
 using UnityEngine;
+using PartyMember = Rpg.Core.PartyMember;
 
 namespace Rpg.Runtime
 {

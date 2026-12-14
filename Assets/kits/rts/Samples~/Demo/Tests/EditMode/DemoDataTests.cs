@@ -7,6 +7,7 @@ using Rts.Core;
 using Rts.Runtime;
 using Rts.Samples.Demo.Editor;
 using UnityEngine;
+using FactionSpec = Rts.Core.FactionSpec;
 
 namespace Rts.Samples.Demo.Tests
 {
