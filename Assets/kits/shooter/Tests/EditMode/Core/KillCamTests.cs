@@ -333,26 +333,38 @@ namespace Shooter.Core.Tests
         [Test]
         public void StatusCarriesTheKillerTheWeaponAndTheTimeLeft()
         {
-            var status = new KillCamStatus("Enemy-1", "rifle", 4f, 1f, 2f);
+            var status = new KillCamStatus(3, " enemy.name.sniper ", "rifle", 4f, 1f, 2f);
 
-            Assert.That(status.KillerName, Is.EqualTo("Enemy-1"));
+            Assert.That(status.HasKiller, Is.True);
+            Assert.That(status.KillerId, Is.EqualTo(3));
+            Assert.That(status.KillerNameKey, Is.EqualTo("enemy.name.sniper"));
+            Assert.That(status.IsEnemyKiller, Is.True);
             Assert.That(status.WeaponId, Is.EqualTo("rifle"));
             Assert.That(status.DurationSeconds, Is.EqualTo(4f));
             Assert.That(status.ElapsedSeconds, Is.EqualTo(1f));
             Assert.That(status.Speed, Is.EqualTo(2f));
             Assert.That(status.Progress, Is.EqualTo(0.25f).Within(_tolerance));
             Assert.That(status.RemainingSeconds, Is.EqualTo(1.5f).Within(_tolerance), "three clip seconds at 2x");
-            Assert.That(status.ToString(), Is.EqualTo("killer=Enemy-1 weapon=rifle 1.00/4.00s at 2.00x"));
+            Assert.That(status.ToString(), Is.EqualTo("killer=3(enemy.name.sniper) weapon=rifle 1.00/4.00s at 2.00x"));
+
+            var player = new KillCamStatus(0, null, "rifle", 4f, 1f, 2f);
+            Assert.That(player.HasKiller, Is.True, "id 0 is a killer");
+            Assert.That(player.IsEnemyKiller, Is.False);
+            Assert.That(player.ToString(), Is.EqualTo("killer=0 weapon=rifle 1.00/4.00s at 2.00x"));
         }
 
         [Test]
         public void StatusClampsThePositionAndMovesAlongTheSameReplay()
         {
-            var status = new KillCamStatus(null, null, 2f, -1f, 1f);
-            Assert.That(status.KillerName, Is.Empty);
+            var status = new KillCamStatus(KillCamStatus.NoKiller, null, null, 2f, -1f, 1f);
+            Assert.That(status.HasKiller, Is.False);
+            Assert.That(status.KillerId, Is.EqualTo(KillCamStatus.NoKiller));
+            Assert.That(status.KillerNameKey, Is.Empty);
             Assert.That(status.WeaponId, Is.Empty);
             Assert.That(status.ElapsedSeconds, Is.EqualTo(0f));
-            Assert.That(default(KillCamStatus).KillerName, Is.Empty);
+            Assert.That(default(KillCamStatus).HasKiller, Is.False);
+            Assert.That(default(KillCamStatus).KillerId, Is.EqualTo(KillCamStatus.NoKiller));
+            Assert.That(default(KillCamStatus).KillerNameKey, Is.Empty);
             Assert.That(default(KillCamStatus).WeaponId, Is.Empty);
 
             var later = status.At(5f);
@@ -363,18 +375,18 @@ namespace Shooter.Core.Tests
             Assert.That(later.At(0f), Is.EqualTo(status));
             Assert.That(later.At(0f).GetHashCode(), Is.EqualTo(status.GetHashCode()));
 
-            Assert.That(new KillCamStatus("Turret", "", 0f, 0f, 1f).Progress, Is.EqualTo(1f), "an empty clip is already done");
+            Assert.That(new KillCamStatus(1, "", "", 0f, 0f, 1f).Progress, Is.EqualTo(1f), "an empty clip is already done");
         }
 
         [Test]
         public void StatusRejectsBrokenTimes()
         {
-            Assert.Throws<ArgumentOutOfRangeException>(() => new KillCamStatus("Enemy-1", "rifle", -1f, 0f, 1f));
-            Assert.Throws<ArgumentOutOfRangeException>(() => new KillCamStatus("Enemy-1", "rifle", float.NaN, 0f, 1f));
-            Assert.Throws<ArgumentOutOfRangeException>(() => new KillCamStatus("Enemy-1", "rifle", float.PositiveInfinity, 0f, 1f));
-            Assert.Throws<ArgumentOutOfRangeException>(() => new KillCamStatus("Enemy-1", "rifle", 1f, float.NaN, 1f));
-            Assert.Throws<ArgumentOutOfRangeException>(() => new KillCamStatus("Enemy-1", "rifle", 1f, 0f, 0f));
-            Assert.Throws<ArgumentOutOfRangeException>(() => new KillCamStatus("Enemy-1", "rifle", 1f, 0f, float.NaN));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new KillCamStatus(1, "", "rifle", -1f, 0f, 1f));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new KillCamStatus(1, "", "rifle", float.NaN, 0f, 1f));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new KillCamStatus(1, "", "rifle", float.PositiveInfinity, 0f, 1f));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new KillCamStatus(1, "", "rifle", 1f, float.NaN, 1f));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new KillCamStatus(1, "", "rifle", 1f, 0f, 0f));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new KillCamStatus(1, "", "rifle", 1f, 0f, float.NaN));
         }
 
         [Test]

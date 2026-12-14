@@ -163,7 +163,8 @@ namespace Shooter.NetV2.Tests
             var offer = _status.Horde.Offer;
             Assert.That(offer.HasValue, Is.True);
             Assert.That(offer.Value.Action, Is.EqualTo(HordeFortificationAction.Build));
-            Assert.That(offer.Value.StructureName, Is.EqualTo("Gate"));
+            Assert.That(offer.Value.FortificationId, Is.EqualTo(2));
+            Assert.That(offer.Value.NameKey, Is.EqualTo("Gate"));
             Assert.That(offer.Value.Cost, Is.EqualTo(40));
             Assert.That(offer.Value.Verdict, Is.EqualTo(HordePurchaseVerdict.Ok));
             Assert.That(offer.Value.KeyLabel, Is.EqualTo("F"));

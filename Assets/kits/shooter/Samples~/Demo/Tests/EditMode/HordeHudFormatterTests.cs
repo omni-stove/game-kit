@@ -9,8 +9,10 @@ namespace Shooter.Tests.EditMode
     public sealed class HordeHudFormatterTests
     {
         private const float RestSeconds = 5f;
+        private const string WallKey = HordeFortification.DefaultNameKey;
+        private const string BarricadeKey = "mode.horde.fortification.barricade";
 
-        private static readonly string[] _fightingLines = { "WAVE 1/2", "残りの敵 2", "通貨 20", "[E] Wall-North を直す (30)" };
+        private static readonly string[] _fightingLines = { "WAVE 1/2", "残りの敵 2", "通貨 20", "[E] 防壁 を直す (30)" };
         private static readonly string[] _awaitingLines = { "WAVE 1/2", "残りの敵 2", "通貨 20", "波を越えると復活" };
 
         [Test]
@@ -27,23 +29,36 @@ namespace Shooter.Tests.EditMode
             Assert.That(Localizer.Resolve(HordeHudFormatter.ReturnsAfterWave), Is.EqualTo("波を越えると復活"));
 
             Assert.That(
-                Localizer.Resolve(HordeHudFormatter.Prompt(Offer(HordeFortificationAction.Repair, "Wall-North", 30, HordePurchaseVerdict.Ok, "E"))),
-                Is.EqualTo("[E] Wall-North を直す (30)"));
+                Localizer.Resolve(HordeHudFormatter.Prompt(Offer(HordeFortificationAction.Repair, WallKey, 30, HordePurchaseVerdict.Ok, "E"))),
+                Is.EqualTo("[E] 防壁 を直す (30)"));
             Assert.That(
-                Localizer.Resolve(HordeHudFormatter.Prompt(Offer(HordeFortificationAction.Build, "Barricade NE", 40, HordePurchaseVerdict.Ok, null))),
-                Is.EqualTo("Barricade_NE を置く (40)"));
+                Localizer.Resolve(HordeHudFormatter.Prompt(Offer(HordeFortificationAction.Build, BarricadeKey, 40, HordePurchaseVerdict.Ok, null))),
+                Is.EqualTo("バリケード を置く (40)"));
             Assert.That(
-                Localizer.Resolve(HordeHudFormatter.Prompt(Offer(HordeFortificationAction.Repair, "Wall-North", 30, HordePurchaseVerdict.WaveInProgress, "E"))),
-                Is.EqualTo("Wall-North を直す (30): 波の間だけ"));
+                Localizer.Resolve(HordeHudFormatter.Prompt(Offer(HordeFortificationAction.Repair, WallKey, 30, HordePurchaseVerdict.WaveInProgress, "E"))),
+                Is.EqualTo("防壁 を直す (30): 波の間だけ"));
             Assert.That(
-                Localizer.Resolve(HordeHudFormatter.Prompt(Offer(HordeFortificationAction.Build, "Wall-North", 30, HordePurchaseVerdict.NotEnoughCurrency, "E"))),
-                Is.EqualTo("Wall-North を置く (30): 通貨が足りない"));
+                Localizer.Resolve(HordeHudFormatter.Prompt(Offer(HordeFortificationAction.Build, WallKey, 30, HordePurchaseVerdict.NotEnoughCurrency, "E"))),
+                Is.EqualTo("防壁 を置く (30): 通貨が足りない"));
+            Assert.That(
+                Localizer.Resolve(HordeHudFormatter.Prompt(Offer(HordeFortificationAction.Build, " ", 30, HordePurchaseVerdict.Ok, null))),
+                Is.EqualTo("- を置く (30)"));
 
             var english = Localizer.TableOf(GameLanguage.English);
             Assert.That(english.Resolve(HordeHudFormatter.RemainingEnemies(4)), Is.EqualTo("Enemies left 4"));
             Assert.That(
-                english.Resolve(HordeHudFormatter.Prompt(Offer(HordeFortificationAction.Repair, "Wall-North", 30, HordePurchaseVerdict.NotEnoughCurrency, "E"))),
-                Is.EqualTo("Repair Wall-North (30): not enough currency"));
+                english.Resolve(HordeHudFormatter.Prompt(Offer(HordeFortificationAction.Repair, WallKey, 30, HordePurchaseVerdict.NotEnoughCurrency, "E"))),
+                Is.EqualTo("Repair wall (30): not enough currency"));
+        }
+
+        [Test]
+        public void TheFortificationKeysAreInEveryLanguage()
+        {
+            foreach (var key in new[] { WallKey, BarricadeKey })
+            {
+                Assert.That(Localizer.TableOf(GameLanguage.Japanese).Contains(key), Is.True, key);
+                Assert.That(Localizer.TableOf(GameLanguage.English).Contains(key), Is.True, key);
+            }
         }
 
         [Test]
@@ -51,7 +66,7 @@ namespace Shooter.Tests.EditMode
         {
             var horde = Playing(2);
             horde.Session.Tick(3.4f);
-            var offer = Offer(HordeFortificationAction.Repair, "Wall-North", 30, HordePurchaseVerdict.Ok, "E");
+            var offer = Offer(HordeFortificationAction.Repair, WallKey, 30, HordePurchaseVerdict.Ok, "E");
             var status = Status(new HordeStatus(horde, 0, offer), false);
             var formatter = new HordeHudFormatter();
 
@@ -64,7 +79,7 @@ namespace Shooter.Tests.EditMode
         {
             var horde = Playing(2);
             horde.Session.ReportDeath(0);
-            var offer = Offer(HordeFortificationAction.Repair, "Wall-North", 30, HordePurchaseVerdict.Ok, "E");
+            var offer = Offer(HordeFortificationAction.Repair, WallKey, 30, HordePurchaseVerdict.Ok, "E");
 
             Assert.That(Resolve(Lines(Status(new HordeStatus(horde, 0, offer), false))), Is.EqualTo(_awaitingLines));
         }
@@ -86,7 +101,7 @@ namespace Shooter.Tests.EditMode
         public void WithoutALocalPlayerTheOfferIsDropped()
         {
             var horde = Playing(1);
-            var detail = new HordeStatus(horde, null, Offer(HordeFortificationAction.Build, "Wall-North", 30, HordePurchaseVerdict.Ok, "E"));
+            var detail = new HordeStatus(horde, null, Offer(HordeFortificationAction.Build, WallKey, 30, HordePurchaseVerdict.Ok, "E"));
 
             Assert.That(detail.Offer, Is.Null);
             Assert.That(Resolve(Lines(Status(detail, false))), Has.Length.EqualTo(3));
@@ -109,9 +124,9 @@ namespace Shooter.Tests.EditMode
             Assert.That(Resolve(Lines(Status(won, true))), Is.EqualTo(new[] { "WAVE 2/2", "通貨 60", "防衛成功" }));
         }
 
-        private static HordeFortificationOffer Offer(HordeFortificationAction action, string name, int cost, HordePurchaseVerdict verdict, string key)
+        private static HordeFortificationOffer Offer(HordeFortificationAction action, string nameKey, int cost, HordePurchaseVerdict verdict, string key)
         {
-            return new HordeFortificationOffer(action, name, cost, verdict, key);
+            return new HordeFortificationOffer(action, 0, nameKey, cost, verdict, key);
         }
 
         private static Horde Playing(int players)

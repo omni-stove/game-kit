@@ -50,6 +50,9 @@ namespace Shooter.Editor
         public const int WallRepairCostPerPiece = HordeFortification.DefaultRepairCostPerPiece;
         public const int BarricadeBuildCost = 30;
 
+        public const string WallNameKey = HordeFortification.DefaultNameKey;
+        public const string BarricadeNameKey = "mode.horde.fortification.barricade";
+
         public static float DefinitionInteractRadius
         {
             get
@@ -363,6 +366,7 @@ namespace Shooter.Editor
 
             var fortification = root.AddComponent<HordeFortification>();
             fortification.StartsBuilt = placement.StartsBuilt;
+            fortification.NameKey = placement.StartsBuilt ? WallNameKey : BarricadeNameKey;
             fortification.BuildCost = placement.StartsBuilt ? WallBuildCost : BarricadeBuildCost;
             fortification.RepairCostPerPiece = WallRepairCostPerPiece;
             fortification.InteractRadius = FortificationInteractRadius(placement);

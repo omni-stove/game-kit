@@ -29,6 +29,8 @@
   "mode.horde.defeat": "Defense fell",
   "mode.horde.build": "Build",
   "mode.horde.repair": "Repair",
+  "mode.horde.fortification.wall": "wall",
+  "mode.horde.fortification.barricade": "barricade",
   "mode.horde.prompt": "{1} {0} ({2})",
   "mode.horde.promptKey": "[{0}] {1}",
   "mode.horde.promptBetweenWaves": "{0}: between waves only",

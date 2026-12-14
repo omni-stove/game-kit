@@ -15,9 +15,13 @@ namespace Shooter.Runtime
         public const int DefaultBuildCost = HordeSpec.DefaultBuildCost;
         public const int DefaultRepairCostPerPiece = HordeSpec.DefaultRepairCostPerPiece;
         public const float DefaultInteractRadius = HordeSpec.DefaultInteractRadius;
+        public const string DefaultNameKey = "mode.horde.fortification.wall";
 
         // 部品の箱を縮めて重なりを見るのは、隣に立っているだけの人を重なりとみなさないため。専用サーバーと同じ値
         public const float BlockCheckShrink = MapFortification.BlockCheckShrink;
+
+        [SerializeField, Tooltip("HUD に出す名前の文言キー。GameObject の名前は表示に使わない。空なら既定のキー")]
+        private string _nameKey = DefaultNameKey;
 
         [SerializeField, Tooltip("始めから置かれているか。オフなら通貨を払って置く場所になる")]
         private bool _startsBuilt = true;
@@ -47,6 +51,12 @@ namespace Shooter.Runtime
 
                 return _structure;
             }
+        }
+
+        public string NameKey
+        {
+            get => string.IsNullOrWhiteSpace(_nameKey) ? DefaultNameKey : _nameKey.Trim();
+            set => _nameKey = value;
         }
 
         public bool StartsBuilt

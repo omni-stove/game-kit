@@ -104,7 +104,7 @@ namespace Shooter.NetV2
 
             var offer = _status.Horde.Offer.Value;
             var sent = _status.RequestFortify();
-            _log(ClientHordeLog.FortifyRequested(offer.Action, offer.StructureName, offer.Cost, sent));
+            _log(ClientHordeLog.FortifyRequested(offer.Action, offer.NameKey, offer.Cost, sent));
         }
 
         public void Dispose()

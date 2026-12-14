@@ -83,7 +83,7 @@ namespace Platformer.Editor
         }
 
         // ゲームの JSON をブートストラップの差し替えの欄に入れて組む。Play で同じファイルを読み直すので、カメラの位置と遊ぶ中身が揃う。
-        public static Scene BuildScene(string path, DataFileSet files)
+        public static Scene BuildScene(string path, DataFileSet files, string saveSlot = null)
         {
             GameKit.Editor.ScenePathArgument.Validate(path);
             if (files == null)
@@ -92,7 +92,7 @@ namespace Platformer.Editor
             }
 
             var scene = SceneBuilderSteps.Begin(path, SceneKind);
-            PopulateScene(scene, LoadContent(files), files);
+            PopulateScene(scene, LoadContent(files), files, saveSlot);
             SceneBuilderSteps.Save(scene, path, SceneKind);
 
             // 操作のキーを書かないのは、キーは input.json が決め、差し替えるとここの文と食い違うため。
@@ -106,7 +106,7 @@ namespace Platformer.Editor
         }
 
         // 部屋 (Stage) をシーンに置かないのは、ブートストラップが Play の度に読み直した内容から作り直し、置いたものを拾う欄を持たないため。
-        public static Bootstrap PopulateScene(Scene scene, Content content, DataFileSet files)
+        public static Bootstrap PopulateScene(Scene scene, Content content, DataFileSet files, string saveSlot = null)
         {
             if (files == null)
             {
@@ -148,6 +148,11 @@ namespace Platformer.Editor
             var host = new GameObject(BootstrapName);
             var bootstrap = host.AddComponent<Bootstrap>();
             bootstrap.Use(files);
+            if (saveSlot != null)
+            {
+                bootstrap.UseSaveSlot(saveSlot);
+            }
+
             bootstrap.Wire(camera);
             SceneManager.MoveGameObjectToScene(host, scene);
 

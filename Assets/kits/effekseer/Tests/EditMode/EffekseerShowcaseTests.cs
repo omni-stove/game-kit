@@ -1,4 +1,5 @@
 using System;
+using GameKit.Runtime;
 using NUnit.Framework;
 using UnityEngine;
 
@@ -69,6 +70,43 @@ namespace GameKit.Effekseer.Tests
             finally
             {
                 UnityEngine.Object.DestroyImmediate(showcase.gameObject);
+            }
+        }
+
+        [Test]
+        public void ShorterEffectsWhilePlayingStopTheDroppedSlotsAndKeepReplaying()
+        {
+            var prefabs = new[] { new GameObject("A"), new GameObject("B"), new GameObject("C") };
+            var showcase = new GameObject("Showcase").AddComponent<EffekseerShowcase>();
+            try
+            {
+                showcase.Effects = Array.ConvertAll(prefabs, prefab => new EffectReference(prefab));
+                showcase.PlayAll();
+                Assert.That(showcase.transform.childCount, Is.EqualTo(3));
+
+                showcase.Effects = new[] { new EffectReference(prefabs[0]) };
+
+                Assert.That(showcase.transform.childCount, Is.EqualTo(1), "the dropped slots are stopped");
+                foreach (var playback in showcase.GetComponentsInChildren<PrefabEffectPlayback>())
+                {
+                    playback.Stop(true);
+                }
+
+                Assert.DoesNotThrow(() => showcase.Tick(showcase.ReplayDelay));
+                Assert.That(showcase.transform.childCount, Is.EqualTo(1), "only the slot that is left is played again");
+
+                showcase.Effects = Array.ConvertAll(prefabs, prefab => new EffectReference(prefab));
+
+                Assert.DoesNotThrow(() => showcase.Tick(showcase.ReplayDelay));
+                Assert.That(showcase.transform.childCount, Is.EqualTo(1), "the added slots wait for PlayAll");
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(showcase.gameObject);
+                foreach (var prefab in prefabs)
+                {
+                    UnityEngine.Object.DestroyImmediate(prefab);
+                }
             }
         }
     }
