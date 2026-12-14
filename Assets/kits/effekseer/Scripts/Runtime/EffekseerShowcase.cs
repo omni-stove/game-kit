@@ -30,7 +30,11 @@ namespace GameKit.Effekseer
         public EffectReference[] Effects
         {
             get => _effects;
-            set => _effects = value ?? Array.Empty<EffectReference>();
+            set
+            {
+                _effects = value ?? Array.Empty<EffectReference>();
+                FitSlots();
+            }
         }
 
         public int Columns
@@ -126,6 +130,19 @@ namespace GameKit.Effekseer
             {
                 handle?.Stop(true);
             }
+        }
+
+        // 再生中に配列を替えても Tick が古い長さで添字を引かないよう、溢れた欄は止めてから詰める。
+        private void FitSlots()
+        {
+            var count = _effects.Length;
+            for (var i = count; i < _handles.Length; i++)
+            {
+                _handles[i]?.Stop(true);
+            }
+
+            Array.Resize(ref _handles, count);
+            Array.Resize(ref _waits, count);
         }
 
         private void PlayAt(int index)

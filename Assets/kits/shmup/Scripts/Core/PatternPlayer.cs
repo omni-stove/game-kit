@@ -154,7 +154,11 @@ namespace Shmup.Core
             }
 
             first = center - (Pattern.Spread / 2f);
-            gap = Pattern.Spread / (Pattern.Count - 1);
+
+            // 一周なら両端が同じ向きに重なるため、core の ShotEmitter と同じく count 等分にする。
+            gap = Pattern.Spread >= 360f
+                ? 360f / Pattern.Count
+                : Pattern.Spread / (Pattern.Count - 1);
         }
 
         // 自機と撃つ位置が重なって向きが決まらないときは、angle の向きに撃つ。

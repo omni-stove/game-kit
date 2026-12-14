@@ -12,6 +12,10 @@ namespace Shmup.Core.Tests
 
         private static readonly float[] _aimedFanHeadings = { 80f, 90f, 100f };
 
+        private static readonly float[] _fullFanHeadings = { 180f, 225f, 270f, 315f, 0f, 45f, 90f, 135f };
+
+        private static readonly float[] _fullAimedHeadings = { 225f, 315f, 45f, 135f };
+
         [Test]
         public void AnAimedSpreadCentersOnThePlayer()
         {
@@ -25,6 +29,36 @@ namespace Shmup.Core.Tests
             {
                 Assert.That(pool.HeadingDegreesOf(i), Is.EqualTo(_aimedFanHeadings[i]).Within(_tolerance), "bullet " + i);
                 Assert.That(pool.PositionOf(i), Is.EqualTo(new Vector2(10f, 10f)), "bullet " + i);
+            }
+        }
+
+        [Test]
+        public void AFanSpreadOverTheFullCircleSplitsItWithoutDoublingTheEnds()
+        {
+            var catalog = new PatternCatalog(new[] { new Pattern("f", PatternKind.Fan, count: 8, spread: 360f) });
+            var pool = new BulletPool(16, _wide);
+
+            new PatternPlayer(catalog, "f").Step(Vector2.Zero, Vector2.Zero, pool);
+
+            Assert.That(pool.Count, Is.EqualTo(8));
+            for (var i = 0; i < _fullFanHeadings.Length; i++)
+            {
+                Assert.That(pool.HeadingDegreesOf(i), Is.EqualTo(_fullFanHeadings[i]).Within(_tolerance), "bullet " + i);
+            }
+        }
+
+        [Test]
+        public void AnAimedSpreadOverTheFullCircleSplitsItAroundThePlayer()
+        {
+            var catalog = new PatternCatalog(new[] { new Pattern("a", PatternKind.Aimed, count: 4, spread: 360f) });
+            var pool = new BulletPool(8, _wide);
+
+            new PatternPlayer(catalog, "a").Step(Vector2.Zero, new Vector2(50f, 50f), pool);
+
+            Assert.That(pool.Count, Is.EqualTo(4));
+            for (var i = 0; i < _fullAimedHeadings.Length; i++)
+            {
+                Assert.That(pool.HeadingDegreesOf(i), Is.EqualTo(_fullAimedHeadings[i]).Within(_tolerance), "bullet " + i);
             }
         }
 
