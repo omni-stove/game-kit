@@ -196,6 +196,9 @@ namespace Shooter.Tests.EditMode
             var detail = (ExecutionStatus)_runner.Status.Detail;
             Assert.That(detail.Session.Round.Winner, Is.EqualTo((Side?)Side.Alpha));
             Assert.That(detail.Session.Round.GetRoundWins(Side.Alpha), Is.EqualTo(2));
+            Assert.That(_runner.IsMatchOver, Is.True);
+            Assert.That(_runner.Status.IsEnded, Is.True);
+            Assert.That(_runner.Status.Winner, Is.EqualTo((Side?)Side.Alpha));
         }
 
         [Test]

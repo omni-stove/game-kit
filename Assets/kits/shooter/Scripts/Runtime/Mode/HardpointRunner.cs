@@ -200,6 +200,11 @@ namespace Shooter.Runtime
 
         protected override object HudDetail => _hardpoint;
 
+        protected override void OnStop()
+        {
+            Detach();
+        }
+
         private void Attach(Hardpoint hardpoint, ControlPointZone[] zones)
         {
             Detach();

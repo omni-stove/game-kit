@@ -34,7 +34,7 @@ namespace GameKit.Runtime
         // シーンに置いたまま再コンパイルすると、Unity が private の値も保存し直し、null の InputAction を空のアクションとして戻してしまう (再生でシーンを読み直さないので、そのまま使われる)。
         [NonSerialized]
         private InputAction _interactAction;
-        private bool _enabledInteractAction;
+        private bool _usingInteractAction;
         private bool _started;
         private int _loggedHoldingCount;
 
@@ -463,22 +463,21 @@ namespace GameKit.Runtime
 
         private void EnableAction()
         {
-            // プロジェクト全体のアクションは他の部品と共有なので、自分が有効にしたときだけ後で無効に戻す。
-            if (!_interactAction.enabled)
+            if (!_usingInteractAction)
             {
-                _interactAction.Enable();
-                _enabledInteractAction = true;
+                SharedActionUsers.Acquire(_interactAction);
+                _usingInteractAction = true;
             }
         }
 
         private void DisableAction()
         {
-            if (_interactAction != null && _enabledInteractAction)
+            if (_interactAction != null && _usingInteractAction)
             {
-                _interactAction.Disable();
+                SharedActionUsers.Release(_interactAction);
             }
 
-            _enabledInteractAction = false;
+            _usingInteractAction = false;
         }
     }
 }
