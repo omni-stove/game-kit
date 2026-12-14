@@ -220,7 +220,9 @@ namespace Shooter.Runtime
                 return false;
             }
 
-            if (!MeleeStrike.TryFind(transform, transform.position, _melee.AimForward(), spec, _melee.HitMask, out var hit, includeDowned: HasDownedMove()))
+            var runner = FindFirstObjectByType<ExecutionRunner>();
+            var includeDowned = HasDownedMove() && runner != null;
+            if (!MeleeStrike.TryFind(transform, transform.position, _melee.AimForward(), spec, _melee.HitMask, out var hit, includeDowned: includeDowned))
             {
                 return false;
             }
@@ -230,7 +232,8 @@ namespace Shooter.Runtime
 
             // ゲームが Selector に足した処刑 (execute) は SyncMoves が外せないので、選んだ後にルールで断る。
             // 同じ側のダウンは Resolve が処刑に回さないので、技を始めて縛られる前にここで断る。
-            if (move != null && (!Allows(move.Id) || !CanTarget(hit.Target, move) || IsDownedAlly(hit.Target)))
+            // 倒れた体は ExecutionRunner が確定できるときだけ相手にする (Resolve が倒し切れる口はそこだけ)。
+            if (move != null && (!Allows(move.Id) || !CanTarget(hit.Target, move) || IsDownedAlly(hit.Target) || !CanExecuteTarget(runner, hit.Target)))
             {
                 move = null;
             }
@@ -243,6 +246,18 @@ namespace Shooter.Runtime
 
             Begin(move, hit.Target);
             return true;
+        }
+
+        private bool CanExecuteTarget(ExecutionRunner runner, Damageable target)
+        {
+            if (target == null || !target.IsDowned)
+            {
+                return true;
+            }
+
+            var executor = SideMember.Of(gameObject);
+            var victim = SideMember.Of(target.gameObject);
+            return runner != null && executor != null && victim != null && runner.CanExecuteDowned(executor, victim);
         }
 
         private bool IsDownedAlly(Damageable target)

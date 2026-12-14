@@ -185,6 +185,12 @@ namespace Shooter.Runtime
             return step;
         }
 
+        // 技を始める前に、ExecuteDowned が確定できる状態かを知るため。
+        public bool CanExecuteDowned(SideMember actor, SideMember victim)
+        {
+            return IsStarted && _execution != null && _execution.IsLive && IdOf(actor) >= 0 && IdOf(victim) >= 0;
+        }
+
         // 近接の技など押し続ける以外の処刑でも、ダウンの管理・ラウンドの得点・SetDowned の解除を同じ口で通すため。
         public bool ExecuteDowned(SideMember actor, SideMember victim)
         {
