@@ -36,7 +36,7 @@ namespace Action3D.Core
             }
 
             Box = Aabb3.FromFeet(feet, spec.BodyRadius, spec.BodyHeight);
-            Facing = NormalizeAngle(facing);
+            Facing = Angles.WrapDegrees(facing);
         }
 
         public Spec Spec { get; }
@@ -119,7 +119,7 @@ namespace Action3D.Core
             }
 
             Place(feet);
-            Facing = NormalizeAngle(facing);
+            Facing = Angles.WrapDegrees(facing);
             LastCheckpoint = null;
             Events = PlayerEvent.None;
         }
@@ -136,7 +136,7 @@ namespace Action3D.Core
             var horizontal = new Vector3(away.X, 0f, away.Z);
             if (horizontal.Length() > _deadZone)
             {
-                Facing = NormalizeAngle(YawOf(horizontal));
+                Facing = Angles.WrapDegrees(YawOf(horizontal));
             }
 
             Speed = SpecGuard.NonNegativeFinite(speed, nameof(speed));
@@ -292,22 +292,6 @@ namespace Action3D.Core
             return (float)(Math.Atan2(direction.X, direction.Z) * (180.0 / Math.PI));
         }
 
-        // 自機の向きとカメラの向き (Orbit.Yaw) を同じ範囲に収め、InputFrame.CameraYaw へそのまま渡せるようにするため、角度を直すのはここ 1 か所にする。
-        public static float NormalizeAngle(float degrees)
-        {
-            var wrapped = degrees % 360f;
-            if (wrapped > 180f)
-            {
-                wrapped -= 360f;
-            }
-            else if (wrapped <= -180f)
-            {
-                wrapped += 360f;
-            }
-
-            return wrapped;
-        }
-
         // 次の刻みで地上のジャンプや足場の運びが効くと、はじかれた・跳ねた勢いが消されるので、空中にいることにする。
         private void LeaveGround()
         {
@@ -335,8 +319,8 @@ namespace Action3D.Core
             {
                 var target = YawOf(world);
                 Facing = grounded && Speed <= 0f
-                    ? NormalizeAngle(target)
-                    : NormalizeAngle(TowardAngle(Facing, target, Spec.TurnDegreesPerSecond * control * dt));
+                    ? Angles.WrapDegrees(target)
+                    : Angles.WrapDegrees(TowardAngle(Facing, target, Spec.TurnDegreesPerSecond * control * dt));
             }
             else
             {
@@ -364,7 +348,7 @@ namespace Action3D.Core
                 // 今の速さを渡さないのは、水平の動きを向きと速さだけで持つので、壁に沿った勢いを残すと蹴った向きが壁から離れる向きでなくなるため
                 var kicked = WallKick.Velocity(Vector3.Zero, away, Spec.WallJumpVerticalSpeed, Spec.WallJumpSpeed);
                 var horizontal = WorldGeometry.Flat(kicked);
-                Facing = NormalizeAngle(YawOf(horizontal));
+                Facing = Angles.WrapDegrees(YawOf(horizontal));
                 Speed = horizontal.Length();
                 VerticalSpeed = kicked.Y;
                 _lock = Spec.WallJumpLockSeconds;
@@ -425,7 +409,7 @@ namespace Action3D.Core
 
         private static float TowardAngle(float current, float target, float maxDelta)
         {
-            var delta = NormalizeAngle(target - current);
+            var delta = Angles.WrapDegrees(target - current);
             if (Math.Abs(delta) <= maxDelta)
             {
                 return target;

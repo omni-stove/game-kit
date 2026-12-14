@@ -266,6 +266,8 @@ namespace Shooter.Editor
 
         private static void SetAsideStash()
         {
+            // 古いキーに残った持ち物庫を先に移しておかないと、走らせた中で移されてから新しいキーごと元に戻され、前の版の持ち物が消える。
+            new StashStore().MoveLegacySave();
             var had = PlayerPrefs.HasKey(StashStore.DefaultKey);
             SessionState.SetBool(HadStashKey, had);
             SessionState.SetString(StashKey, had ? PlayerPrefs.GetString(StashStore.DefaultKey, string.Empty) : string.Empty);

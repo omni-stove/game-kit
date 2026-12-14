@@ -181,7 +181,7 @@ namespace Shooter.Core
         // yaw と pitch の差を 1 本のベクトルとして縮め、斜めに振るときも上限を超えないようにする。
         private void Turn(float yaw, float pitch, float desiredYaw, float desiredPitch, float maxStep)
         {
-            var yawDelta = LookAngles.ToSigned(desiredYaw - yaw);
+            var yawDelta = Angles.WrapDegrees(desiredYaw - yaw);
             var pitchDelta = desiredPitch - pitch;
             var length = (float)Math.Sqrt((yawDelta * yawDelta) + (pitchDelta * pitchDelta));
             if (length > maxStep)

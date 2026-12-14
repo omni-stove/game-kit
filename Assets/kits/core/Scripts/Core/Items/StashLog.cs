@@ -11,6 +11,11 @@ namespace GameKit.Core
             return Tag + " saved stash '" + key + "': " + problem + "; kept the text in '" + backupKey + "' and started from the starting items";
         }
 
+        public static string MovedSave(string legacyKey, string key)
+        {
+            return Tag + " moved the saved stash from '" + legacyKey + "' to '" + key + "'";
+        }
+
         public static string OverCapacity(string key, int stacks, int capacity)
         {
             return Tag + " saved stash '" + key + "' has " + stacks.ToString(CultureInfo.InvariantCulture)

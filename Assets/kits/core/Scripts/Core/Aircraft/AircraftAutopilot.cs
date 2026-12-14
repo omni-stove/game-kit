@@ -101,7 +101,7 @@ namespace GameKit.Core
             var headingError = HeadingError(situation, target);
             var steer = !low && CanTurnTo(spec, situation, target, headingError);
             var bank = steer ? Clamp(headingError * spec.HeadingGain, spec.MaxBankAngle) : 0f;
-            var roll = Clamp(WrapDegrees(bank - BankAngle(situation)) * spec.RollGain, 1f);
+            var roll = Clamp(Angles.WrapDegrees(bank - BankAngle(situation)) * spec.RollGain, 1f);
             var yaw = steer ? Clamp(headingError * spec.YawGain, 1f) : 0f;
 
             var climb = low
@@ -228,17 +228,6 @@ namespace GameKit.Core
 
             var start = limit - margin;
             return value <= start ? 1f : (limit - value) / margin;
-        }
-
-        private static float WrapDegrees(float degrees)
-        {
-            var wrapped = degrees % 360f;
-            if (wrapped > 180f)
-            {
-                return wrapped - 360f;
-            }
-
-            return wrapped < -180f ? wrapped + 360f : wrapped;
         }
 
         private static float Clamp(float value, float limit) => Math.Max(-limit, Math.Min(limit, value));

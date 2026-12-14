@@ -459,17 +459,7 @@ namespace Rpg.Core
             }
 
             var roll = _random.NextInt(region.TotalWeight);
-            foreach (var troop in region.Troops)
-            {
-                if (roll < troop.Weight)
-                {
-                    return troop.TroopId;
-                }
-
-                roll -= troop.Weight;
-            }
-
-            return region.Troops[region.Troops.Count - 1].TroopId;
+            return region.Troops[WeightedPick.Index(region.Troops, troop => troop.Weight, roll)].TroopId;
         }
 
         private void StartEvent(string scriptId)

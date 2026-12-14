@@ -94,15 +94,5 @@ namespace GameKit.Core.Tests
             Assert.That(look.Yaw, Is.EqualTo(30f));
             Assert.That(look.Pitch, Is.EqualTo(-5f));
         }
-
-        [TestCase(0f, 0f)]
-        [TestCase(180f, 180f)]
-        [TestCase(190f, -170f)]
-        [TestCase(-190f, 170f)]
-        [TestCase(360f, 0f)]
-        public void ToSignedWrapsIntoHalfTurn(float degrees, float expected)
-        {
-            Assert.That(LookAngles.ToSigned(degrees), Is.EqualTo(expected).Within(1e-3f));
-        }
     }
 }

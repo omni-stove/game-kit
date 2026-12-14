@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using GameKit.Core;
+using GameKit.World;
 using NUnit.Framework;
 
 namespace Shooter.Core.Tests
@@ -50,7 +51,7 @@ namespace Shooter.Core.Tests
 
         private static float TurnDegrees(float fromYaw, float fromPitch, float toYaw, float toPitch)
         {
-            var yaw = LookAngles.ToSigned(toYaw - fromYaw);
+            var yaw = Angles.WrapDegrees(toYaw - fromYaw);
             var pitch = toPitch - fromPitch;
             return (float)Math.Sqrt((yaw * yaw) + (pitch * pitch));
         }

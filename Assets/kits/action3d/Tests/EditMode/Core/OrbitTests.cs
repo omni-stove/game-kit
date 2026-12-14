@@ -38,7 +38,7 @@ namespace Action3D.Core.Tests
 
             orbit.Reset(yaw);
 
-            Assert.That(Player.NormalizeAngle(yaw), Is.EqualTo(wrapped).Within(_tolerance));
+            Assert.That(Angles.WrapDegrees(yaw), Is.EqualTo(wrapped).Within(_tolerance));
             Assert.That(orbit.Yaw, Is.EqualTo(wrapped).Within(_tolerance));
             Assert.That(player.Facing, Is.EqualTo(wrapped).Within(_tolerance));
         }
