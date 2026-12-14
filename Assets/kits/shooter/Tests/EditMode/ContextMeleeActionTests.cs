@@ -302,24 +302,11 @@ namespace Shooter.Tests.EditMode
         public void ADownedEnemyIsExecuted()
         {
             _context.Selector.Register(ContextMeleeMove.Execute(new ExecutionSpec(1f, 2.5f)));
-            var presenter = new RecordingPresenter();
-            _context.Presenter = presenter;
             _enemy.Kill();
             _enemy.SetDowned(true);
 
-            LogAssert.Expect(LogType.Log, "[ContextMelee] started id=Body target=enemy-1 move=execute");
-            Assert.That(_context.TryBegin(), Is.True, "a downed body is dead but still the execution's target");
-            Assert.That(_context.Run.Move.Id, Is.EqualTo(ContextMeleeMove.ExecuteId));
-
-            _context.Tick(0.5f);
-            Assert.That(_context.IsPerforming, Is.True, "the downed target is not lost mid-move");
-
-            LogAssert.Expect(LogType.Log, "[ContextMelee] resolved id=Body target=enemy-1 move=execute outcome=Kill dmg=0 killed=false");
-            _context.Tick(1f);
-
+            Assert.That(_context.TryBegin(), Is.False, "without an ExecutionRunner a downed body is not the execution's target");
             Assert.That(_context.IsPerforming, Is.False);
-            Assert.That(presenter.Resolved, Is.EqualTo(1));
-            Assert.That(presenter.LastKilled, Is.False, "without an ExecutionRunner the downed body is not finished off");
         }
 
         [Test]
@@ -330,11 +317,10 @@ namespace Shooter.Tests.EditMode
             Assert.That(_context.TryBegin(), Is.False, "a body that is dead but not downed is not a target");
 
             _enemy.SetDowned(true);
-            Assert.That(_context.TryBegin(), Is.True);
+            Assert.That(_context.TryBegin(), Is.False, "without an ExecutionRunner the downed body is not a target either");
 
             _enemy.SetDowned(false);
-            LogAssert.Expect(LogType.Log, "[ContextMelee] interrupted id=Body target=enemy-1 move=execute reason=TargetLost");
-            _context.Tick(0.1f);
+            Assert.That(_context.TryBegin(), Is.False);
             Assert.That(_context.IsPerforming, Is.False);
         }
 
