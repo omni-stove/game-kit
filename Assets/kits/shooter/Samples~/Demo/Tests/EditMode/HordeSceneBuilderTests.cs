@@ -1,4 +1,5 @@
 using System;
+using GameKit.Core;
 using Shooter.Core;
 using Shooter.Editor;
 using Shooter.Runtime;
@@ -84,6 +85,31 @@ namespace Shooter.Tests.EditMode
 
             Assert.That(walls, Is.EqualTo(4));
             Assert.That(slots, Is.EqualTo(4));
+        }
+
+        [Test]
+        public void WallsAndBarricadesAreNamedByKeysInTheTextTables()
+        {
+            var parent = new GameObject("Base");
+            try
+            {
+                var wall = HordeSceneBuilder.CreateFortification(
+                    parent.transform, new HordeFortificationPlacement("Wall-North", new Vector3(0f, 0f, 7f), 0f, 2, true), false, null);
+                var barricade = HordeSceneBuilder.CreateFortification(
+                    parent.transform, new HordeFortificationPlacement("Barricade-NE", new Vector3(7f, 0f, 7f), 45f, 2, false), false, null);
+
+                Assert.That(wall.NameKey, Is.EqualTo(HordeSceneBuilder.WallNameKey));
+                Assert.That(barricade.NameKey, Is.EqualTo(HordeSceneBuilder.BarricadeNameKey));
+                foreach (var key in new[] { wall.NameKey, barricade.NameKey })
+                {
+                    Assert.That(Localizer.TableOf(GameLanguage.Japanese).Contains(key), Is.True, key);
+                    Assert.That(Localizer.TableOf(GameLanguage.English).Contains(key), Is.True, key);
+                }
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(parent);
+            }
         }
 
         [Test]

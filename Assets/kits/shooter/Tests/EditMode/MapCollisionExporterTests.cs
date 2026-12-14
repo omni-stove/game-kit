@@ -146,6 +146,7 @@ namespace Shooter.Tests.EditMode
             var building = _root.transform.Find("Building").gameObject;
             var fortification = building.AddComponent<HordeFortification>();
             fortification.StartsBuilt = false;
+            fortification.NameKey = "mode.horde.fortification.barricade";
 
             var structures = MapCollisionExporter.CollectStructures(new[] { _root });
 
@@ -154,7 +155,7 @@ namespace Shooter.Tests.EditMode
             var written = structures.Fortifications[0];
             Assert.That(written.Structure, Is.EqualTo(0), "the building comes first in the hierarchy");
             Assert.That(written.StartsBuilt, Is.False);
-            Assert.That(written.NameKey, Is.EqualTo("Building"));
+            Assert.That(written.NameKey, Is.EqualTo("mode.horde.fortification.barricade"), "the key comes from the data, not the object name");
             Assert.That(written.Position.X, Is.EqualTo(_origin.x - 9f).Within(1e-4f));
             Assert.That(written.Position.Z, Is.EqualTo(_origin.z - 8f).Within(1e-4f));
 

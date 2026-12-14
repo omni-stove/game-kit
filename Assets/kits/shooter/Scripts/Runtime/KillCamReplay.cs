@@ -26,7 +26,9 @@ namespace Shooter.Runtime
 
         public float Speed => _speed;
 
-        public bool Begin(KillCamClip clip, string killerName, string weaponId, Transform killerRoot, DeathCamView view, float speed)
+        // killerName を状態に載せると GameObject の名前が画面に出るので、名前はログにだけ使い、状態には Id とキーを載せる
+        public bool Begin(
+            KillCamClip clip, string killerName, int killerId, string killerNameKey, string weaponId, Transform killerRoot, DeathCamView view, float speed)
         {
             Stop("restarted");
             _killerName = killerName ?? string.Empty;
@@ -42,7 +44,7 @@ namespace Shooter.Runtime
             _speed = ValidSpeed(speed);
             Debug.Log(KillCamLog.Replaying(_owner.name, _killerName, _playback.Clip.Duration, _speed), _owner);
             Frame(view);
-            Publish(new KillCamStatus(_killerName, weaponId, _playback.Clip.Duration, 0f, _speed));
+            Publish(new KillCamStatus(killerId, killerNameKey, weaponId, _playback.Clip.Duration, 0f, _speed));
             return true;
         }
 
