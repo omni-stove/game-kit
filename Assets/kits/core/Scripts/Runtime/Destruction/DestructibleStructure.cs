@@ -15,8 +15,10 @@ namespace GameKit.Runtime
 
         public const int DefaultFragmentsPerDestroyedPiece = 4;
 
-        public const float MaxFragmentSize = 0.3f;
-        public const float MinFragmentSize = 0.05f;
+        public const float DefaultMaxFragmentSize = 0.3f;
+        public const float DefaultMinFragmentSize = 0.05f;
+        public const float DefaultFragmentSizeRatio = 0.5f;
+        public const float DefaultFragmentUpwardBias = 0.5f;
 
         public const float DefaultFragmentSpeed = 3f;
 
@@ -25,6 +27,18 @@ namespace GameKit.Runtime
 
         [SerializeField, Min(0f), Tooltip("破片を飛ばす速さ (m/s)。当たった所から離れる向きへ少し上向きに飛ぶ")]
         private float _fragmentSpeed = DefaultFragmentSpeed;
+
+        [SerializeField, Min(0.001f), Tooltip("破片の一辺の最大 (m)")]
+        private float _maxFragmentSize = DefaultMaxFragmentSize;
+
+        [SerializeField, Min(0.001f), Tooltip("破片の一辺の最小 (m)")]
+        private float _minFragmentSize = DefaultMinFragmentSize;
+
+        [SerializeField, Min(0f), Tooltip("壊れた部品の最も短い辺に掛けて破片の一辺にする比。最小と最大の間に収める")]
+        private float _fragmentSizeRatio = DefaultFragmentSizeRatio;
+
+        [SerializeField, Min(0f), Tooltip("破片を飛ばす向きに足す上向きの量。0 なら当たった所から離れる向きのまま飛ぶ")]
+        private float _fragmentUpwardBias = DefaultFragmentUpwardBias;
 
         [SerializeField, Tooltip("弾で壊れるか。false の間は当たっても何もしない")]
         private bool _destructionEnabled;
@@ -82,6 +96,30 @@ namespace GameKit.Runtime
         {
             get => _fragmentSpeed;
             set => _fragmentSpeed = Mathf.Max(0f, value);
+        }
+
+        public float MaxFragmentSize
+        {
+            get => _maxFragmentSize;
+            set => _maxFragmentSize = SpecGuard.PositiveFinite(value, nameof(value));
+        }
+
+        public float MinFragmentSize
+        {
+            get => _minFragmentSize;
+            set => _minFragmentSize = SpecGuard.PositiveFinite(value, nameof(value));
+        }
+
+        public float FragmentSizeRatio
+        {
+            get => _fragmentSizeRatio;
+            set => _fragmentSizeRatio = SpecGuard.NonNegativeFinite(value, nameof(value));
+        }
+
+        public float FragmentUpwardBias
+        {
+            get => _fragmentUpwardBias;
+            set => _fragmentUpwardBias = SpecGuard.NonNegativeFinite(value, nameof(value));
         }
 
         // Awake が走らない Edit Mode でも使えるよう、初めて触れたときにも組み立てる。
@@ -407,7 +445,8 @@ namespace GameKit.Runtime
             }
 
             var shortest = Mathf.Min(size.x, Mathf.Min(size.y, size.z));
-            var edge = Mathf.Clamp(shortest * 0.5f, MinFragmentSize, MaxFragmentSize);
+            // 最小と最大は別々に設定できるので、最小が最大を超えたときは最小を優先し、Clamp の範囲を逆にしない。
+            var edge = Mathf.Clamp(shortest * _fragmentSizeRatio, _minFragmentSize, Mathf.Max(_minFragmentSize, _maxFragmentSize));
             var fragmentSize = new Vector3(edge, edge, edge);
             for (var i = 0; i < _fragmentsPerDestroyedPiece; i++)
             {
@@ -416,9 +455,9 @@ namespace GameKit.Runtime
                     UnityEngine.Random.Range(-1f, 1f),
                     UnityEngine.Random.Range(-1f, 1f)));
                 var position = center + rotation * offset;
-                var away = hitPoint.HasValue ? position - hitPoint.Value : offset;
+                var away = hitPoint.HasValue ? position - hitPoint.Value : rotation * offset;
                 var direction = away.sqrMagnitude > 1e-6f ? away.normalized : Vector3.up;
-                var velocity = (direction + Vector3.up * 0.5f).normalized * _fragmentSpeed;
+                var velocity = (direction + Vector3.up * _fragmentUpwardBias).normalized * _fragmentSpeed;
                 RaiseDebrisSpawned(pool.Spawn(position, UnityEngine.Random.rotation, fragmentSize, material, velocity), kind);
             }
         }

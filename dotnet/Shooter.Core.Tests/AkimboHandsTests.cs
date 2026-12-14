@@ -411,7 +411,7 @@ namespace Shooter.Core.Tests
 
         private static readonly GameRules _jamOn = GameRules.Default.WithActions(ActionRules.Default.WithJam(WeaponJam.On));
 
-        private static WeaponSpec JammingPistol()
+        private static WeaponSpec JammingPistol(AkimboSpec akimbo = null)
         {
             return new WeaponSpec(
                 _id,
@@ -419,7 +419,7 @@ namespace Shooter.Core.Tests
                 WeaponCategory.Handgun,
                 new TriggerSpec(FireMode.Semi, _fireInterval),
                 new AmmoSpec(8, 24, _reloadSeconds, jam: new JamSpec(0.5f, 0f, 0f, 0.5f, 1f)),
-                akimbo: AkimboSpec.Default);
+                akimbo: akimbo ?? AkimboSpec.Default);
         }
 
         // 確率 0.5 で下回ったら詰まる。弾倉の 8 発の内で最初に詰まる発数 (詰まらなければ 0) を、同じ乱数の列から数える。
@@ -486,6 +486,26 @@ namespace Shooter.Core.Tests
 
             Assert.That(FirstJam(hands, AkimboHand.Left), Is.EqualTo(1));
             Assert.That(FirstJam(hands, AkimboHand.Right), Is.EqualTo(0));
+        }
+
+        [Test]
+        public void HandsKeepTheJamWhenTheReloadMultiplierIsNotOne()
+        {
+            var hands = new AkimboHands(JammingPistol(new AkimboSpec(reloadSecondsMultiplier: 2f)), _jamOn);
+
+            Assert.That(hands.Right.Spec.ReloadSeconds, Is.EqualTo(_reloadSeconds * 2f));
+            Assert.That(hands.Right.Spec.Ammo.Jam, Is.Not.Null);
+            Assert.That(hands.Right.Jam, Is.Not.Null);
+            Assert.That(hands.Left.Jam, Is.Not.Null);
+        }
+
+        [Test]
+        public void TheLeftHandDrawsJamsFromItsOwnSeedWithoutASave()
+        {
+            var hands = new AkimboHands(JammingPistol(), _jamOn);
+
+            Assert.That(FirstJam(hands, AkimboHand.Right), Is.EqualTo(ExpectedFirstJam(JamRoll.ForWeapon(_id))));
+            Assert.That(FirstJam(hands, AkimboHand.Left), Is.EqualTo(ExpectedFirstJam(JamRoll.ForWeapon(_id + ":left"))));
         }
 
         private sealed class TestPool : IAmmoPool

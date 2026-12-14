@@ -154,6 +154,132 @@ namespace GameKit.Runtime.Tests
         }
 
         [Test]
+        public void SyncedFragmentsOfARotatedStructureFlyAwayFromThePieceInTheWorld()
+        {
+            var structure = CreateGrid("Rotated");
+            structure.transform.rotation = Quaternion.Euler(0f, 90f, 0f);
+            structure.Build();
+            structure.HasAuthority = false;
+            structure.FragmentUpwardBias = 0f;
+            var center = structure.Pieces[0].transform.position;
+
+            structure.ApplyDestroyedBitset(new[] { 0b0001UL });
+
+            var fragments = _pool.GetComponentsInChildren<Rigidbody>();
+            Assert.That(fragments, Has.Length.EqualTo(DestructibleStructure.DefaultFragmentsPerDestroyedPiece));
+            foreach (var fragment in fragments)
+            {
+                var away = (fragment.transform.position - center).normalized;
+                Assert.That((fragment.linearVelocity.normalized - away).magnitude, Is.LessThan(1e-3f), fragment.name);
+            }
+        }
+
+        [Test]
+        public void TheFragmentSizeAndMassDefaultsKeepTheOldValues()
+        {
+            var structure = CreateGrid("Grid");
+
+            Assert.That(structure.MaxFragmentSize, Is.EqualTo(0.3f));
+            Assert.That(structure.MinFragmentSize, Is.EqualTo(0.05f));
+            Assert.That(structure.FragmentSizeRatio, Is.EqualTo(0.5f));
+            Assert.That(structure.FragmentUpwardBias, Is.EqualTo(0.5f));
+            Assert.That(_pool.Density, Is.EqualTo(100f));
+            Assert.That(_pool.MinMass, Is.EqualTo(0.05f));
+
+            Hit(structure, 0, 100);
+
+            // 1m の部品の短い辺の半分 0.5m を最大の 0.3m に収め、0.3³ × 100 = 2.7kg になる。
+            foreach (var fragment in _pool.GetComponentsInChildren<Rigidbody>())
+            {
+                Assert.That(fragment.transform.localScale.x, Is.EqualTo(0.3f).Within(1e-5f));
+                Assert.That(fragment.mass, Is.EqualTo(2.7f).Within(1e-3f));
+            }
+        }
+
+        [Test]
+        public void TheFragmentSizeComesFromTheStructureData()
+        {
+            var structure = CreateGrid("Grid");
+            structure.FragmentSizeRatio = 0.1f;
+            structure.MinFragmentSize = 0.02f;
+            structure.MaxFragmentSize = 1f;
+
+            Hit(structure, 0, 100);
+
+            foreach (var fragment in _pool.GetComponentsInChildren<Rigidbody>())
+            {
+                Assert.That((fragment.transform.localScale - Vector3.one * 0.1f).magnitude, Is.LessThan(1e-5f));
+            }
+        }
+
+        [Test]
+        public void TheFragmentSizeIsClampedByTheStructureData()
+        {
+            var small = CreateGrid("Small");
+            small.MaxFragmentSize = 0.2f;
+            var large = CreateGrid("Large", new Vector3(10f, 0f, 0f));
+            large.FragmentSizeRatio = 0.01f;
+            large.MinFragmentSize = 0.15f;
+
+            Hit(small, 0, 100);
+            foreach (var fragment in _pool.GetComponentsInChildren<Rigidbody>())
+            {
+                Assert.That(fragment.transform.localScale.x, Is.EqualTo(0.2f).Within(1e-5f));
+            }
+
+            _pool.Clear();
+            Hit(large, 0, 100);
+            foreach (var fragment in _pool.GetComponentsInChildren<Rigidbody>())
+            {
+                Assert.That(fragment.transform.localScale.x, Is.EqualTo(0.15f).Within(1e-5f));
+            }
+        }
+
+        [Test]
+        public void TheFragmentMassComesFromThePoolData()
+        {
+            _pool.Density = 1000f;
+            var heavy = _pool.Spawn(_origin, Quaternion.identity, Vector3.one * 0.2f, null, Vector3.zero);
+
+            _pool.Density = 0f;
+            _pool.MinMass = 0.5f;
+            var floor = _pool.Spawn(_origin, Quaternion.identity, Vector3.one * 0.2f, null, Vector3.zero);
+
+            Assert.That(heavy.GetComponent<Rigidbody>().mass, Is.EqualTo(8f).Within(1e-3f), "0.2³ × 1000");
+            Assert.That(floor.GetComponent<Rigidbody>().mass, Is.EqualTo(0.5f).Within(1e-5f));
+        }
+
+        [Test]
+        public void TheFragmentUpwardBiasComesFromTheStructureData()
+        {
+            var structure = CreateGrid("Grid");
+            structure.FragmentUpwardBias = 0f;
+            var piece = structure.Pieces[0];
+            var hitPoint = piece.transform.position + Vector3.back;
+
+            structure.ApplyStructureHit(piece.Collider, hitPoint, 100);
+
+            foreach (var fragment in _pool.GetComponentsInChildren<Rigidbody>())
+            {
+                var away = (fragment.transform.position - hitPoint).normalized;
+                Assert.That((fragment.linearVelocity.normalized - away).magnitude, Is.LessThan(1e-3f), fragment.name);
+            }
+        }
+
+        [Test]
+        public void FragmentDataRejectsInvalidSettings()
+        {
+            var structure = CreateGrid("Grid");
+
+            Assert.Throws<ArgumentOutOfRangeException>(() => structure.MaxFragmentSize = 0f);
+            Assert.Throws<ArgumentOutOfRangeException>(() => structure.MinFragmentSize = 0f);
+            Assert.Throws<ArgumentOutOfRangeException>(() => structure.FragmentSizeRatio = -1f);
+            Assert.Throws<ArgumentOutOfRangeException>(() => structure.FragmentUpwardBias = float.NaN);
+            Assert.Throws<ArgumentOutOfRangeException>(() => _pool.Density = -1f);
+            Assert.Throws<ArgumentOutOfRangeException>(() => _pool.MinMass = 0f);
+        }
+
+        [Test]
         public void FragmentsAreSmallVisualOnlyCubesWithRigidbodies()
         {
             var structure = CreateGrid("Grid");
@@ -166,7 +292,7 @@ namespace GameKit.Runtime.Tests
             foreach (var fragment in fragments)
             {
                 Assert.That(fragment.gameObject.layer, Is.EqualTo(DebrisPool.DebrisLayer));
-                Assert.That(fragment.transform.localScale.x, Is.LessThanOrEqualTo(DestructibleStructure.MaxFragmentSize));
+                Assert.That(fragment.transform.localScale.x, Is.LessThanOrEqualTo(DestructibleStructure.DefaultMaxFragmentSize));
                 Assert.That(fragment.GetComponent<DestructiblePiece>(), Is.Null);
             }
         }

@@ -75,6 +75,45 @@ namespace Shooter.Core.Tests
             Assert.That(half.LungeDistance, Is.EqualTo(0.6f).Within(1e-5f));
         }
 
+        private static MeleeSpec WithPath(MeleeSpec swing, MeleePathStyle style, float from, float to)
+        {
+            return new MeleeSpec(
+                swing.Damage,
+                swing.Reach,
+                swing.ArcDegrees,
+                swing.SwingSeconds,
+                swing.CooldownSeconds,
+                swing.ImpactSeconds,
+                swing.LungeDistance,
+                path: new MeleePath(style, from, to));
+        }
+
+        [Test]
+        public void AHeavyPathSweepingAgainstTheLightPathIsRefusedByName()
+        {
+            var light = WithPath(_light, MeleePathStyle.Horizontal, 45f, -45f);
+            var heavy = WithPath(_heavy, MeleePathStyle.Horizontal, -60f, 60f);
+
+            var e = Assert.Throws<ArgumentException>(() => new MeleeWeaponSpec(light, heavy));
+
+            Assert.That(e.ParamName, Is.EqualTo("heavySwing"));
+        }
+
+        [Test]
+        public void HeavyPathsThatCannotMeetMidChargeAreKept()
+        {
+            var light = WithPath(_light, MeleePathStyle.Horizontal, 45f, -45f);
+
+            var same = new MeleeWeaponSpec(light, WithPath(_heavy, MeleePathStyle.Horizontal, 80f, -80f));
+            Assert.That(same.SwingFor(0.5f).Path.FromDegrees, Is.EqualTo(62.5f).Within(1e-4f));
+            Assert.That(same.SwingFor(0.5f).Path.ToDegrees, Is.EqualTo(-62.5f).Within(1e-4f));
+
+            var otherStyle = new MeleeWeaponSpec(light, WithPath(_heavy, MeleePathStyle.Vertical, -30f, 60f));
+            Assert.That(otherStyle.SwingFor(0.75f).Path.Style, Is.EqualTo(MeleePathStyle.Vertical));
+
+            Assert.That(() => new MeleeWeaponSpec(light, WithPath(_heavy, MeleePathStyle.Thrust, 0f, 0f)), Throws.Nothing);
+        }
+
         [Test]
         public void ThrowValuesAreCheckedByName()
         {
