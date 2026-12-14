@@ -220,7 +220,7 @@ namespace Shooter.Runtime
                 return false;
             }
 
-            if (!MeleeStrike.TryFind(transform, transform.position, _melee.AimForward(), spec, _melee.HitMask, out var hit, includeDowned: true))
+            if (!MeleeStrike.TryFind(transform, transform.position, _melee.AimForward(), spec, _melee.HitMask, out var hit, includeDowned: HasDownedMove()))
             {
                 return false;
             }
@@ -242,6 +242,21 @@ namespace Shooter.Runtime
 
             Begin(move, hit.Target);
             return true;
+        }
+
+        // 処刑の技が無いのに倒れた体を候補に入れると、その奥の生きた相手への技が選ばれなくなるので、技があるときだけ入れる。
+        private bool HasDownedMove()
+        {
+            var moves = _selector.Moves;
+            for (var i = 0; i < moves.Count; i++)
+            {
+                if ((moves[i].Required & ContextMeleeConditions.TargetDowned) != 0)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         // ダウンは体力 0 のまま倒れている状態で IsDead でもあるので、IsDead だけで見ると処刑の技 (TargetDowned を要る技) が相手を失う。
