@@ -14,9 +14,7 @@ namespace Shooter.NetV2
         private readonly int _recordedPlayerId;
         private readonly StanceGeometry _stance;
         private readonly InterpolationClock _clock;
-        private readonly SortedDictionary<int, RemoteTrack<RemotePose>> _tracks = new SortedDictionary<int, RemoteTrack<RemotePose>>();
-        private readonly HashSet<int> _present = new HashSet<int>();
-        private readonly List<int> _gone = new List<int>();
+        private readonly RemoteTrackSet<RemotePose> _tracks = RemotePose.CreateTrackSet();
         private readonly List<int> _order = new List<int>();
         private int _newestTick = -1;
 
@@ -39,7 +37,7 @@ namespace Shooter.NetV2
 
         public int PlayerCount => _tracks.Count;
 
-        public IEnumerable<int> PlayerIds => _tracks.Keys;
+        public IEnumerable<int> PlayerIds => _tracks.Ids;
 
         public void Apply(SnapshotMessage snapshot)
         {
@@ -53,41 +51,21 @@ namespace Shooter.NetV2
                 _newestTick = snapshot.Tick;
             }
 
-            _present.Clear();
             var players = snapshot.Players;
             for (var i = 0; i < players.Count; i++)
             {
                 ref var row = ref players[i];
-                _present.Add(row.PlayerId);
-                if (!_tracks.TryGetValue(row.PlayerId, out var track))
-                {
-                    track = RemotePose.CreateTrack();
-                    _tracks.Add(row.PlayerId, track);
-                }
-
-                // 隠れた行の位置は空なので記録に入れず、見え直した tick から記録し直す (ClientMatch と同じ)
                 if (row.Concealed)
                 {
-                    track.Clear();
-                    continue;
+                    _tracks.Hide(row.PlayerId);
                 }
-
-                track.Record(snapshot.Tick, RemotePose.From(row));
-            }
-
-            _gone.Clear();
-            foreach (var id in _tracks.Keys)
-            {
-                if (!_present.Contains(id))
+                else
                 {
-                    _gone.Add(id);
+                    _tracks.Record(row.PlayerId, snapshot.Tick, RemotePose.From(row));
                 }
             }
 
-            foreach (var id in _gone)
-            {
-                _tracks.Remove(id);
-            }
+            _tracks.RemoveUnseen();
         }
 
         // 見ている人が変わったら true を返す。
@@ -104,7 +82,7 @@ namespace Shooter.NetV2
             }
 
             // 最初のスナップショットが届くまでは誰も載っていないので、記録した人を待つ
-            if (!TargetId.HasValue || _newestTick < 0 || _tracks.ContainsKey(TargetId.Value))
+            if (!TargetId.HasValue || _newestTick < 0 || _tracks.Contains(TargetId.Value))
             {
                 return false;
             }
@@ -121,7 +99,7 @@ namespace Shooter.NetV2
             }
 
             _order.Clear();
-            _order.AddRange(_tracks.Keys);
+            _order.AddRange(_tracks.Ids);
             var slots = _order.Count + 1;
             var at = TargetId.HasValue ? _order.IndexOf(TargetId.Value) : _order.Count;
             if (at < 0)
@@ -140,14 +118,14 @@ namespace Shooter.NetV2
 
         public bool Follow(int playerId)
         {
-            return _tracks.ContainsKey(playerId) && Select(playerId);
+            return _tracks.Contains(playerId) && Select(playerId);
         }
 
         public bool TryGetView(out Vector3 eye, out float yaw)
         {
             eye = default;
             yaw = 0f;
-            if (!TargetId.HasValue || !_tracks.TryGetValue(TargetId.Value, out var track) || !track.TrySample(_clock.RenderTick, out var pose))
+            if (!TargetId.HasValue || !_tracks.TrySample(TargetId.Value, _clock.RenderTick, out var pose))
             {
                 return false;
             }
@@ -167,7 +145,7 @@ namespace Shooter.NetV2
         private int? NextAfter(int from)
         {
             int? first = null;
-            foreach (var id in _tracks.Keys)
+            foreach (var id in _tracks.Ids)
             {
                 if (id > from)
                 {
