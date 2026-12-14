@@ -11,8 +11,13 @@ namespace Shooter.Runtime
         // 種類を選んだだけのデータが種類ごとの怯みにくさを使えるよう、「決めていない」を Inspector の 1 つの欄で表せる負の値にする。
         public const float ArchetypeStaggerResistance = -1f;
 
+        public const string NameKeyPrefix = "enemy.name.";
+
         [SerializeField, Tooltip("敵の種類")]
         private EnemyArchetype _archetype = EnemyArchetype.Rifleman;
+
+        [SerializeField, Tooltip("キルカムなどに出す名前の文言キー。GameObject の名前は表示に使わない。空なら種類ごとの既定のキー (enemy.name.<種類>)")]
+        private string _nameKey = string.Empty;
 
         [Header("視界")]
         [SerializeField, Min(0.01f), Tooltip("目標に気づける距離 (m)")]
@@ -138,6 +143,29 @@ namespace Shooter.Runtime
         {
             get => _archetype;
             set => _archetype = value;
+        }
+
+        public string NameKey
+        {
+            get => string.IsNullOrWhiteSpace(_nameKey) ? DefaultNameKeyOf(_archetype) : _nameKey.Trim();
+            set => _nameKey = value;
+        }
+
+        public static string DefaultNameKeyOf(EnemyArchetype archetype)
+        {
+            switch (archetype)
+            {
+                case EnemyArchetype.Shield:
+                    return NameKeyPrefix + "shield";
+                case EnemyArchetype.Sniper:
+                    return NameKeyPrefix + "sniper";
+                case EnemyArchetype.Charger:
+                    return NameKeyPrefix + "charger";
+                case EnemyArchetype.Bomber:
+                    return NameKeyPrefix + "bomber";
+                default:
+                    return NameKeyPrefix + "rifleman";
+            }
         }
 
         public float SightRange

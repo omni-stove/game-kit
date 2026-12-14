@@ -124,7 +124,7 @@ namespace Shooter.NetV2
 
         private ClientKillCam Ensure()
         {
-            return _killCam ??= new ClientKillCam(_client.PlayerId, _speed, _names);
+            return _killCam ??= new ClientKillCam(_client.PlayerId, _speed);
         }
 
         // 他の側が後から出した値まで消さないよう、自分が出した値のときだけ消す

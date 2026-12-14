@@ -507,6 +507,8 @@ namespace Shooter.Runtime
 
         public EnemyDefinition EffectiveDefinition => GameContent.Pick(_definition, c => c.EnemyFor(_archetype));
 
+        public string NameKey => EffectiveDefinition is { } definition ? definition.NameKey : EnemyDefinition.DefaultNameKeyOf(_archetype);
+
         // ApplySpec は初期化後を拒むので、ボスの段階のように戦いの途中で変える口を別に設ける。
         // 波の強さ (ApplySpec) は出す前に決まるもので、途中で変わったら呼び出し側の誤りとして気付けるよう、そちらの決まりは残す。
         public void ChangeSpec(EnemySpec spec)

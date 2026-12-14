@@ -50,7 +50,8 @@ namespace Shooter.Net.Tests
             var horde = (HordeStatus)GameSignals.ModeStatus.Value.Detail;
             Assert.That(horde.WaveNumber, Is.EqualTo(1));
             Assert.That(horde.Currency, Is.EqualTo(50));
-            Assert.That(horde.Offer.Value.StructureName, Is.EqualTo("Wall"));
+            Assert.That(horde.Offer.Value.FortificationId, Is.EqualTo(2));
+            Assert.That(horde.Offer.Value.NameKey, Is.EqualTo("Wall"));
             Assert.That(horde.Offer.Value.KeyLabel, Is.EqualTo("F"));
         }
 

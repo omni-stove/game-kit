@@ -20,7 +20,7 @@ namespace Shooter.Runtime
         public const string ProgressName = "kill-cam-progress";
 
         private LocalizedText _caption;
-        private string _killerName;
+        private OfflineParticipants _offlineParticipants;
         private bool _subscribed;
         private string _text = string.Empty;
         private Label _captionLabel;
@@ -36,7 +36,6 @@ namespace Shooter.Runtime
 
         public void Show(LocalizedText caption)
         {
-            _killerName = null;
             _caption = caption;
             _text = Localizer.Resolve(caption);
             IsShown = true;
@@ -64,7 +63,6 @@ namespace Shooter.Runtime
             }
 
             IsShown = false;
-            _killerName = null;
             _caption = default;
             _text = string.Empty;
             Progress = 0f;
@@ -105,14 +103,17 @@ namespace Shooter.Runtime
             }
 
             var value = status.Value;
-            if (!IsShown || _killerName != value.KillerName)
+            var caption = KillCamText.Caption(value, Participants);
+            if (!IsShown || _caption != caption)
             {
-                Show(KillCamText.Caption(value));
-                _killerName = value.KillerName;
+                Show(caption);
             }
 
             SetProgress(value.Progress);
         }
+
+        // オフラインは名簿を出す部品が無いので、倒した物から引く名簿に替える
+        private IParticipants Participants => GameSignals.Participants.Value ?? (_offlineParticipants ??= new OfflineParticipants());
 
         protected override void OnLanguageChanged()
         {
