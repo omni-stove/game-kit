@@ -1,8 +1,7 @@
 using System;
 using System.Numerics;
-using GameKit.World;
 
-namespace Shooter.Core
+namespace GameKit.World
 {
     public readonly struct LadderSpan
     {
@@ -87,12 +86,16 @@ namespace Shooter.Core
             return -Facing * speed;
         }
 
-        public LadderEntry Probe(Vector3 feet, Vector3 velocity, float radius, float grabDistance, MotorSpec motor)
+        public LadderEntry Probe(
+            Vector3 feet, Vector3 velocity, float radius, float grabDistance, float minApproachSpeed, float minApproachDot, float topEntryDepth)
         {
-            if (motor == null)
+            WorldGeometry.RequireNonNegative(minApproachSpeed, nameof(minApproachSpeed));
+            if (!(minApproachDot >= -1f && minApproachDot <= 1f))
             {
-                throw new ArgumentNullException(nameof(motor));
+                throw new ArgumentOutOfRangeException(nameof(minApproachDot), minApproachDot, "minApproachDot must be between -1 and 1");
             }
+
+            WorldGeometry.RequireNonNegative(topEntryDepth, nameof(topEntryDepth));
 
             if (!WorldGeometry.IsFinite(feet) || !WorldGeometry.IsFinite(velocity) || !(radius >= 0f) || float.IsInfinity(radius)
                 || !(grabDistance >= 0f) || float.IsInfinity(grabDistance))
@@ -110,7 +113,7 @@ namespace Shooter.Core
 
             var horizontal = WorldGeometry.Flat(velocity);
             var speed = horizontal.Length();
-            if (speed < motor.LadderMinApproachSpeed)
+            if (speed < minApproachSpeed)
             {
                 return LadderEntry.None;
             }
@@ -119,15 +122,15 @@ namespace Shooter.Core
             var reach = radius + grabDistance;
             var height = relative.Y;
             if (along <= 0f && along >= -reach
-                && height >= -HeightTolerance && height <= Height - motor.LadderTopEntryDepth
-                && approach >= motor.LadderMinApproachDot)
+                && height >= -HeightTolerance && height <= Height - topEntryDepth
+                && approach >= minApproachDot)
             {
                 return LadderEntry.Front;
             }
 
             if (along >= 0f && along <= reach
                 && Math.Abs(height - Height) <= HeightTolerance
-                && -approach >= motor.LadderMinApproachDot)
+                && -approach >= minApproachDot)
             {
                 return LadderEntry.Top;
             }

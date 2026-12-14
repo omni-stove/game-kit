@@ -35,6 +35,8 @@ namespace Shooter.Tests.EditMode
                 typeof(LadderOutcome),
                 typeof(LadderSpec),
                 typeof(LadderLog),
+                typeof(LadderSpan),
+                typeof(LadderClimb),
                 typeof(MovingPlatformSpec),
                 typeof(PlatformRoute),
                 typeof(PlatformRouteKind),
@@ -58,8 +60,6 @@ namespace Shooter.Tests.EditMode
             {
                 typeof(PlayerMotor),
                 typeof(MotorSpec),
-                typeof(LadderSpan),
-                typeof(LadderClimb),
                 typeof(Ladder),
             };
 

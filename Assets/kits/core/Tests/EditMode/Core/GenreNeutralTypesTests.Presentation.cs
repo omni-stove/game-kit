@@ -20,6 +20,11 @@ namespace GameKit.Core.Tests
             typeof(SoundCueDirection),
             typeof(HealthBarSpec),
             typeof(HealthBarJson),
+            typeof(KillCamBuffer),
+            typeof(KillCamClip),
+            typeof(KillCamPose),
+            typeof(KillCamPlayback),
+            typeof(KillCamStatus),
         };
     }
 }

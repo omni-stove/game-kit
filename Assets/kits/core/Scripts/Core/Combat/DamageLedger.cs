@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace Shooter.Core
+namespace GameKit.Core
 {
     // オフラインとサーバーの両方で使うので、自分では時計を持たず、呼び出し側の時刻 (秒) をそのまま受ける。
     public sealed class DamageLedger

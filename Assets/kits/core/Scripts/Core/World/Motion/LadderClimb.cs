@@ -1,8 +1,7 @@
 using System;
 using System.Numerics;
-using GameKit.World;
 
-namespace Shooter.Core
+namespace GameKit.World
 {
     public sealed class LadderClimb
     {
@@ -18,7 +17,7 @@ namespace Shooter.Core
         private bool _latchUntilReleased;
         private int _latchedDownSign;
 
-        public LadderClimb(LadderSpan span, LadderSpec spec, LadderEntry entry, float feetHeight, MotorSpec motor)
+        public LadderClimb(LadderSpan span, LadderSpec spec, LadderEntry entry, float feetHeight, float topEntryDepth)
         {
             if (span.Height <= 0f)
             {
@@ -30,10 +29,7 @@ namespace Shooter.Core
                 throw new ArgumentNullException(nameof(spec));
             }
 
-            if (motor == null)
-            {
-                throw new ArgumentNullException(nameof(motor));
-            }
+            WorldGeometry.RequireNonNegative(topEntryDepth, nameof(topEntryDepth));
 
             if (entry != LadderEntry.Front && entry != LadderEntry.Top)
             {
@@ -48,7 +44,7 @@ namespace Shooter.Core
             Span = span;
             Spec = spec;
             Entry = entry;
-            var highest = Math.Max(0f, span.Height - motor.LadderTopEntryDepth);
+            var highest = Math.Max(0f, span.Height - topEntryDepth);
             Height = entry == LadderEntry.Top ? highest : Clamp(feetHeight, 0f, highest);
             _latchUntilReleased = entry == LadderEntry.Top;
         }
@@ -69,14 +65,14 @@ namespace Shooter.Core
 
         // 予測の巻き戻しとサーバーの tick の間で、写した途中の中身から同じ結果になるよう作り直すために要る。
         public static LadderClimb Resume(
-            LadderSpan span, LadderSpec spec, LadderEntry entry, float height, bool inputLatched, int latchedDownSign, MotorSpec motor)
+            LadderSpan span, LadderSpec spec, LadderEntry entry, float height, bool inputLatched, int latchedDownSign, float topEntryDepth)
         {
             if (latchedDownSign < -1 || latchedDownSign > 1)
             {
                 throw new ArgumentOutOfRangeException(nameof(latchedDownSign), latchedDownSign, "latchedDownSign must be -1, 0 or 1");
             }
 
-            var climb = new LadderClimb(span, spec, entry, height, motor);
+            var climb = new LadderClimb(span, spec, entry, height, topEntryDepth);
             climb.Height = Clamp(height, 0f, span.Height);
             climb._latchUntilReleased = inputLatched;
             climb._latchedDownSign = inputLatched ? latchedDownSign : 0;

@@ -3,13 +3,15 @@ using System.Numerics;
 using GameKit.World;
 using NUnit.Framework;
 
-namespace Shooter.Core.Tests
+namespace GameKit.Core.Tests
 {
-    // Unity の EditMode テストと dotnet/Shooter.Core.Tests の両方でコンパイルする。どちらの NUnit でも通る書き方に留める
+    // Unity の EditMode テストと dotnet/GameKit.Core.Tests の両方でコンパイルする。どちらの NUnit でも通る書き方に留める
     public sealed class LadderClimbTests
     {
         // 2 進で割り切れる刻みにして、高さを足し合わせても誤差が出ないようにする。
         private const float _stepSeconds = 0.125f;
+
+        private const float _topEntryDepth = 0.3f;
 
         // 高さ 3m、2 m/s で上り下りするはしご。
         private static readonly LadderSpan _span = new LadderSpan(Vector3.Zero, Vector3.UnitZ, 3f, 0.8f);
@@ -18,7 +20,7 @@ namespace Shooter.Core.Tests
         [Test]
         public void HoldingForwardClimbsToTheTopAndStepsOff()
         {
-            var climb = new LadderClimb(_span, _spec, LadderEntry.Front, 0f, MotorSpec.Default);
+            var climb = new LadderClimb(_span, _spec, LadderEntry.Front, 0f, _topEntryDepth);
 
             var outcome = climb.Step(1f, false, true, _stepSeconds);
             Assert.That(outcome, Is.EqualTo(LadderOutcome.Climbing), "standing on the ground does not end the climb up");
@@ -40,7 +42,7 @@ namespace Shooter.Core.Tests
         [Test]
         public void HoldingBackClimbsDownAndStepsOffAtTheBottom()
         {
-            var climb = new LadderClimb(_span, _spec, LadderEntry.Front, 1f, MotorSpec.Default);
+            var climb = new LadderClimb(_span, _spec, LadderEntry.Front, 1f, _topEntryDepth);
 
             var outcome = LadderOutcome.Climbing;
             var steps = 0;
@@ -58,7 +60,7 @@ namespace Shooter.Core.Tests
         [Test]
         public void TouchingGroundOnTheWayDownStepsOff()
         {
-            var climb = new LadderClimb(_span, _spec, LadderEntry.Front, 2f, MotorSpec.Default);
+            var climb = new LadderClimb(_span, _spec, LadderEntry.Front, 2f, _topEntryDepth);
 
             Assert.That(climb.Step(-1f, false, true, _stepSeconds), Is.EqualTo(LadderOutcome.ExitBottom));
             Assert.That(climb.Height, Is.EqualTo(1.75f));
@@ -67,7 +69,7 @@ namespace Shooter.Core.Tests
         [Test]
         public void LettingGoOfTheStickHangsInPlace()
         {
-            var climb = new LadderClimb(_span, _spec, LadderEntry.Front, 1f, MotorSpec.Default);
+            var climb = new LadderClimb(_span, _spec, LadderEntry.Front, 1f, _topEntryDepth);
 
             Assert.That(climb.Step(0.05f, false, false, _stepSeconds), Is.EqualTo(LadderOutcome.Climbing));
             Assert.That(climb.Height, Is.EqualTo(1f));
@@ -77,7 +79,7 @@ namespace Shooter.Core.Tests
         [Test]
         public void JumpLetsGoWithoutMoving()
         {
-            var climb = new LadderClimb(_span, _spec, LadderEntry.Front, 1f, MotorSpec.Default);
+            var climb = new LadderClimb(_span, _spec, LadderEntry.Front, 1f, _topEntryDepth);
 
             Assert.That(climb.Step(1f, true, false, _stepSeconds), Is.EqualTo(LadderOutcome.JumpOff));
             Assert.That(climb.Height, Is.EqualTo(1f));
@@ -90,8 +92,8 @@ namespace Shooter.Core.Tests
         [Test]
         public void GrabbingFromTheTopStartsJustBelowItAndTheEntryInputClimbsDown()
         {
-            var forwardIn = new LadderClimb(_span, _spec, LadderEntry.Top, 3f, MotorSpec.Default);
-            Assert.That(forwardIn.Height, Is.EqualTo(3f - MotorSpec.DefaultLadderTopEntryDepth).Within(1e-5f));
+            var forwardIn = new LadderClimb(_span, _spec, LadderEntry.Top, 3f, _topEntryDepth);
+            Assert.That(forwardIn.Height, Is.EqualTo(3f - _topEntryDepth).Within(1e-5f));
             Assert.That(forwardIn.IsInputLatched, Is.True);
 
             Assert.That(forwardIn.Step(1f, false, false, _stepSeconds), Is.EqualTo(LadderOutcome.Climbing));
@@ -99,7 +101,7 @@ namespace Shooter.Core.Tests
             Assert.That(forwardIn.Step(-1f, false, false, _stepSeconds), Is.EqualTo(LadderOutcome.Climbing));
             Assert.That(forwardIn.VerticalSpeed, Is.EqualTo(2f), "the other way climbs up");
 
-            var backIn = new LadderClimb(_span, _spec, LadderEntry.Top, 3f, MotorSpec.Default);
+            var backIn = new LadderClimb(_span, _spec, LadderEntry.Top, 3f, _topEntryDepth);
             backIn.Step(-1f, false, false, _stepSeconds);
             Assert.That(backIn.VerticalSpeed, Is.EqualTo(-2f), "backed off the edge, so back climbs down");
         }
@@ -107,7 +109,7 @@ namespace Shooter.Core.Tests
         [Test]
         public void ReleasingTheStickAfterATopGrabRestoresForwardAsUp()
         {
-            var climb = new LadderClimb(_span, _spec, LadderEntry.Top, 3f, MotorSpec.Default);
+            var climb = new LadderClimb(_span, _spec, LadderEntry.Top, 3f, _topEntryDepth);
             climb.Step(1f, false, false, _stepSeconds);
 
             climb.Step(0f, false, false, _stepSeconds);
@@ -120,16 +122,28 @@ namespace Shooter.Core.Tests
         [Test]
         public void AFrontGrabStartsWhereTheFeetAreButBelowTheTopEntry()
         {
-            Assert.That(new LadderClimb(_span, _spec, LadderEntry.Front, -0.2f, MotorSpec.Default).Height, Is.EqualTo(0f));
-            Assert.That(new LadderClimb(_span, _spec, LadderEntry.Front, 1.2f, MotorSpec.Default).Height, Is.EqualTo(1.2f));
-            Assert.That(new LadderClimb(_span, _spec, LadderEntry.Front, 3f, MotorSpec.Default).Height, Is.EqualTo(3f - MotorSpec.DefaultLadderTopEntryDepth).Within(1e-5f));
-            Assert.That(new LadderClimb(_span, _spec, LadderEntry.Front, 0f, MotorSpec.Default).IsInputLatched, Is.False);
+            Assert.That(new LadderClimb(_span, _spec, LadderEntry.Front, -0.2f, _topEntryDepth).Height, Is.EqualTo(0f));
+            Assert.That(new LadderClimb(_span, _spec, LadderEntry.Front, 1.2f, _topEntryDepth).Height, Is.EqualTo(1.2f));
+            Assert.That(new LadderClimb(_span, _spec, LadderEntry.Front, 3f, _topEntryDepth).Height, Is.EqualTo(3f - _topEntryDepth).Within(1e-5f));
+            Assert.That(new LadderClimb(_span, _spec, LadderEntry.Front, 0f, _topEntryDepth).IsInputLatched, Is.False);
+        }
+
+        [Test]
+        public void TheTopEntryDepthSetsWhereATopGrabStarts()
+        {
+            Assert.That(new LadderClimb(_span, _spec, LadderEntry.Top, 3f, 1f).Height, Is.EqualTo(2f).Within(1e-5f));
+            Assert.That(new LadderClimb(_span, _spec, LadderEntry.Top, 3f, 0f).Height, Is.EqualTo(3f));
+            Assert.That(new LadderClimb(_span, _spec, LadderEntry.Top, 3f, 5f).Height, Is.EqualTo(0f), "deeper than the ladder starts at the bottom");
+            Assert.That(
+                LadderClimb.Resume(_span, _spec, LadderEntry.Front, 2.9f, false, 0, 1f).Height,
+                Is.EqualTo(2.9f).Within(1e-5f),
+                "a resumed climb keeps the height it had");
         }
 
         [Test]
         public void TheFeetFollowTheHeight()
         {
-            var climb = new LadderClimb(_span, _spec, LadderEntry.Front, 1f, MotorSpec.Default);
+            var climb = new LadderClimb(_span, _spec, LadderEntry.Front, 1f, _topEntryDepth);
 
             Assert.That(climb.Feet(0.5f), Is.EqualTo(_span.FeetAt(1f, 0.5f)));
         }
@@ -137,12 +151,15 @@ namespace Shooter.Core.Tests
         [Test]
         public void ArgumentsAreChecked()
         {
-            Assert.Throws<ArgumentException>(() => new LadderClimb(default, _spec, LadderEntry.Front, 0f, MotorSpec.Default));
-            Assert.Throws<ArgumentNullException>(() => new LadderClimb(_span, null, LadderEntry.Front, 0f, MotorSpec.Default));
-            Assert.Throws<ArgumentOutOfRangeException>(() => new LadderClimb(_span, _spec, LadderEntry.None, 0f, MotorSpec.Default));
-            Assert.Throws<ArgumentOutOfRangeException>(() => new LadderClimb(_span, _spec, LadderEntry.Front, float.NaN, MotorSpec.Default));
+            Assert.Throws<ArgumentException>(() => new LadderClimb(default, _spec, LadderEntry.Front, 0f, _topEntryDepth));
+            Assert.Throws<ArgumentNullException>(() => new LadderClimb(_span, null, LadderEntry.Front, 0f, _topEntryDepth));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new LadderClimb(_span, _spec, LadderEntry.None, 0f, _topEntryDepth));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new LadderClimb(_span, _spec, LadderEntry.Front, float.NaN, _topEntryDepth));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new LadderClimb(_span, _spec, LadderEntry.Front, 0f, -0.1f));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new LadderClimb(_span, _spec, LadderEntry.Front, 0f, float.NaN));
+            Assert.Throws<ArgumentOutOfRangeException>(() => LadderClimb.Resume(_span, _spec, LadderEntry.Front, 0f, false, 0, float.PositiveInfinity));
 
-            var climb = new LadderClimb(_span, _spec, LadderEntry.Front, 0f, MotorSpec.Default);
+            var climb = new LadderClimb(_span, _spec, LadderEntry.Front, 0f, _topEntryDepth);
             Assert.Throws<ArgumentOutOfRangeException>(() => climb.Step(float.NaN, false, false, _stepSeconds));
             Assert.Throws<ArgumentOutOfRangeException>(() => climb.Step(1f, false, false, -1f));
             Assert.Throws<ArgumentOutOfRangeException>(() => climb.Step(1f, false, false, float.PositiveInfinity));
