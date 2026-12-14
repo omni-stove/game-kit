@@ -1,10 +1,8 @@
 using System.Collections.Generic;
 using GameKit.Core;
-using GameKit.Runtime;
-using Shooter.Core;
 using UnityEngine;
 
-namespace Shooter.Runtime
+namespace GameKit.Runtime
 {
     // 時間を Tick で自分で数えるのは、Update が走らない Edit Mode のテストでも直接進められるようにするため。
     // 破片の GameObject を使い回さず出すたびに作るのは、出すたびに見た目・重さ・後から付けられる部品が違い、前の破片の状態を残さないようにするため。
@@ -17,11 +15,11 @@ namespace Shooter.Runtime
         public const int DefaultCapacity = 200;
         public const float DefaultLifetime = 4f;
 
-        // Runtime は Protocol を参照しないので、キャラクターの落下の下限 (ConnectAcceptedMessage.DefaultKillPlaneY) と同じ値をここにも持つ。
+        // GameKit.Runtime はジャンルのキットを参照しないので、shooter のキャラクターの落下の下限 (ConnectAcceptedMessage.DefaultKillPlaneY) と同じ値をここにも持つ。
         public const float DefaultKillPlaneY = -50f;
         public const float DefaultMaxTravel = 100f;
 
-        // Ignore Raycast は Physics.DefaultRaycastLayers に含まれないので、破片が射撃 (Hitscan) や爆発の範囲 (StructureDamage) に拾われない。
+        // Ignore Raycast は Physics.DefaultRaycastLayers に含まれないので、破片が既定の Raycast (射撃など) や爆発の範囲 (StructureDamage) に拾われない。
         public const int DebrisLayer = 2;
 
         private static DebrisPool _instance;

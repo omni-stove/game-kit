@@ -98,6 +98,15 @@
 2. 1. で作ったアセットを、替えたい欄に入れて Play する。
 3. Effekseer で作ったエフェクトを出すなら、`com.omnistove.game-kit.effekseer` を入れ、その `README.md` の手順でアセットを作って 2. と同じ欄に入れる。
 
+## 壊れる建物を置く
+
+撃たれたり爆発に巻き込まれたりすると部品ごとに壊れ、支えを失った部品が崩れ落ちる建物を置く。
+
+1. 建物の根の GameObject に `Add Component` から `Destructible Structure` を足し、`Destruction Enabled` に印を付ける。
+2. 部品にする子の GameObject それぞれに当たり判定と `Destructible Piece` を足し、`Index` に 0 から部品の数 - 1 までを重ならないように振る。地面に接する部品は `Grounded` に印を付け、硬くする部品は `Max Health` を上げる。
+3. 破片の見た目や数を変えるなら、シーンに空の GameObject を置いて `Debris Pool` を足し、Inspector で `Debris Prefab`・`Capacity`・`Lifetime` を決めて、建物の `Debris Pool` に入れる。入れなければ、Play 中に仮の箱の破片を出すものが作られる。
+4. Play して、ジャンルのキットの武器や爆発で部品を壊す。壊れた部品と崩れた部品が Console に `[Destruction]` の行で出る。
+
 ## 配る
 
 - 声の命令を使うゲームは、配る OS ごとに「導入」の 3. を打ってライブラリを入れてからビルドし、`THIRD_PARTY_NOTICES.md` の whisper.cpp のライセンスを添える。

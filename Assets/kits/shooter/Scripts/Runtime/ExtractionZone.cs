@@ -161,7 +161,7 @@ namespace Shooter.Runtime
             // 印の上を歩いて通れるよう、見た目の当たり判定は外す。
             if (prefab != null)
             {
-                return Shooter.Runtime.VisualPrefab.Instantiate(prefab, transform, objectName, stripColliders: true).transform;
+                return GameKit.Runtime.VisualPrefab.Instantiate(prefab, transform, objectName, stripColliders: true).transform;
             }
 
             var visual = GameObject.CreatePrimitive(PrimitiveType.Cylinder);

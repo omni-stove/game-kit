@@ -2,7 +2,7 @@ using System;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
-namespace Shooter.Runtime
+namespace GameKit.Runtime
 {
     // 見た目だけの物は弾・視線・移動を遮ってはいけないので、当たり判定を外して置けるようにする。
     public static class VisualPrefab

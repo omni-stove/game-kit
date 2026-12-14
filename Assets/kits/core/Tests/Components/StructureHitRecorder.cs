@@ -1,8 +1,7 @@
 using System.Collections.Generic;
-using Shooter.Runtime;
 using UnityEngine;
 
-namespace Shooter.Tests.EditMode
+namespace GameKit.Runtime.Tests
 {
     public sealed class StructureHitRecorder : MonoBehaviour, IStructureHittable
     {

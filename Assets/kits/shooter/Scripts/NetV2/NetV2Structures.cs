@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using GameKit.Runtime;
 using Shooter.Protocol;
 using Shooter.Runtime;
 using UnityEngine;

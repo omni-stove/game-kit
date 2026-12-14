@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace Shooter.Runtime
+namespace GameKit.Runtime
 {
     public interface IStructureHittable
     {
