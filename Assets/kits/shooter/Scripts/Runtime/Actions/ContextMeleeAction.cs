@@ -229,7 +229,8 @@ namespace Shooter.Runtime
             var move = _selector.Select(situation);
 
             // ゲームが Selector に足した処刑 (execute) は SyncMoves が外せないので、選んだ後にルールで断る。
-            if (move != null && (!Allows(move.Id) || !CanTarget(hit.Target, move)))
+            // 同じ側のダウンは Resolve が処刑に回さないので、技を始めて縛られる前にここで断る。
+            if (move != null && (!Allows(move.Id) || !CanTarget(hit.Target, move) || IsDownedAlly(hit.Target)))
             {
                 move = null;
             }
@@ -242,6 +243,18 @@ namespace Shooter.Runtime
 
             Begin(move, hit.Target);
             return true;
+        }
+
+        private bool IsDownedAlly(Damageable target)
+        {
+            if (target == null || !target.IsDowned)
+            {
+                return false;
+            }
+
+            var self = SideMember.Of(gameObject);
+            var other = SideMember.Of(target.gameObject);
+            return self != null && other != null && self.IsAllyOf(other);
         }
 
         // 処刑の技が無いのに倒れた体を候補に入れると、その奥の生きた相手への技が選ばれなくなるので、技があるときだけ入れる。
