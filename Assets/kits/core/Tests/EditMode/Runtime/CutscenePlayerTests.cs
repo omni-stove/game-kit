@@ -690,6 +690,185 @@ namespace GameKit.Runtime.Tests
                 Is.EqualTo("[Cutscene] released camera='Main' to its pose before the hold"));
         }
 
+        [Test]
+        public void SkippingLeavesTheActorWhereItsMoveEnds()
+        {
+            var actor = Actor("hero");
+            _player.Play(Walk());
+            _player.Tick(1.5f);
+
+            Assert.That(Vector3.Distance(actor.transform.position, _anchorBPosition * 0.5f), Is.LessThan(_tolerance), "halfway " + actor.transform.position);
+
+            Assert.That(_player.Skip(), Is.True);
+
+            AssertActor(actor, _anchorBPosition, _anchorBRotation);
+            AssertCamera(_cameraPosition, _cameraRotation, _cameraFov);
+        }
+
+        [Test]
+        public void FastForwardingLeavesTheActorWhereItsMoveEnds()
+        {
+            var actor = Actor("hero");
+            _player.Play(Walk());
+
+            Assert.That(_player.FastForward(), Is.True);
+
+            AssertActor(actor, _anchorBPosition, _anchorBRotation);
+        }
+
+        [Test]
+        public void ActorsAreLookedUpByIdNotByName()
+        {
+            var named = Create("hero");
+            var actor = Actor("rival");
+            CutsceneActor.Mark(named, "unused");
+            var spec = new CutsceneSpec("walk", new[] { new CameraShot("only", "a", 1f) }, moves: new[] { new CutsceneActorMove("rival", "b", 0f, 0f) });
+
+            _player.Play(spec);
+
+            AssertActor(actor, _anchorBPosition, _anchorBRotation);
+            Assert.That(named.transform.position, Is.EqualTo(Vector3.zero));
+        }
+
+        [Test]
+        public void AMissingActorIsReportedAndTheCutsceneStillPlays()
+        {
+            LogAssert.Expect(LogType.Warning, "[Cutscene] no CutsceneActor with id 'hero' for id=walk; it is not moved");
+
+            Assert.That(_player.Play(Walk()), Is.True);
+            Assert.That(_player.FastForward(), Is.True);
+        }
+
+        [Test]
+        public void HoldAtPlacesTheActorsAtTheEndOfTheShot()
+        {
+            var actor = Actor("hero");
+            var spec = new CutsceneSpec(
+                "walk",
+                new[] { new CameraShot("first", "a", 1f), new CameraShot("second", "a", 2f) },
+                moves: new[] { new CutsceneActorMove("hero", "b", 1f, 2f) });
+
+            Assert.That(_player.HoldAt(spec, "first"), Is.True);
+            Assert.That(actor.transform.position, Is.EqualTo(Vector3.zero));
+
+            Assert.That(_player.HoldAt(spec, "second"), Is.True);
+            AssertActor(actor, _anchorBPosition, _anchorBRotation);
+
+            // カメラを戻しても、役者は動いた後のまま残す。
+            Assert.That(_player.Release(), Is.True);
+            AssertActor(actor, _anchorBPosition, _anchorBRotation);
+        }
+
+        [Test]
+        public void PlaceActorsMovesOnlyTheActors()
+        {
+            var actor = Actor("hero");
+
+            Assert.That(_player.PlaceActors(Walk(), null), Is.EqualTo(1));
+
+            AssertActor(actor, _anchorBPosition, _anchorBRotation);
+            AssertCamera(_cameraPosition, _cameraRotation, _cameraFov);
+            Assert.That(_player.IsHolding, Is.False);
+            Assert.That(_player.IsPlaying, Is.False);
+            Assert.That(_started, Is.Empty);
+        }
+
+        [Test]
+        public void PlaceActorsIsRefusedWhileACutsceneIsPlaying()
+        {
+            LogAssert.Expect(LogType.Warning, "[Cutscene] refused id=walk because id=intro is still playing");
+            var actor = Actor("hero");
+            _player.Play(TwoShots());
+
+            Assert.That(_player.PlaceActors(Walk(), null), Is.EqualTo(0));
+            Assert.That(actor.transform.position, Is.EqualTo(Vector3.zero));
+            Assert.Throws<ArgumentNullException>(() => _player.PlaceActors(null, null));
+            Assert.Throws<ArgumentException>(() => _player.PlaceActors(Walk(), "missing"));
+        }
+
+        [Test]
+        public void TheCameraFollowsAnAnchorOnTheMovedActor()
+        {
+            var actor = Actor("hero");
+            var face = Create("face");
+            face.transform.SetParent(actor.transform, false);
+            face.transform.localPosition = new Vector3(0f, 1f, 0f);
+            CutsceneAnchor.Mark(face, "hero.face");
+            var spec = new CutsceneSpec(
+                "walk",
+                new[] { new CameraShot("only", "a", 3f, lookAtAnchorId: "hero.face") },
+                unskippableSeconds: 0f,
+                moves: new[] { new CutsceneActorMove("hero", "b", 0f, 3f) });
+
+            _player.Play(spec, new CutscenePlayOptions(hold: true));
+            Assert.That(_player.Skip(), Is.True);
+
+            var expected = Quaternion.LookRotation((_anchorBPosition + new Vector3(0f, 1f, 0f)) - _anchorAPosition);
+            Assert.That(Quaternion.Angle(_camera.transform.rotation, expected), Is.LessThan(0.01f), "rotation " + _camera.transform.rotation.eulerAngles);
+        }
+
+        [Test]
+        public void AMotionWithoutAnAnimatorIsReportedOncePerCutscene()
+        {
+            // 流している間に 1 度、PlaceActors で 1 度。
+            LogAssert.Expect(LogType.Warning, "[Cutscene] the CutsceneActor 'hero' has no Animator with a controller; the motion 'Walk' is not played");
+            LogAssert.Expect(LogType.Warning, "[Cutscene] the CutsceneActor 'hero' has no Animator with a controller; the motion 'Walk' is not played");
+            Actor("hero");
+            var spec = new CutsceneSpec(
+                "walk",
+                new[] { new CameraShot("only", "a", 3f) },
+                motions: new[] { new CutsceneActorMotion("hero", "Walk", 0f) });
+
+            _player.Play(spec);
+            _player.Tick(1f);
+            _player.FastForward();
+
+            Assert.That(_player.PlaceActors(spec, null), Is.EqualTo(1));
+        }
+
+        [Test]
+        public void TheLogTellsTheActorsAndThePlacing()
+        {
+            var spec = Walk();
+
+            Assert.That(
+                CutsceneLog.MissingActor(spec, "hero"),
+                Is.EqualTo("[Cutscene] no CutsceneActor with id 'hero' for id=walk; it is not moved"));
+            Assert.That(
+                CutsceneLog.DuplicateActor("hero", "Hero A", "Hero B"),
+                Is.EqualTo("[Cutscene] two CutsceneActors share the id 'hero'; moving 'Hero A' and ignoring 'Hero B'"));
+            Assert.That(
+                CutsceneLog.MotionRefused("hero", "Walk", 1, true),
+                Is.EqualTo("[Cutscene] the CutsceneActor 'hero' has no state 'Walk' on layer 1; the motion 'Walk' is not played"));
+            Assert.That(
+                CutsceneLog.ActorsPlaced(spec, null, 2),
+                Is.EqualTo("[Cutscene] placed 2 actor(s) at the end of the cutscene id=walk"));
+            Assert.That(
+                CutsceneLog.ActorsPlaced(spec, "only", 1),
+                Is.EqualTo("[Cutscene] placed 1 actor(s) at the end of shot=only id=walk"));
+        }
+
+        private static CutsceneSpec Walk()
+        {
+            return new CutsceneSpec(
+                "walk",
+                new[] { new CameraShot("only", "a", 3f) },
+                unskippableSeconds: 1f,
+                moves: new[] { new CutsceneActorMove("hero", "b", 0f, 3f) });
+        }
+
+        private CutsceneActor Actor(string actorId)
+        {
+            return CutsceneActor.Mark(Create("Actor " + actorId), actorId);
+        }
+
+        private static void AssertActor(CutsceneActor actor, Vector3 position, Quaternion rotation)
+        {
+            var t = actor.transform;
+            Assert.That(Vector3.Distance(t.position, position), Is.LessThan(_tolerance), "position " + t.position);
+            Assert.That(Quaternion.Angle(t.rotation, rotation), Is.LessThan(0.01f), "rotation " + t.rotation.eulerAngles);
+        }
+
         private static CutsceneSpec TwoShots(
             bool skippable = CutsceneSpec.DefaultSkippable,
             string timeScaleReason = CutsceneSpec.DefaultTimeScaleReason,

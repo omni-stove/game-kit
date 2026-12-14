@@ -88,6 +88,28 @@ namespace GameKit.Runtime
             return Tag + " no CutsceneAnchor with id '" + anchorId + "' for id=" + spec.Id + "; the camera holds its last pose";
         }
 
+        public static string MissingActor(CutsceneSpec spec, string actorId)
+        {
+            return Tag + " no CutsceneActor with id '" + actorId + "' for id=" + spec.Id + "; it is not moved";
+        }
+
+        public static string DuplicateActor(string actorId, string usedName, string ignoredName)
+        {
+            return Tag + " two CutsceneActors share the id '" + actorId + "'; moving '" + usedName + "' and ignoring '" + ignoredName + "'";
+        }
+
+        public static string MotionRefused(string actorId, string state, int layer, bool hasAnimator)
+        {
+            return Tag + " the CutsceneActor '" + actorId + "' "
+                + (hasAnimator ? "has no state '" + state + "' on layer " + layer.ToString(CultureInfo.InvariantCulture) : "has no Animator with a controller")
+                + "; the motion '" + state + "' is not played";
+        }
+
+        public static string ActorsPlaced(CutsceneSpec spec, string shotId, int count)
+        {
+            return Tag + " placed " + count.ToString(CultureInfo.InvariantCulture) + " actor(s) at the end of " + (shotId == null ? "the cutscene" : "shot=" + shotId) + " id=" + spec.Id;
+        }
+
         public static string DuplicateAnchor(string anchorId, string usedName, string ignoredName)
         {
             return Tag + " two CutsceneAnchors share the id '" + anchorId + "'; using '" + usedName + "' and ignoring '" + ignoredName + "'";

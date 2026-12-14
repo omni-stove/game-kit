@@ -12,7 +12,7 @@ namespace GameKit.Core.Tests
 
         private static readonly string[] _expectedItemNames =
         {
-            "id", "shots", "skippable", "unskippableSeconds", "locksInput", "timeScaleReason", "subtitles",
+            "id", "shots", "skippable", "unskippableSeconds", "locksInput", "timeScaleReason", "subtitles", "moves", "motions",
         };
 
         private static readonly string[] _expectedShotItemNames =
@@ -23,6 +23,8 @@ namespace GameKit.Core.Tests
         private static readonly string[] _expectedMotionItemNames = { "kind", "amount" };
         private static readonly string[] _expectedBlendItemNames = { "kind", "seconds" };
         private static readonly string[] _expectedSubtitleItemNames = { "textKey", "atSeconds" };
+        private static readonly string[] _expectedMoveItemNames = { "actorId", "toAnchorId", "atSeconds", "seconds" };
+        private static readonly string[] _expectedActorMotionItemNames = { "actorId", "state", "atSeconds", "fadeSeconds", "layer" };
         private static readonly string[] _outerItemNames = { "scene" };
 
         [Test]
@@ -126,7 +128,69 @@ namespace GameKit.Core.Tests
             Assert.That(CutsceneJson.MotionItemNames, Is.EqualTo(_expectedMotionItemNames));
             Assert.That(CutsceneJson.BlendItemNames, Is.EqualTo(_expectedBlendItemNames));
             Assert.That(CutsceneJson.SubtitleItemNames, Is.EqualTo(_expectedSubtitleItemNames));
+            Assert.That(CutsceneJson.MoveItemNames, Is.EqualTo(_expectedMoveItemNames));
+            Assert.That(CutsceneJson.ActorMotionItemNames, Is.EqualTo(_expectedActorMotionItemNames));
             Assert.That(CutsceneJson.ResourcePath, Is.EqualTo("Tuning/cutscene"));
+        }
+
+        [Test]
+        public void ReadsTheMovesInTheOrderTheyStart()
+        {
+            var spec = CutsceneJson.Parse(
+                "{\"id\": \"walk\", \"shots\": [{\"id\": \"s\", \"fromAnchorId\": \"a\", \"seconds\": 4}],"
+                + " \"moves\": [{\"actorId\": \"hero\", \"toAnchorId\": \"door\", \"atSeconds\": 1, \"seconds\": 2},"
+                + " {\"actorId\": \"rival\", \"toAnchorId\": \"gate\", \"seconds\": 0}]}",
+                _source);
+
+            Assert.That(spec.Moves.Count, Is.EqualTo(2));
+            Assert.That(spec.Moves[0].ActorId, Is.EqualTo("rival"));
+            Assert.That(spec.Moves[0].ToAnchorId, Is.EqualTo("gate"));
+            Assert.That(spec.Moves[0].AtSeconds, Is.EqualTo(0f));
+            Assert.That(spec.Moves[0].Seconds, Is.EqualTo(0f));
+            Assert.That(spec.Moves[1].ActorId, Is.EqualTo("hero"));
+            Assert.That(spec.Moves[1].ToAnchorId, Is.EqualTo("door"));
+            Assert.That(spec.Moves[1].AtSeconds, Is.EqualTo(1f));
+            Assert.That(spec.Moves[1].Seconds, Is.EqualTo(2f));
+            Assert.That(spec.Moves[1].EndSeconds, Is.EqualTo(3f));
+        }
+
+        [Test]
+        public void ReadsTheMotionsInTheOrderTheyStart()
+        {
+            var spec = CutsceneJson.Parse(
+                "{\"id\": \"walk\", \"shots\": [{\"id\": \"s\", \"fromAnchorId\": \"a\", \"seconds\": 4}],"
+                + " \"motions\": [{\"actorId\": \"hero\", \"state\": \"Idle\", \"atSeconds\": 3, \"fadeSeconds\": 0.5, \"layer\": 1},"
+                + " {\"actorId\": \"hero\", \"state\": \"Walk\"}]}",
+                _source);
+
+            Assert.That(spec.Motions.Count, Is.EqualTo(2));
+            Assert.That(spec.Motions[0].State, Is.EqualTo("Walk"));
+            Assert.That(spec.Motions[0].AtSeconds, Is.EqualTo(0f));
+            Assert.That(spec.Motions[0].FadeSeconds, Is.EqualTo(CutsceneActorMotion.DefaultFadeSeconds));
+            Assert.That(spec.Motions[0].Layer, Is.EqualTo(0));
+            Assert.That(spec.Motions[1].ActorId, Is.EqualTo("hero"));
+            Assert.That(spec.Motions[1].State, Is.EqualTo("Idle"));
+            Assert.That(spec.Motions[1].AtSeconds, Is.EqualTo(3f));
+            Assert.That(spec.Motions[1].FadeSeconds, Is.EqualTo(0.5f));
+            Assert.That(spec.Motions[1].Layer, Is.EqualTo(1));
+            Assert.That(spec.DirectsActors, Is.True);
+        }
+
+        [Test]
+        public void ABadMotionNamesItsItem()
+        {
+            Assert.That(Motion("\"actorId\": \"hero\"").Item, Is.EqualTo("motions[0].state"));
+            Assert.That(Motion("\"actorId\": \"hero\", \"state\": \"Walk\", \"layer\": -1").Item, Is.EqualTo("motions[0].layer"));
+            Assert.That(Motion("\"actorId\": \"hero\", \"state\": \"Walk\", \"atSeconds\": 2").Item, Is.EqualTo("motions"));
+        }
+
+        [Test]
+        public void ABadMoveNamesItsItem()
+        {
+            Assert.That(Move("\"actorId\": \"hero\", \"toAnchorId\": \"door\"").Item, Is.EqualTo("moves[0].seconds"));
+            Assert.That(Move("\"toAnchorId\": \"door\", \"seconds\": 1").Item, Is.EqualTo("moves[0].actorId"));
+            Assert.That(Move("\"actorId\": \"hero\", \"toAnchorId\": \"door\", \"seconds\": -1").Item, Is.EqualTo("moves[0].seconds"));
+            Assert.That(Move("\"actorId\": \"hero\", \"toAnchorId\": \"door\", \"atSeconds\": 0.5, \"seconds\": 1").Item, Is.EqualTo("moves"));
         }
 
         [Test]
@@ -251,6 +315,39 @@ namespace GameKit.Core.Tests
             Assert.Throws<ArgumentOutOfRangeException>(() => new CameraBlend((CameraBlendKind)99, 1f));
             Assert.Throws<ArgumentOutOfRangeException>(() => new CameraBlend(CameraBlendKind.EaseInOut, float.PositiveInfinity));
 
+            Assert.Throws<ArgumentException>(() => new CutsceneSpec("intro", new[] { shot }, moves: new CutsceneActorMove[] { null }));
+            Assert.Throws<ArgumentOutOfRangeException>(
+                () => new CutsceneSpec("intro", new[] { shot }, moves: new[] { new CutsceneActorMove("hero", "door", 0.5f, 0.51f) }));
+            Assert.Throws<ArgumentException>(
+                () => new CutsceneSpec(
+                    "intro",
+                    new[] { shot },
+                    moves: new[] { new CutsceneActorMove("hero", "door", 0f, 0.6f), new CutsceneActorMove("hero", "gate", 0.5f, 0.5f) }));
+
+            Assert.Throws<ArgumentException>(() => new CutsceneSpec("intro", new[] { shot }, motions: new CutsceneActorMotion[] { null }));
+            Assert.Throws<ArgumentException>(
+                () => new CutsceneSpec(
+                    "intro",
+                    new[] { shot },
+                    motions: new[] { new CutsceneActorMotion("hero", "Walk", 0.5f), new CutsceneActorMotion("hero", "Run", 0.5f) }));
+            Assert.That(
+                new CutsceneSpec(
+                    "intro",
+                    new[] { shot },
+                    motions: new[] { new CutsceneActorMotion("hero", "Walk", 0.5f), new CutsceneActorMotion("hero", "Wave", 0.5f, layer: 1) }).Motions.Count,
+                Is.EqualTo(2));
+            Assert.That(new CutsceneSpec("intro", new[] { shot }).DirectsActors, Is.False);
+
+            Assert.Throws<ArgumentException>(() => new CutsceneActorMotion("hero", " ", 0f));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new CutsceneActorMotion("hero", "Walk", -0.1f));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new CutsceneActorMotion("hero", "Walk", 0f, float.NaN));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new CutsceneActorMotion("hero", "Walk", 0f, layer: -1));
+
+            Assert.Throws<ArgumentException>(() => new CutsceneActorMove(" ", "door", 0f, 1f));
+            Assert.Throws<ArgumentException>(() => new CutsceneActorMove("hero", null, 0f, 1f));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new CutsceneActorMove("hero", "door", -1f, 1f));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new CutsceneActorMove("hero", "door", 0f, float.NaN));
+
             Assert.Throws<ArgumentException>(() => new CutsceneSubtitle(string.Empty, 0f));
             Assert.Throws<ArgumentOutOfRangeException>(() => new CutsceneSubtitle("k", float.NaN));
         }
@@ -270,6 +367,16 @@ namespace GameKit.Core.Tests
             Assert.That(ease.Weight(0.5f), Is.EqualTo(0.5f));
             Assert.That(ease.Weight(1f), Is.EqualTo(1f));
             Assert.That(CameraBlend.Cut.Weight(0f), Is.EqualTo(1f));
+        }
+
+        private static TuningJsonException Motion(string items)
+        {
+            return Reject("{\"id\": \"intro\", " + _oneShot + ", \"motions\": [{" + items + "}]}");
+        }
+
+        private static TuningJsonException Move(string items)
+        {
+            return Reject("{\"id\": \"intro\", " + _oneShot + ", \"moves\": [{" + items + "}]}");
         }
 
         private static TuningJsonException Shot(string items)

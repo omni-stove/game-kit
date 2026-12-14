@@ -349,6 +349,7 @@ namespace GameKit.Runtime
                 return;
             }
 
+            PlaceActorsBefore(runner.Script, runner.Index);
             if (state == StoryRunnerState.Suspended && IsCamera(runner.Current))
             {
                 Run(runner.Current);
@@ -359,6 +360,36 @@ namespace GameKit.Runtime
             if (command != null)
             {
                 PlaceAtEnd(command, IndexOf(runner.Script, command, runner.Index), ResumeReason);
+            }
+        }
+
+        // カメラは直前の命令の姿勢に置けば済むが、役者はそれより前のカットで動いた分も残るので、前のカメラの命令を全部たどって置く。
+        // StoryCameraResume と同じく、jump をたどると飛び元が一つに決まらないので、命令の並び順でたどる。
+        private void PlaceActorsBefore(StoryScript script, int index)
+        {
+            if (_player == null)
+            {
+                return;
+            }
+
+            for (var i = 0; i < Math.Min(index, script.Commands.Count); i++)
+            {
+                var command = script.Commands[i];
+                if (!IsCamera(command))
+                {
+                    continue;
+                }
+
+                var spec = _catalog.Find(CutsceneIdOf(command));
+                var shotId = command.Data is StoryShot shot ? shot.ShotId : null;
+
+                // 無いカットとショットは、カメラを置くときに FindSpec がログに出すので、ここでは黙って飛ばす。
+                if (spec == null || !spec.DirectsActors || (shotId != null && spec.FindShot(shotId) == null))
+                {
+                    continue;
+                }
+
+                _player.PlaceActors(spec, shotId);
             }
         }
 

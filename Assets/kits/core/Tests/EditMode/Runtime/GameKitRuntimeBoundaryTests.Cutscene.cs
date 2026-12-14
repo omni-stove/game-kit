@@ -10,6 +10,8 @@ namespace GameKit.Runtime.Tests
         {
             typeof(CutsceneAnchor),
             typeof(CutsceneAnchorSet),
+            typeof(CutsceneActor),
+            typeof(CutsceneActorSet),
             typeof(SavedCameraPose),
             typeof(CutscenePlayer),
             typeof(CutsceneLog),
@@ -25,6 +27,7 @@ namespace GameKit.Runtime.Tests
             Assert.That(CutscenePlayer.DefaultTimeScale, Is.EqualTo(0.001f));
             Assert.That(typeof(MonoBehaviour).IsAssignableFrom(typeof(CutscenePlayer)), Is.True);
             Assert.That(typeof(MonoBehaviour).IsAssignableFrom(typeof(CutsceneAnchor)), Is.True);
+            Assert.That(typeof(MonoBehaviour).IsAssignableFrom(typeof(CutsceneActor)), Is.True);
         }
 
         [Test]

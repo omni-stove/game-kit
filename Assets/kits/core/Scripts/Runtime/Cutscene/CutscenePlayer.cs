@@ -28,6 +28,7 @@ namespace GameKit.Runtime
         private float _timeScale = DefaultTimeScale;
 
         private readonly CutsceneAnchorSet _anchors = new CutsceneAnchorSet();
+        private readonly CutsceneActorSet _actors = new CutsceneActorSet();
 
         private AccessibilitySettings _accessibility = AccessibilitySettings.Default;
         private CutscenePlayback _playback;
@@ -125,16 +126,24 @@ namespace GameKit.Runtime
             // 同じ書き間違いでも、カットを流すたびに知らせ直す。
             _anchors.ForgetReported();
             _anchors.Collect();
+            _actors.ForgetReported();
+            _actors.Collect();
             var startPose = options.BlendFromCamera ? SavedCameraPose.Read(target) : (CameraPose?)null;
             CutscenePlayback playback;
             try
             {
-                playback = new CutscenePlayback(spec, _anchors.LookUp, MotionScale(), options.FromShotId, options.ToShotId, startPose);
+                playback = new CutscenePlayback(spec, _anchors.LookUp, MotionScale(), options.FromShotId, options.ToShotId, startPose, _actors);
             }
             catch
             {
                 _anchors.Clear();
+                _actors.Clear();
                 throw;
+            }
+
+            foreach (var actorId in playback.MissingActorIds)
+            {
+                Debug.LogWarning(CutsceneLog.MissingActor(spec, actorId), this);
             }
 
             _playback = playback;
@@ -259,13 +268,18 @@ namespace GameKit.Runtime
             bool found;
             _anchors.ForgetReported();
             _anchors.Collect();
+            _actors.ForgetReported();
+            _actors.Collect();
             try
             {
+                // 目印は役者に付いていることがあるので、カメラの姿勢を決める前に役者を置く。
+                PlaceCollectedActors(spec, shotId);
                 found = CutscenePlayback.TryShotEndPose(spec, shotId, _anchors.LookUp, out pose, MotionScale(), missing);
             }
             finally
             {
                 _anchors.Clear();
+                _actors.Clear();
             }
 
             foreach (var anchorId in missing)
@@ -289,6 +303,46 @@ namespace GameKit.Runtime
             SavedCameraPose.Write(target, pose);
             Debug.Log(CutsceneLog.Holding(spec, shotId, target.name), this);
             return true;
+        }
+
+        // カメラには触らずに、そのショットの終わり (shotId が null ならカットの終わり) の姿勢へ役者を置き、置いた数を返す。
+        // セーブから途中の位置で戻すときに、前のカットで動いた役者を動いた後へ置くのに使う。再生中は再生が役者を置き直すので断る。
+        public int PlaceActors(CutsceneSpec spec, string shotId)
+        {
+            if (spec == null)
+            {
+                throw new ArgumentNullException(nameof(spec));
+            }
+
+            if (shotId != null && spec.FindShot(shotId) == null)
+            {
+                throw new ArgumentException("no shot '" + shotId + "' in " + spec.Id, nameof(shotId));
+            }
+
+            if (IsPlaying)
+            {
+                Debug.LogWarning(CutsceneLog.AlreadyPlaying(_playback.Spec, spec), this);
+                return 0;
+            }
+
+            if (!spec.DirectsActors)
+            {
+                return 0;
+            }
+
+            _anchors.ForgetReported();
+            _anchors.Collect();
+            _actors.ForgetReported();
+            _actors.Collect();
+            try
+            {
+                return PlaceCollectedActors(spec, shotId);
+            }
+            finally
+            {
+                _anchors.Clear();
+                _actors.Clear();
+            }
         }
 
         // 時間を止めている間も進むよう、実時間の秒数を渡す。ポーズ中は進めない。
@@ -384,6 +438,7 @@ namespace GameKit.Runtime
             _playback = null;
             _target = null;
             _anchors.Clear();
+            _actors.Clear();
             _holdAfterEnd = false;
 
             CancelTimeScale(spec);
@@ -410,6 +465,60 @@ namespace GameKit.Runtime
             }
 
             Raise(Finished, spec, reason);
+        }
+
+        // 終えた移動は行き先そのものに置くので、始まりの姿勢は進んでいる途中の移動にしか効かない。今の姿勢をそれに使う。
+        private int PlaceCollectedActors(CutsceneSpec spec, string shotId)
+        {
+            if (!spec.DirectsActors)
+            {
+                return 0;
+            }
+
+            var seconds = CutsceneActorPoses.ShotEndSeconds(spec, shotId);
+            var missingAnchors = new HashSet<string>(StringComparer.Ordinal);
+            var missingActors = new HashSet<string>(StringComparer.Ordinal);
+            var touched = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var actorId in CutsceneActorPoses.ActorIds(spec))
+            {
+                if (!_actors.TryGetPose(actorId, out var start))
+                {
+                    missingActors.Add(actorId);
+                    Debug.LogWarning(CutsceneLog.MissingActor(spec, actorId), this);
+                    continue;
+                }
+
+                if (CutsceneActorPoses.TryPoseAt(spec, actorId, seconds, start, _anchors.LookUp, out var pose, missingAnchors))
+                {
+                    _actors.Place(actorId, pose);
+                    touched.Add(actorId);
+                }
+            }
+
+            foreach (var motion in CutsceneActorPoses.LatestMotions(spec, seconds))
+            {
+                if (missingActors.Contains(motion.ActorId))
+                {
+                    continue;
+                }
+
+                _actors.Animate(motion.ActorId, motion, seconds - motion.AtSeconds, false);
+                touched.Add(motion.ActorId);
+            }
+
+            var placed = touched.Count;
+
+            foreach (var anchorId in missingAnchors)
+            {
+                Debug.LogWarning(CutsceneLog.MissingAnchor(spec, anchorId), this);
+            }
+
+            if (placed > 0)
+            {
+                Debug.Log(CutsceneLog.ActorsPlaced(spec, shotId, placed), this);
+            }
+
+            return placed;
         }
 
         private void ShowEndPose()
