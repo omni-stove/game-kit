@@ -7,6 +7,7 @@ using Adv.Samples.Demo.Editor;
 using GameKit.Core;
 using NUnit.Framework;
 using UnityEditor;
+using Match = System.Text.RegularExpressions.Match;
 
 namespace Adv.Samples.Demo.Tests
 {

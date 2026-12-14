@@ -279,7 +279,11 @@ namespace GameKit.Core.Tests
         [Test]
         public void EveryNodeKindHasItsItems()
         {
-            foreach (NoiseNodeKind kind in Enum.GetValues<NoiseNodeKind>())
+            // Unity の .NET には Enum.GetValues<TEnum>() が無いので、dotnet でだけ出る CA2263 を止める
+#pragma warning disable CA2263
+            var kinds = (NoiseNodeKind[])Enum.GetValues(typeof(NoiseNodeKind));
+#pragma warning restore CA2263
+            foreach (NoiseNodeKind kind in kinds)
             {
                 Assert.That(NoiseJson.NodeItemNames(kind), Does.Contain("type"));
             }

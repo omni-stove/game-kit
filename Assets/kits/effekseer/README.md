@@ -13,7 +13,7 @@ Effekseer で作ったエフェクトを、Game Kit のエフェクトの欄か�
 2. 同じ `dependencies` に Effekseer for Unity を足す。`#` の後ろの版は、このリポジトリの `Packages/manifest.json` と同じものにする。
 
    ```json
-   "com.effekseer.effekseer": "https://github.com/effekseer/EffekseerForUnity_Release.git?path=Assets/Effekseer#1.70e"
+   "org.effekseer.effekseerforunity": "https://github.com/effekseer/EffekseerForUnity_Release.git?path=Assets/Effekseer#1808"
    ```
 
 3. 同じ `dependencies` にこのキットを足す。

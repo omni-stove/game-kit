@@ -36,9 +36,9 @@ namespace Shooter.Tests.EditMode
 
             Assert.That(PlayerBindings.MapName, Is.EqualTo("Player"));
             Assert.That(PlayerBindings.Slots, Is.SameAs(InputBindingsInstaller.Options.Slots));
-            Assert.That(PlayerBindings.Slots, Does.Contain(new RebindSlot("Move", InputDeviceKind.KeyboardMouse, "up")));
-            Assert.That(PlayerBindings.Slots, Does.Contain(new RebindSlot("Attack", InputDeviceKind.Gamepad)));
-            Assert.That(PlayerBindings.Slots, Does.Not.Contain(new RebindSlot("Chat", InputDeviceKind.Gamepad)), "typing has no gamepad row");
+            Assert.That(PlayerBindings.Slots, Has.Member(new RebindSlot("Move", InputDeviceKind.KeyboardMouse, "up")));
+            Assert.That(PlayerBindings.Slots, Has.Member(new RebindSlot("Attack", InputDeviceKind.Gamepad)));
+            Assert.That(PlayerBindings.Slots, Has.No.Member(new RebindSlot("Chat", InputDeviceKind.Gamepad)), "typing has no gamepad row");
         }
 
         [Test]

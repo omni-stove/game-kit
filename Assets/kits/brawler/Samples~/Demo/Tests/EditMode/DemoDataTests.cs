@@ -127,7 +127,7 @@ namespace Brawler.Samples.Demo.Tests
         [Test]
         public void TheSampleInputActionsDriveTheKitControls()
         {
-            using (var controls = Controls.Load(DemoSceneBuilder.LoadFiles().InputActions.text))
+            using (var controls = Controls.Load(DemoSceneBuilder.LoadFiles()[ResourcePaths.InputActionsFile].text))
             {
                 Assert.That(controls.Actions.name, Is.EqualTo("BrawlerDemoInput"));
                 Assert.That(controls.Attack.bindings.Select(b => b.path), Has.Member("<Keyboard>/z"), "the sample adds keys of its own");

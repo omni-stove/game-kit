@@ -102,7 +102,7 @@ namespace Platformer.Samples.Demo.Tests
         [Test]
         public void TheSampleInputActionsDriveTheKitControls()
         {
-            using (var controls = Controls.Load(DemoSceneBuilder.LoadFiles().InputActions.text))
+            using (var controls = Controls.Load(DemoSceneBuilder.LoadFiles()[ResourcePaths.InputActionsFile].text))
             {
                 Assert.That(controls.Actions.name, Is.EqualTo("PlatformerDemoInput"));
                 Assert.That(controls.Jump.bindings.Select(b => b.path), Has.Member("<Keyboard>/w"), "the sample adds W and the up arrow to jump");

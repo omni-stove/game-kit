@@ -10,7 +10,7 @@ namespace GameKit.Effekseer.Tests
     // README の手順が名指しするメニュー・メソッド・引数・欄・ログの印・パッケージの版が、コードと設定に実在するかだけを見る。
     public sealed class EffekseerReadmeTests
     {
-        private const string EffekseerPackage = "com.effekseer.effekseer";
+        private const string EffekseerPackage = "org.effekseer.effekseerforunity";
         private const BindingFlags Fields = BindingFlags.Instance | BindingFlags.NonPublic;
 
         [Test]
