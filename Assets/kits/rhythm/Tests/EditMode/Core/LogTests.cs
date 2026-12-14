@@ -6,7 +6,7 @@ namespace Rhythm.Core.Tests
 {
     public sealed class LogTests
     {
-        static readonly string[] FourLaneActions = { "Lane0", "Lane1", "Lane2", "Lane3" };
+        private static readonly string[] _fourLaneActions = { "Lane0", "Lane1", "Lane2", "Lane3" };
 
         [Test]
         public void AJudgmentLineHasTheTierTheOffsetInMillisecondsAndTheCombo()
@@ -30,7 +30,7 @@ namespace Rhythm.Core.Tests
         public void LaneActionsAreNamedFromZero()
         {
             Assert.That(InputActions.Lane(0), Is.EqualTo("Lane0"));
-            Assert.That(InputActions.Lanes(4), Is.EqualTo(FourLaneActions));
+            Assert.That(InputActions.Lanes(4), Is.EqualTo(_fourLaneActions));
             Assert.Throws<ArgumentOutOfRangeException>(() => InputActions.Lane(-1));
             Assert.Throws<ArgumentOutOfRangeException>(() => InputActions.Lanes(0));
             Assert.Throws<ArgumentOutOfRangeException>(() => InputActions.Lanes(Chart.MaxLanes + 1));
