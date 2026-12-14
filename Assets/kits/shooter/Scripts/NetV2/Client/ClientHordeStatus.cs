@@ -126,7 +126,7 @@ namespace Shooter.NetV2
             }
 
             var value = offer.Value;
-            return new HordeFortificationOffer(value.Action, value.NameKey, value.Cost, value.Verdict, keyLabel);
+            return new HordeFortificationOffer(value.Action, value.FortificationId, value.NameKey, value.Cost, value.Verdict, keyLabel);
         }
 
         // 試合を離れたときや、Horde でない試合に移ったときに呼ぶ。消したら true

@@ -180,7 +180,7 @@ namespace Shooter.Runtime
         private TextAsset _partyTuning;
         [SerializeField, Tooltip("クイックマッチの間隔と待つ長さ・参加コードとサーバー一覧の待つ長さの JSON。空なら Resources/Tuning/lobby-search")]
         private TextAsset _lobbySearchTuning;
-        [SerializeField, Tooltip("オンラインの試合でチャット欄に残す行の数・回線の値を出し直す間隔の JSON。空なら Resources/Tuning/net-client")]
+        [SerializeField, Tooltip("オンラインの試合でチャット欄に残す行の数・回線の値を出し直す間隔・予測の弾を終える距離の JSON。空なら Resources/Tuning/net-client")]
         private TextAsset _netClientTuning;
         [SerializeField, Tooltip("チュートリアルの手順 (歩く距離・照準の秒数・命中の数・跳びとみなす距離・完了を出す秒数) の JSON。空なら Resources/Tuning/tutorial")]
         private TextAsset _tutorialTuning;

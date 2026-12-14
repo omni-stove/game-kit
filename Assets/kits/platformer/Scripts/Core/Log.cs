@@ -28,6 +28,11 @@ namespace Platformer.Core
             return Tag + " could not write the save (" + message + "); playing on, and a loss returns to the last save that was written";
         }
 
+        public static string SaveFolderUnavailable(string message)
+        {
+            return Tag + " the save folder could not be used (" + message + "); the save is kept only until the game is closed";
+        }
+
         public static string SaveRejected(string message)
         {
             return Tag + " " + message + "; starting over from the beginning";

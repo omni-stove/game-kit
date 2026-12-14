@@ -149,7 +149,8 @@ namespace Shooter.Tests.EditMode
             Assert.That(offer.HasValue, Is.True, "the wall in reach is offered");
             Assert.That(_runner.IsOfferingInteract, Is.False, "a wall that cannot be repaired mid-wave leaves a shared key to melee");
             Assert.That(offer.Value.Action, Is.EqualTo(HordeFortificationAction.Repair));
-            Assert.That(offer.Value.StructureName, Is.EqualTo("Wall"));
+            Assert.That(offer.Value.FortificationId, Is.EqualTo(0));
+            Assert.That(offer.Value.NameKey, Is.EqualTo(HordeFortification.DefaultNameKey));
             Assert.That(offer.Value.Cost, Is.EqualTo(RepairCostPerPiece));
             Assert.That(offer.Value.Verdict, Is.EqualTo(HordePurchaseVerdict.WaveInProgress));
             Assert.That(offer.Value.KeyLabel, Is.Empty);
@@ -166,6 +167,36 @@ namespace Shooter.Tests.EditMode
             Assert.That(_runner.Horde.Currency, Is.EqualTo(currency - RepairCostPerPiece));
             Assert.That(wall.PendingAction, Is.EqualTo(HordeFortificationAction.None));
             Assert.That(_runner.TryInteract(), Is.EqualTo(HordePurchaseVerdict.NothingToDo), "nothing is left to repair");
+        }
+
+        [Test]
+        public void TheOfferCarriesTheKeyFromTheDataWhateverTheObjectIsNamed()
+        {
+            var player = Member("Player", Vector3.zero);
+            var barricade = Fortification("Barricade", new Vector3(0f, 0f, 2f), false);
+            barricade.NameKey = "mode.horde.fortification.barricade";
+            _runner.SetFortifications(new[] { barricade });
+            _runner.BeginHorde(_schedule, new[] { player }, new SideSpawnPoint[0], player);
+
+            _runner.Tick(0f);
+            var before = Detail().Offer;
+            barricade.gameObject.name = "Renamed In The Scene";
+            _runner.Tick(0f);
+            var after = Detail().Offer;
+
+            Assert.That(before.HasValue && after.HasValue, Is.True);
+            Assert.That(after.Value.NameKey, Is.EqualTo("mode.horde.fortification.barricade"));
+            Assert.That(after.Value.NameKey, Is.EqualTo(before.Value.NameKey));
+            Assert.That(after.Value.FortificationId, Is.EqualTo(before.Value.FortificationId));
+        }
+
+        [Test]
+        public void AFortificationWithoutAKeyFallsBackToTheDefaultKey()
+        {
+            var wall = Fortification("Wall", Vector3.zero, true);
+            wall.NameKey = " ";
+
+            Assert.That(wall.NameKey, Is.EqualTo(HordeFortification.DefaultNameKey));
         }
 
         [Test]

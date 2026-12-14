@@ -36,6 +36,27 @@ namespace Rpg.Core.Tests
         }
 
         [Test]
+        public void AMemberWithNoBaseHpJoinsWithOneHpInsteadOfDown()
+        {
+            const string mageAtTwelve = "\"level\": 2,\n      \"stats\": [{ \"statId\": \"maxHp\", \"value\": 12 }";
+            const string hpFromOne = "{ \"id\": \"maxHp\", \"baseValue\": 1, \"min\": 1 }";
+            var members = TestContent.Members.Replace("\r\n", "\n");
+            Assert.That(members, Does.Contain(mageAtTwelve), "the test members still give the mage 12 HP at level 2");
+            Assert.That(TestContent.Stats, Does.Contain(hpFromOne), "the test stats still keep the max HP at 1 or more");
+            var files = TestContent.Files();
+            files[ContentFile.Stats] = TestContent.Stats.Replace(hpFromOne, "{ \"id\": \"maxHp\", \"baseValue\": 1, \"min\": 0 }");
+            files[ContentFile.Members] = members.Replace(mageAtTwelve, "\"level\": 1,\n      \"stats\": [{ \"statId\": \"maxHp\", \"value\": 0 }");
+            var game = new Game(TestContent.Read(files));
+
+            Assert.That(game.Party.TryAdd("mage"), Is.EqualTo(PartyChange.Done));
+            var mage = game.Party.Find("mage");
+
+            Assert.That(mage.MaxHp, Is.EqualTo(1));
+            Assert.That(mage.Hp, Is.EqualTo(1));
+            Assert.That(mage.IsDown, Is.False);
+        }
+
+        [Test]
         public void AJoiningMemberWearsTheSpecEquipment()
         {
             var game = new Game(TestContent.Read());

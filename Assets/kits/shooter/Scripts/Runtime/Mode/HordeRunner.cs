@@ -199,7 +199,8 @@ namespace Shooter.Runtime
 
             var action = target.PendingAction;
             var cost = target.CostOf(action, target.RestorablePieces().Count);
-            return new HordeFortificationOffer(action, target.name, cost, _horde.CheckPurchase(cost), InteractKeyLabel);
+            return new HordeFortificationOffer(
+                action, _activeFortifications.IndexOf(target), target.NameKey, cost, _horde.CheckPurchase(cost), InteractKeyLabel);
         }
 
         public HordePurchaseVerdict TryInteract()

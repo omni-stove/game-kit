@@ -32,36 +32,24 @@ namespace Shooter.NetV2.Tests
 
             Assert.That(_killCam.IsPlaying, Is.True);
             Assert.That(_killCam.KillerId, Is.EqualTo(_killer));
-            Assert.That(_killCam.Status, Is.EqualTo(new KillCamStatus("P2", _rifleId, 2f, 0f, 1f)));
+            Assert.That(_killCam.Status, Is.EqualTo(new KillCamStatus(_killer, string.Empty, _rifleId, 2f, 0f, 1f)));
             Assert.That(_killCam.TryGetView(out var eye, out var yaw), Is.True);
             Assert.That(eye, Is.EqualTo(new Vector3(0f, 1.6f, 0f)));
             Assert.That(yaw, Is.EqualTo(90f));
         }
 
+        // 名前は UI が名簿から Id で引くので、状態は名前の文字列を持たない
         [Test]
-        public void TheKillerIsNamedFromTheNameRoster()
-        {
-            var names = new ClientPlayerNames();
-            var roster = new PlayerNamesMessage();
-            roster.Add(_killer, "Alice");
-            names.Apply(roster);
-            _killCam = new ClientKillCam(_self, 1f, names);
-            _killCam.Apply(Killed(_killer, _self, _rifleId));
-
-            _killCam.Apply(Clip(_killer, _self, 2f));
-
-            Assert.That(_killCam.Status, Is.EqualTo(new KillCamStatus("Alice", _rifleId, 2f, 0f, 1f)));
-        }
-
-        [Test]
-        public void AKillerMissingFromTheRosterIsNamedByTheIdName()
+        public void TheKillerIsCarriedByIdNotByName()
         {
             var bot = BotRoster.FirstBotPlayerId;
-            _killCam = new ClientKillCam(_self, 1f, new ClientPlayerNames());
 
             _killCam.Apply(Clip(bot, _self, 2f));
 
-            Assert.That(_killCam.Status.Value.KillerName, Is.EqualTo(BotRoster.KillFeedName(bot)));
+            Assert.That(_killCam.Status.Value.HasKiller, Is.True);
+            Assert.That(_killCam.Status.Value.KillerId, Is.EqualTo(bot));
+            Assert.That(_killCam.Status.Value.IsEnemyKiller, Is.False, "an online killer is a player or a bot in the roster");
+            Assert.That(_killCam.Status.Value.KillerNameKey, Is.Empty);
         }
 
         [Test]
