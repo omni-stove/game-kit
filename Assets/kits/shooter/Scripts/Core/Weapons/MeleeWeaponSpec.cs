@@ -44,6 +44,11 @@ namespace Shooter.Core
         {
             Swing = swing ?? DefaultSwing;
             HeavySwing = heavySwing;
+            if (heavySwing != null && SweepsAgainst(Swing.Path, heavySwing.Path))
+            {
+                throw new ArgumentException("heavySwing path must sweep the same way as swing path", nameof(heavySwing));
+            }
+
             ChargeDelaySeconds = SpecGuard.NonNegativeFinite(chargeDelaySeconds, nameof(chargeDelaySeconds));
             ChargeSeconds = SpecGuard.PositiveFinite(chargeSeconds, nameof(chargeSeconds));
             Throw = @throw;
@@ -134,6 +139,17 @@ namespace Shooter.Core
                 light.LungeDistance + ((heavy.LungeDistance - light.LungeDistance) * t),
                 path: FitPath(MeleePath.Lerp(light.Path, heavy.Path, t), swingSeconds - impactSeconds),
                 motion: t < 0.5f ? light.Motion : heavy.Motion);
+        }
+
+        // 同じ型で向きが逆の軌道を寄せると、溜めの途中で始めと終わりが同じ角度になり、MeleePath が作れず振った瞬間に例外になる。
+        private static bool SweepsAgainst(MeleePath light, MeleePath heavy)
+        {
+            if (light == null || heavy == null || light.Style != heavy.Style || light.Style == MeleePathStyle.Thrust)
+            {
+                return false;
+            }
+
+            return Math.Sign(light.ToDegrees - light.FromDegrees) != Math.Sign(heavy.ToDegrees - heavy.FromDegrees);
         }
 
         // 軌道の型が違って片方の軌道をそのまま使うと、寄せた振りの秒数に刃が通り終えるまでが収まらないことがある。

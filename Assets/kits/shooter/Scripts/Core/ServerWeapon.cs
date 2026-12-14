@@ -101,15 +101,18 @@ namespace Shooter.Core
                 return ShotRejection.Reloading;
             }
 
-            if (_weapon.AmmoInMagazine == 0)
+            // 熱で撃つ武器は弾倉の数で撃てるかを決めない (弾種を切り替えると弾倉は 0 になるが、熱が残っていれば撃てる)。
+            if (_weapon.Ammo is HeatAmmo heat)
+            {
+                if (heat.IsOverheated)
+                {
+                    return ShotRejection.Overheated;
+                }
+            }
+            else if (_weapon.AmmoInMagazine == 0)
             {
                 ReloadIfAuto();
                 return ShotRejection.OutOfAmmo;
-            }
-
-            if (_weapon.Ammo is HeatAmmo heat && heat.IsOverheated)
-            {
-                return ShotRejection.Overheated;
             }
 
             if (!_weapon.TryFire())
@@ -119,7 +122,7 @@ namespace Shooter.Core
             }
 
             Changed?.Invoke();
-            if (_weapon.AmmoInMagazine == 0)
+            if (_weapon.AmmoInMagazine == 0 && !(_weapon.Ammo is HeatAmmo))
             {
                 ReloadIfAuto();
             }
