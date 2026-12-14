@@ -209,6 +209,33 @@ namespace Shooter.Core.Tests
         }
 
         [Test]
+        public void ANewDefuserStartsTheDefuseOverWhenTheFirstOneFalls()
+        {
+            var game = Create();
+            var defused = new List<int>();
+            game.BombDefused += defused.Add;
+            game.Start();
+            Plant(game, 0);
+
+            game.SetDefusing(_bravoOne, true);
+            game.SetDefusing(_bravoTwo, true);
+            game.Tick(3f);
+            Assert.That(game.DefuserId, Is.EqualTo(_bravoOne));
+            Assert.That(game.DefuseProgress, Is.EqualTo(3f));
+
+            game.ReportKill(_alphaOne, _bravoOne);
+            game.Tick(1f);
+
+            Assert.That(game.DefuserId, Is.EqualTo(_bravoTwo));
+            Assert.That(game.DefuseProgress, Is.EqualTo(1f));
+            Assert.That(game.Bomb, Is.EqualTo(BombState.Planted));
+
+            game.Tick(_defuseSeconds - 1f);
+
+            Assert.That(defused, Is.EqualTo(new List<int> { _bravoTwo }));
+        }
+
+        [Test]
         public void AttackersCannotDefuse()
         {
             var game = Create();
