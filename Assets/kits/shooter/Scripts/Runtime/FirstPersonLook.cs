@@ -566,7 +566,7 @@ namespace Shooter.Runtime
             }
 
             var limit = PitchLimit;
-            var pitch = LookAngles.ToSigned(_pitchPivot.localEulerAngles.x) + _appliedRecoilPitchUp;
+            var pitch = Angles.WrapDegrees(_pitchPivot.localEulerAngles.x) + _appliedRecoilPitchUp;
             _angles.Set(transform.localEulerAngles.y, Mathf.Clamp(pitch, -limit, limit));
         }
 

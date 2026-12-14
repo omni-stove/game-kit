@@ -115,7 +115,7 @@ namespace GameKit.World
             _before = Capture();
             _canUndo = true;
             _departedCalls.Clear();
-            _spin = WrapDegrees(_spin + (_spinSign * Spec.SpinDegreesPerSecond * seconds));
+            _spin = Angles.PositiveDegrees(_spin + (_spinSign * Spec.SpinDegreesPerSecond * seconds));
 
             var remaining = seconds;
 
@@ -308,12 +308,6 @@ namespace GameKit.World
             {
                 throw new ArgumentOutOfRangeException(nameof(index), index, $"index must be in 0..{Count - 1}");
             }
-        }
-
-        private static float WrapDegrees(float degrees)
-        {
-            var wrapped = degrees % 360f;
-            return wrapped < 0f ? wrapped + 360f : wrapped;
         }
 
         private readonly struct Snapshot

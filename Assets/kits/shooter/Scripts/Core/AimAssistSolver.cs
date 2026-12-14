@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using GameKit.Core;
+using GameKit.World;
 
 namespace Shooter.Core
 {
@@ -68,7 +69,7 @@ namespace Shooter.Core
                 return new AimAssistResult(lookScale, 0f, 0f);
             }
 
-            var yaw = LookAngles.ToSigned(YawOf(Vector3.Normalize(offset)) - YawOf(unit));
+            var yaw = Angles.WrapDegrees(YawOf(Vector3.Normalize(offset)) - YawOf(unit));
             var pitchUp = PitchUpOf(Vector3.Normalize(offset)) - PitchUpOf(unit);
             var length = (float)Math.Sqrt((yaw * yaw) + (pitchUp * pitchUp));
             var step = spec.MagnetismDegreesPerSecond * deltaSeconds;
