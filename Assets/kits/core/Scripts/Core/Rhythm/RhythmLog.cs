@@ -37,6 +37,21 @@ namespace GameKit.Core
             }
         }
 
+        public static string LatencySettingsUnreadable(string tag, string slot, string message, double usedMs)
+        {
+            return Checked(tag) + " the saved latency offset '" + slot + "' could not be read (" + message + "); using " + Ms(usedMs) + " until it is saved again";
+        }
+
+        public static string LatencySettingsOutOfRange(string tag, string slot, double savedMs, double usedMs)
+        {
+            return Checked(tag) + " the saved latency offset '" + slot + "' is " + Ms(savedMs) + ", outside the allowed range; using " + Ms(usedMs);
+        }
+
+        public static string LatencySettingsNotSaved(string tag, string slot, string message)
+        {
+            return Checked(tag) + " the latency offset could not be saved to '" + slot + "' (" + message + "); the previous save is kept";
+        }
+
         private static string Ms(double value)
         {
             return value.ToString("0.#", CultureInfo.InvariantCulture) + "ms";
