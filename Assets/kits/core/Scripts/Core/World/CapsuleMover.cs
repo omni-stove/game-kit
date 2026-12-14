@@ -318,8 +318,14 @@ namespace GameKit.World
                 return false;
             }
 
-            var probe = Math.Min(_spec.SkinWidth, Radius * 0.5f);
+            // 角が足元から段の高さより上にあると、中心が縁の外へはみ出したまま角に掛かって宙に留まり、壁へ進めず重力も止まる。
             SphereCenters(position, Height, Center, out var bottom, out _);
+            if (hit.Point.Y > bottom.Y - Radius + _spec.StepOffset)
+            {
+                return false;
+            }
+
+            var probe = Math.Min(_spec.SkinWidth, Radius * 0.5f);
             var origin = new Vector3(
                 hit.Point.X - (normal.X / flatLength * probe),
                 bottom.Y,
