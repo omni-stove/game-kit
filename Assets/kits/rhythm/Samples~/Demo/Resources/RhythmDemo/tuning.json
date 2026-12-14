@@ -1,0 +1,16 @@
+{
+  "laneCount": 4,
+  "scrollSpeed": 1.5,
+  "judges": [
+    { "id": "just", "windowMs": 30, "score": 1200, "gauge": 3 },
+    { "id": "near", "windowMs": 70, "score": 600, "gauge": 1 },
+    { "id": "far", "windowMs": 110, "score": 150, "gauge": 0 }
+  ],
+  "missGauge": -8,
+  "gaugeMax": 100,
+  "startGauge": 30,
+  "clearGauge": 60,
+  "releaseWindowMs": 90,
+  "calibrationBpm": 100,
+  "calibrationBeats": 12
+}

@@ -2,10 +2,17 @@
   "name": "com.omnistove.game-kit.rhythm",
   "version": "0.1.0",
   "displayName": "Rhythm Kit",
-  "description": "Rhythm gameplay on the Game Kit core. The engine-free Rhythm.Core assembly plays a chart against lane presses and releases fed with the song's beat, keeping the score, the combo, the gauge and a list of judgments, and decides a clear or a fail when the song ends. The tuning and the songs are JSON under Resources/Rhythm. The gameplay shows no text of its own. Rhythm.Core also builds with dotnet. Rhythm.Runtime and Rhythm.Editor are the places for the scene side and the editor tools.",
+  "description": "Rhythm gameplay on the Game Kit core: notes scroll down lanes with the song's beat, and pressing or holding a lane is judged by how far its time is from the note's, keeping the score, the combo and a gauge that decides a clear or a fail at the end of the song. The tuning, the songs, the lane keys and one chart per song are JSON under Resources/Rhythm. A Bootstrap component plays it in a scene: pick a song with the lane keys, measure the audio latency on the first play by pressing along with clicks (saved apart from the control settings), play the song timed on the DSP clock, then see the result; every judgment and the outcome are logged as [Rhythm] lines. The looks and sounds are swappable references with stand-in shapes when empty, and an empty song sound plays a click track built from the chart's tempo. A scene builder (Tools > Game Kit > Rhythm > Build Scene, or -executeMethod Rhythm.Editor.SceneBuilder.Build) makes a playable scene. The gameplay shows no text of its own. Rhythm.Core also builds with dotnet.",
   "unity": "6000.6",
   "documentationUrl": "https://github.com/omni-stove/game-kit/blob/main/Assets/kits/rhythm/README.md",
   "dependencies": {
     "com.omnistove.game-kit": "0.2.0"
-  }
+  },
+  "samples": [
+    {
+      "displayName": "Demo",
+      "description": "A different game made only by replacing the kit's JSON: two songs of their own (a warm-up in three and a drive that speeds up), tighter judge windows with their own tier ids, a faster scroll, a shorter latency measurement and other lane keys, as JSON under Resources/RhythmDemo. Its scene builder (Tools > Game Kit > Rhythm Demo > Build Scene, or -executeMethod Rhythm.Samples.Demo.Editor.DemoSceneBuilder.Build) hands those files and charts to the kit's scene builder, which keeps them on the bootstrap so Play reads them instead of Resources/Rhythm. Includes its EditMode tests.",
+      "path": "Samples~/Demo"
+    }
+  ]
 }

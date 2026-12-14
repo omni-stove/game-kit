@@ -24,6 +24,36 @@ namespace Rhythm.Core
                 + " max combo " + Count(maxCombo) + " misses " + Count(misses);
         }
 
+        // index は 0 から数え、行には 1 から数えて出す。
+        public static string Choosing(string songId, int index, int count)
+        {
+            return Tag + " choosing song '" + songId + "' (" + Count(index + 1) + " of " + Count(count) + ")";
+        }
+
+        public static string Calibrating(int beats, double bpm)
+        {
+            return Tag + " calibrating the latency: press a lane on each of the " + Count(beats) + " clicks at "
+                + bpm.ToString("0.###", CultureInfo.InvariantCulture) + " bpm";
+        }
+
+        public static string Started(string songId, string chartId, int noteCount, double offsetMs)
+        {
+            return Tag + " started song '" + songId + "' chart '" + chartId + "' notes " + Count(noteCount) + " latency offset " + Ms(offsetMs);
+        }
+
+        // 譜面を差し替えの欄にも Resources にも見つけられなかった。resourcePath は Resources の下の拡張子を除いたパス。
+        public static string ChartMissing(string songId, string chartId, string resourcePath)
+        {
+            return Tag + " the song '" + songId + "' has no chart '" + chartId + "'; set it in the bootstrap's Charts or put it at Resources/" + resourcePath
+                + ".json; it cannot be played";
+        }
+
+        // 譜面は読めたが、tuning.json の遊び方で遊べない (レーンが多すぎるなど)。
+        public static string ChartUnplayable(string songId, string chartId, string message)
+        {
+            return Tag + " the song '" + songId + "' cannot be played with the chart '" + chartId + "' (" + message + ")";
+        }
+
         private static string Part(NotePart part)
         {
             switch (part)

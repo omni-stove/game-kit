@@ -22,6 +22,8 @@ namespace Rhythm.Core
         public const float DefaultStartGauge = 20f;
         public const float DefaultClearGauge = 70f;
         public const double DefaultReleaseWindowMs = JudgeWindows.DefaultGoodMs;
+        public const double DefaultCalibrationBpm = 120.0;
+        public const int DefaultCalibrationBeats = 16;
 
         public static readonly IReadOnlyList<TierSpec> DefaultJudges = Array.AsReadOnly(new[]
         {
@@ -38,7 +40,9 @@ namespace Rhythm.Core
             float gaugeMax = DefaultGaugeMax,
             float startGauge = DefaultStartGauge,
             float clearGauge = DefaultClearGauge,
-            double releaseWindowMs = DefaultReleaseWindowMs)
+            double releaseWindowMs = DefaultReleaseWindowMs,
+            double calibrationBpm = DefaultCalibrationBpm,
+            int calibrationBeats = DefaultCalibrationBeats)
         {
             if (laneCount < 1 || laneCount > Chart.MaxLanes)
             {
@@ -88,6 +92,23 @@ namespace Rhythm.Core
             }
 
             ReleaseWindowMs = releaseWindowMs;
+
+            if (!(calibrationBpm >= TempoChange.MinBpm && calibrationBpm <= TempoChange.MaxBpm))
+            {
+                throw new ArgumentOutOfRangeException(
+                    nameof(calibrationBpm), calibrationBpm, "calibrationBpm must be between " + JsonWriter.DoubleText(TempoChange.MinBpm) + " and " + JsonWriter.DoubleText(TempoChange.MaxBpm));
+            }
+
+            CalibrationBpm = calibrationBpm;
+
+            // 補正値の保存先は既定の範囲 (LatencyCalibrationSpec.Default) で測るので、その最低の叩きの数より少ない拍では全部叩いても補正値が出ない。
+            if (calibrationBeats < LatencyCalibrationSpec.DefaultMinTaps || calibrationBeats > LatencyCalibrationSpec.MaxTaps)
+            {
+                throw new ArgumentOutOfRangeException(
+                    nameof(calibrationBeats), calibrationBeats, "calibrationBeats must be between " + LatencyCalibrationSpec.DefaultMinTaps + " and " + LatencyCalibrationSpec.MaxTaps);
+            }
+
+            CalibrationBeats = calibrationBeats;
         }
 
         public static Spec Default { get; } = new Spec();
@@ -117,6 +138,11 @@ namespace Rhythm.Core
         public double ReleaseWindowMs { get; }
 
         public double ReleaseWindowSeconds => ReleaseWindowMs / 1000.0;
+
+        // 音の遅れを測るときに鳴らすクリックの速さと数。
+        public double CalibrationBpm { get; }
+
+        public int CalibrationBeats { get; }
 
         private static float InGauge(float value, float gaugeMax, string paramName)
         {

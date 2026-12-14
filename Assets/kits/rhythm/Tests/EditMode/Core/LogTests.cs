@@ -27,6 +27,26 @@ namespace Rhythm.Core.Tests
         }
 
         [Test]
+        public void TheFlowLinesNameTheSongTheChartAndTheOffset()
+        {
+            Assert.That(Log.Choosing("demo", 0, 3), Is.EqualTo("[Rhythm] choosing song 'demo' (1 of 3)"));
+            Assert.That(Log.Calibrating(16, 120.0), Is.EqualTo("[Rhythm] calibrating the latency: press a lane on each of the 16 clicks at 120 bpm"));
+            Assert.That(Log.Started("demo", "chart.demo", 62, -12.5), Is.EqualTo("[Rhythm] started song 'demo' chart 'chart.demo' notes 62 latency offset -12.5ms"));
+            Assert.That(Log.Started("demo", "chart.demo", 62, 0.0), Does.EndWith("latency offset +0.0ms"));
+        }
+
+        [Test]
+        public void TheChartLinesSayWhereToPutTheChart()
+        {
+            Assert.That(
+                Log.ChartMissing("demo", "chart.demo", "Rhythm/Charts/chart.demo"),
+                Is.EqualTo("[Rhythm] the song 'demo' has no chart 'chart.demo'; set it in the bootstrap's Charts or put it at Resources/Rhythm/Charts/chart.demo.json; it cannot be played"));
+            Assert.That(
+                Log.ChartUnplayable("demo", "chart.demo", "too many lanes"),
+                Is.EqualTo("[Rhythm] the song 'demo' cannot be played with the chart 'chart.demo' (too many lanes)"));
+        }
+
+        [Test]
         public void LaneActionsAreNamedFromZero()
         {
             Assert.That(InputActions.Lane(0), Is.EqualTo("Lane0"));

@@ -1,0 +1,22 @@
+{
+    "name": "Rhythm.Samples.Demo.Editor",
+    "rootNamespace": "Rhythm.Samples.Demo.Editor",
+    "references": [
+        "GameKit.Core",
+        "GameKit.Runtime",
+        "Rhythm.Core",
+        "Rhythm.Runtime",
+        "Rhythm.Editor"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

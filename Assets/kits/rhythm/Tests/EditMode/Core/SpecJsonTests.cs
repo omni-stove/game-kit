@@ -19,6 +19,17 @@ namespace Rhythm.Core.Tests
             Assert.That(spec.ClearGauge, Is.EqualTo(Spec.DefaultClearGauge));
             Assert.That(spec.ReleaseWindowMs, Is.EqualTo(Spec.DefaultReleaseWindowMs));
             Assert.That(spec.TopScore, Is.EqualTo(Spec.DefaultPerfectScore));
+            Assert.That(spec.CalibrationBpm, Is.EqualTo(Spec.DefaultCalibrationBpm));
+            Assert.That(spec.CalibrationBeats, Is.EqualTo(Spec.DefaultCalibrationBeats));
+        }
+
+        [Test]
+        public void TheCalibrationClicksAreRead()
+        {
+            var spec = Parse("{'calibrationBpm':96.5,'calibrationBeats':24}");
+
+            Assert.That(spec.CalibrationBpm, Is.EqualTo(96.5));
+            Assert.That(spec.CalibrationBeats, Is.EqualTo(24));
         }
 
         [Test]
@@ -87,6 +98,10 @@ namespace Rhythm.Core.Tests
         [TestCase("{'gaugeMax':50,'clearGauge':70}", "clearGauge")]
         [TestCase("{'releaseWindowMs':-1}", "releaseWindowMs")]
         [TestCase("{'releaseWindowMs':1001}", "releaseWindowMs")]
+        [TestCase("{'calibrationBpm':0}", "calibrationBpm")]
+        [TestCase("{'calibrationBpm':100001}", "calibrationBpm")]
+        [TestCase("{'calibrationBeats':7}", "calibrationBeats")]
+        [TestCase("{'calibrationBeats':1001}", "calibrationBeats")]
         [TestCase("{'speed':1}", "speed")]
         public void AWrongItemIsRefusedWithItsPath(string json, string item)
         {
