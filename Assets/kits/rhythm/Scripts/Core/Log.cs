@@ -48,12 +48,13 @@ namespace Rhythm.Core
                 + ".json; it cannot be played";
         }
 
-        // 譜面は読めたが、tuning.json の遊び方で遊べない (レーンが多すぎるなど)。
         public static string CalibrationUnplayable(int beats, double bpm, string message)
         {
-            return Tag + " the latency calibration cannot be made with " + beats + " beats at " + bpm + " bpm (" + message + ")";
+            return Tag + " the latency calibration cannot be made with " + Count(beats) + " beats at "
+                + bpm.ToString("0.###", CultureInfo.InvariantCulture) + " bpm (" + message + ")";
         }
 
+        // 譜面は読めたが、tuning.json の遊び方で遊べない (レーンが多すぎるなど)。
         public static string ChartUnplayable(string songId, string chartId, string message)
         {
             return Tag + " the song '" + songId + "' cannot be played with the chart '" + chartId + "' (" + message + ")";

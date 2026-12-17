@@ -433,6 +433,20 @@ namespace Rhythm.Tests
         }
 
         [Test]
+        public void ACalibrationThatCannotBeMadeReturnsToChoosingWithAnError()
+        {
+            Set("_tuning", Text("long-calibration", "{ \"calibrationBpm\": 40, \"calibrationBeats\": 1000 }"));
+            Prepare();
+
+            _bootstrap.Confirm();
+
+            Assert.That(_bootstrap.Phase, Is.EqualTo(Phase.Choosing));
+            Assert.That(_bootstrap.Calibration, Is.Null);
+            Assert.That(_errors, Has.Count.EqualTo(1));
+            Assert.That(_errors[0], Does.StartWith(Log.Tag + " the latency calibration cannot be made with 1000 beats at 40 bpm"));
+        }
+
+        [Test]
         public void PlayingASongByIdSelectsIt()
         {
             SaveOffset(0.0);

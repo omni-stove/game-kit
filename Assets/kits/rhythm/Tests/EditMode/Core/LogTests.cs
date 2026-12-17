@@ -42,6 +42,9 @@ namespace Rhythm.Core.Tests
                 Log.ChartMissing("demo", "chart.demo", "Rhythm/Charts/chart.demo"),
                 Is.EqualTo("[Rhythm] the song 'demo' has no chart 'chart.demo'; set it in the bootstrap's Charts or put it at Resources/Rhythm/Charts/chart.demo.json; it cannot be played"));
             Assert.That(
+                Log.CalibrationUnplayable(1000, 40.5, "too long"),
+                Is.EqualTo("[Rhythm] the latency calibration cannot be made with 1000 beats at 40.5 bpm (too long)"));
+            Assert.That(
                 Log.ChartUnplayable("demo", "chart.demo", "too many lanes"),
                 Is.EqualTo("[Rhythm] the song 'demo' cannot be played with the chart 'chart.demo' (too many lanes)"));
         }
