@@ -14,6 +14,10 @@ namespace GameKit.Core.Tests
                 typeof(CutsceneCatalogJson),
                 typeof(CutscenePlayback),
                 typeof(CutsceneSubtitle),
+                typeof(CutsceneActorMove),
+                typeof(CutsceneActorMotion),
+                typeof(CutsceneActorPoses),
+                typeof(ICutsceneActors),
                 typeof(CutsceneAnchorPose),
                 typeof(CutsceneAnchorLookup),
                 typeof(CameraShot),
@@ -32,6 +36,10 @@ namespace GameKit.Core.Tests
                 typeof(CutsceneCatalogJson),
                 typeof(CutscenePlayback),
                 typeof(CutsceneSubtitle),
+                typeof(CutsceneActorMove),
+                typeof(CutsceneActorMotion),
+                typeof(CutsceneActorPoses),
+                typeof(ICutsceneActors),
                 typeof(CutsceneAnchorPose),
                 typeof(CutsceneAnchorLookup),
                 typeof(CameraShot),
@@ -53,6 +61,8 @@ namespace GameKit.Core.Tests
             Assert.That(CameraShotMotion.DefaultAmount, Is.EqualTo(0f));
             Assert.That(CameraBlend.DefaultSeconds, Is.EqualTo(0.5f));
             Assert.That(CutsceneCatalog.Empty.Cutscenes, Is.Empty);
+            Assert.That(CutsceneActorMotion.DefaultFadeSeconds, Is.EqualTo(0.2f));
+            Assert.That(CutsceneActorMotion.DefaultLayer, Is.EqualTo(0));
             Assert.That(CutsceneCatalogJson.ResourcePath, Is.EqualTo("Tuning/cutscenes"));
         }
     }

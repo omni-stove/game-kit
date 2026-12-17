@@ -13,7 +13,15 @@ namespace GameKit.Core
         private readonly CameraPose? _startPose;
         private readonly List<CutsceneSubtitle> _dueSubtitles = new List<CutsceneSubtitle>();
         private readonly HashSet<string> _missingAnchorIds = new HashSet<string>(StringComparer.Ordinal);
+        private readonly HashSet<string> _missingActorIds = new HashSet<string>(StringComparer.Ordinal);
+        private readonly ICutsceneActors _actors;
+        private readonly List<string> _actorIds = new List<string>();
+        private readonly Dictionary<string, CutsceneAnchorPose> _actorStarts = new Dictionary<string, CutsceneAnchorPose>(StringComparer.Ordinal);
+        private readonly HashSet<string> _settledActors = new HashSet<string>(StringComparer.Ordinal);
+        private readonly List<CutsceneActorMotion> _dueMotions = new List<CutsceneActorMotion>();
         private int _nextSubtitle;
+        private int _nextMotion;
+        private bool _jumping;
 
         // startPose を受け取るのは、その時のカメラから切り替えずに最初のショットの Blend で入れるようにするため。
         public CutscenePlayback(
@@ -22,10 +30,12 @@ namespace GameKit.Core
             float motionScale = 1f,
             string fromShotId = null,
             string toShotId = null,
-            CameraPose? startPose = null)
+            CameraPose? startPose = null,
+            ICutsceneActors actors = null)
         {
             Spec = spec ?? throw new ArgumentNullException(nameof(spec));
             _anchors = anchors ?? throw new ArgumentNullException(nameof(anchors));
+            _actors = actors;
 
             // AccessibilitySettings.MotionScale と同じ幅にそろえ、動きを強めるのには使わせない。
             MotionScale = SpecGuard.Fraction(motionScale, nameof(motionScale));
@@ -61,6 +71,7 @@ namespace GameKit.Core
             _startPose = startPose;
 
             Current = startPose ?? new CameraPose(Vector3.Zero, Quaternion.Identity, spec.Shots[FirstShotIndex].Fov);
+            CaptureActors();
             Evaluate();
         }
 
@@ -106,6 +117,9 @@ namespace GameKit.Core
 
         // 引けなかった目印の Id。引けない間は姿勢を前のまま止めるので、ログで書き間違いを示すために残す。
         public IReadOnlyCollection<string> MissingAnchorIds => _missingAnchorIds;
+
+        // 引けなかった役者の Id。その役者は動かさない。
+        public IReadOnlyCollection<string> MissingActorIds => _missingActorIds;
 
         public void Advance(float deltaSeconds)
         {
@@ -222,11 +236,107 @@ namespace GameKit.Core
             _nextSubtitle = _subtitles.Length;
             ElapsedSeconds = DurationSeconds;
             IsFinished = true;
-            Evaluate();
+            _jumping = true;
+            try
+            {
+                Evaluate();
+            }
+            finally
+            {
+                _jumping = false;
+            }
+        }
+
+        // 移動の始まりの姿勢を、カットを始めたときの姿勢で決めておく。動くたびに今の姿勢から引き直すと、移動が先へ進むほど遅くなる。
+        private void CaptureActors()
+        {
+            if (_actors == null)
+            {
+                return;
+            }
+
+            foreach (var actorId in CutsceneActorPoses.ActorIds(Spec))
+            {
+                if (_actors.TryGetPose(actorId, out var pose))
+                {
+                    _actorIds.Add(actorId);
+                    _actorStarts[actorId] = pose;
+                }
+                else
+                {
+                    _missingActorIds.Add(actorId);
+                }
+            }
+        }
+
+        // 目印は役者に付いていることがあるので、カメラの姿勢を決める前に役者を置く。
+        private void PlaceActors()
+        {
+            var now = StartSeconds + ElapsedSeconds;
+            foreach (var actorId in _actorIds)
+            {
+                if (_settledActors.Contains(actorId))
+                {
+                    continue;
+                }
+
+                if (CutsceneActorPoses.TryPoseAt(Spec, actorId, now, _actorStarts[actorId], _anchors, out var pose, _missingAnchorIds, StartSeconds))
+                {
+                    _actors.Place(actorId, pose);
+                }
+
+                // 動き終えた役者を毎フレーム置き直すと、カットの残りの間にゲームが動かした分を書き戻してしまう。
+                if (CutsceneActorPoses.IsSettled(Spec, actorId, now))
+                {
+                    _settledActors.Add(actorId);
+                }
+            }
+        }
+
+        // 1 フレームで同じ役者とレイヤーのモーションを幾つも越えたら、途中のステートへ移ってすぐ移り直さないよう、最後のものだけを流す。
+        private void AnimateActors()
+        {
+            if (_actors == null)
+            {
+                return;
+            }
+
+            var now = StartSeconds + ElapsedSeconds;
+            _dueMotions.Clear();
+            while (_nextMotion < Spec.Motions.Count && CutsceneActorPoses.IsDue(Spec, Spec.Motions[_nextMotion], now))
+            {
+                var motion = Spec.Motions[_nextMotion];
+                _nextMotion++;
+                if (_missingActorIds.Contains(motion.ActorId))
+                {
+                    continue;
+                }
+
+                var index = _dueMotions.FindIndex(m => CutsceneActorPoses.SameTrack(m, motion));
+                if (index >= 0)
+                {
+                    _dueMotions[index] = motion;
+                }
+                else
+                {
+                    _dueMotions.Add(motion);
+                }
+            }
+
+            foreach (var motion in _dueMotions)
+            {
+                var offset = now - motion.AtSeconds;
+
+                // 飛ばしたときは、移り終えた後の見た目にそろえるため切り替える。
+                var blend = !_jumping && offset < motion.FadeSeconds;
+                _actors.Animate(motion.ActorId, motion, offset, blend);
+            }
         }
 
         private void Evaluate()
         {
+            PlaceActors();
+            AnimateActors();
             var index = IndexAt(ElapsedSeconds);
             ShotIndex = FirstShotIndex + index;
             var shot = Spec.Shots[ShotIndex];
