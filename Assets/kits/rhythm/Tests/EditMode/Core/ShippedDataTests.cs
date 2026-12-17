@@ -12,6 +12,8 @@ namespace Rhythm.Core.Tests
     {
         public const int DemoNoteCount = 62;
 
+        private static readonly int[] _fourLanes = { 0, 1, 2, 3 };
+
         [Test]
         public void TheShippedFilesReadWithoutProblems()
         {
@@ -82,7 +84,7 @@ namespace Rhythm.Core.Tests
             Assert.That(chart.Tempo.SecondsAt(32.0), Is.EqualTo(16.0).Within(1e-9));
             Assert.That(chart.Tempo.SecondsAt(48.0), Is.EqualTo(22.4).Within(1e-9));
             Assert.That(chart.Tempo.SecondsAt(chart.EndBeat), Is.EqualTo(32.0).Within(1e-9));
-            Assert.That(chart.Notes.Select(n => n.Lane).Distinct(), Is.EquivalentTo(new[] { 0, 1, 2, 3 }));
+            Assert.That(chart.Notes.Select(n => n.Lane).Distinct(), Is.EquivalentTo(_fourLanes));
             Assert.That(chart.Notes.Count(n => n.IsHold), Is.EqualTo(3));
         }
 
