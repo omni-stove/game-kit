@@ -23,6 +23,9 @@ namespace Rhythm.Runtime
         [SerializeField, Tooltip("曲の音。Id は songs.json の audioId")]
         private List<LookEntry<AudioClip>> _songs = new List<LookEntry<AudioClip>>();
 
+        [SerializeField, Tooltip("音の遅れを測るときのクリック。tuning.json の calibrationBpm の速さで calibrationBeats 個のクリックを頭から並べた音にする。空ならコードで作る")]
+        private AssetOverride<AudioClip> _calibration;
+
         public Sounds()
         {
         }
@@ -31,15 +34,19 @@ namespace Rhythm.Runtime
             AudioClip hit = null,
             IEnumerable<LookEntry<AudioClip>> judges = null,
             AudioClip miss = null,
-            IEnumerable<LookEntry<AudioClip>> songs = null)
+            IEnumerable<LookEntry<AudioClip>> songs = null,
+            AudioClip calibration = null)
         {
             _hit = hit;
             _judges = new List<LookEntry<AudioClip>>(judges ?? Array.Empty<LookEntry<AudioClip>>());
             _miss = miss;
             _songs = new List<LookEntry<AudioClip>>(songs ?? Array.Empty<LookEntry<AudioClip>>());
+            _calibration = calibration;
         }
 
         public AssetOverride<AudioClip> Hit => _hit;
+
+        public AssetOverride<AudioClip> Calibration => _calibration;
 
         public AssetOverride<AudioClip> Miss => _miss;
 

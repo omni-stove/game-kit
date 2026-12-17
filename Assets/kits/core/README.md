@@ -107,6 +107,18 @@
 3. 破片の見た目や数を変えるなら、シーンに空の GameObject を置いて `Debris Pool` を足し、Inspector で `Debris Prefab`・`Capacity`・`Lifetime` を決めて、建物の `Debris Pool` に入れる。入れなければ、Play 中に仮の箱の破片を出すものが作られる。破片がものを押す強さは `Density` と `Min Mass` で、破片の大きさと飛ぶ向きは建物の `Min Fragment Size`・`Max Fragment Size`・`Fragment Size Ratio`・`Fragment Upward Bias` で決める。
 4. Play して、ジャンルのキットの武器や爆発で部品を壊す。壊れた部品と崩れた部品が Console に `[Destruction]` の行で出る。
 
+## リズムゲームの譜面を書く
+
+1. 譜面を JSON に書き、`Assets` の下に置く。`tempo` の `changes` に BPM が変わる拍を並べ、`notes` にノーツを 1 つずつ書く。長押しは `holdBeats` に長さ (拍) を書く。同じレーンで重なったノーツと、`laneCount` の外のレーンは、読むときに `notes[2].beat` のような項目の場所付きで断られる。
+
+   ```json
+   { "version": 1, "laneCount": 4, "tempo": { "offsetSeconds": 0, "changes": [ { "beat": 0, "bpm": 120, "beatsPerBar": 4 }, { "beat": 32, "bpm": 150 } ] },
+     "notes": [ { "id": "n1", "lane": 0, "beat": 4 }, { "id": "n2", "lane": 2, "beat": 5, "holdBeats": 2 } ] }
+   ```
+
+2. 曲を選んで遊ぶ所まで組むなら、`com.omnistove.game-kit.rhythm` を入れ、その `README.md` の手順で 1. の譜面を置く。
+3. 測った音の遅れは `Application.persistentDataPath` の下の `saves/latency.json` に保存される。消すと補正は 0 に戻り、Rhythm Kit では次に曲を決めたときに測り直す。
+
 ## 配る
 
 - 声の命令を使うゲームは、配る OS ごとに「導入」の 3. を打ってライブラリを入れてからビルドし、`THIRD_PARTY_NOTICES.md` の whisper.cpp のライセンスを添える。

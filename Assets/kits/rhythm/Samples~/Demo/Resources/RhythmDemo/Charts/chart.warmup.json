@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "laneCount": 4,
+  "tempo": {
+    "offsetSeconds": 0,
+    "changes": [
+      { "beat": 0, "bpm": 90, "beatsPerBar": 3 }
+    ]
+  },
+  "notes": [
+    { "id": "w01", "lane": 0, "beat": 3 },
+    { "id": "w02", "lane": 1, "beat": 4 },
+    { "id": "w03", "lane": 2, "beat": 5 },
+    { "id": "w04", "lane": 3, "beat": 6 },
+    { "id": "w05", "lane": 0, "beat": 7 },
+    { "id": "w06", "lane": 1, "beat": 8 },
+    { "id": "w07", "lane": 2, "beat": 9 },
+    { "id": "w08", "lane": 3, "beat": 10 },
+    { "id": "w09", "lane": 0, "beat": 11 },
+    { "id": "w10", "lane": 1, "beat": 12 },
+    { "id": "w11", "lane": 2, "beat": 13 },
+    { "id": "w12", "lane": 3, "beat": 14 },
+    { "id": "w13", "lane": 0, "beat": 15 },
+    { "id": "w14", "lane": 1, "beat": 16 },
+    { "id": "w15", "lane": 2, "beat": 17 },
+    { "id": "w16", "lane": 3, "beat": 18 },
+    { "id": "w17", "lane": 0, "beat": 19 },
+    { "id": "w18", "lane": 1, "beat": 20 },
+    { "id": "w19", "lane": 2, "beat": 21 },
+    { "id": "w20", "lane": 3, "beat": 22 },
+    { "id": "w21", "lane": 0, "beat": 23 },
+    { "id": "w22", "lane": 1, "beat": 24 },
+    { "id": "w23", "lane": 2, "beat": 25 },
+    { "id": "w24", "lane": 3, "beat": 26 },
+    { "id": "w25", "lane": 0, "beat": 27, "holdBeats": 3 }
+  ]
+}

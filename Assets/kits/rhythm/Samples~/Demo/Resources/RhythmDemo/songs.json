@@ -1,0 +1,18 @@
+{
+  "songs": [
+    {
+      "id": "warmup",
+      "audioId": "song.warmup",
+      "chartId": "chart.warmup",
+      "difficulty": 1,
+      "nameKey": "rhythm.demo.song.warmup"
+    },
+    {
+      "id": "drive",
+      "audioId": "song.drive",
+      "chartId": "chart.drive",
+      "difficulty": 3,
+      "nameKey": "rhythm.demo.song.drive"
+    }
+  ]
+}

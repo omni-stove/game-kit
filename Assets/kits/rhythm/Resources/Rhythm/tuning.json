@@ -10,5 +10,7 @@
   "gaugeMax": 100,
   "startGauge": 20,
   "clearGauge": 70,
-  "releaseWindowMs": 120
+  "releaseWindowMs": 120,
+  "calibrationBpm": 120,
+  "calibrationBeats": 16
 }
