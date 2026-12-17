@@ -285,7 +285,18 @@ namespace Rhythm.Runtime
             StopSong();
             ShowField(false);
             var spec = Content.Spec;
-            Calibration = new Calibration(_music, Latency, spec.CalibrationBpm, spec.CalibrationBeats, _sounds.Calibration.Asset, _dspTime, _log);
+            try
+            {
+                Calibration = new Calibration(_music, Latency, spec.CalibrationBpm, spec.CalibrationBeats, _sounds.Calibration.Asset, _dspTime, _log);
+            }
+            catch (ArgumentOutOfRangeException e)
+            {
+                // クリック音が長すぎる組は、曲側と同じくエラーを出して選ぶ所に戻す。
+                _logError(Log.CalibrationUnplayable(spec.CalibrationBeats, spec.CalibrationBpm, e.Message));
+                Choose();
+                return;
+            }
+
             _afterCalibration = next;
             Controls.Clear();
             Calibration.Start();
