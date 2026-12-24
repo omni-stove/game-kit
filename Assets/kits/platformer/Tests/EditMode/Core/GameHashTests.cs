@@ -51,7 +51,8 @@ namespace Platformer.Core.Tests
         public void TheContentHashTellsAMissingFileFromAnEmptyOne()
         {
             Assert.That(GameHash.Content(TestContent.Of<string>(null, "b")), Is.Not.EqualTo(GameHash.Content(TestContent.Of(string.Empty, "b"))));
-            Assert.That(GameHash.Content(TestContent.Of("a", "b")), Is.EqualTo(GameHash.Content(TestContent.Of("a", "b"))));
+            var first = GameHash.Content(TestContent.Of("a", "b"));
+            Assert.That(GameHash.Content(TestContent.Of("a", "b")), Is.EqualTo(first));
             Assert.That(GameHash.Content(TestContent.Of("a", "b")), Is.Not.EqualTo(GameHash.Content(TestContent.Of("b", "a"))));
         }
     }

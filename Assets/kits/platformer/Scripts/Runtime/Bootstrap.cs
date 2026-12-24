@@ -331,6 +331,12 @@ namespace Platformer.Runtime
 
         public bool TogglePause()
         {
+            // 割り当ての入力待ちの Esc / Start は待ちをやめるためのもので、開け閉めには使わない。
+            if (PlayerBindings.IsCapturingInput)
+            {
+                return false;
+            }
+
             return IsPaused ? ClosePause() : OpenPause();
         }
 
