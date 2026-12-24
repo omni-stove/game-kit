@@ -35,7 +35,7 @@ namespace TopDown.Tests
         [Test]
         public void EveryPathIsADistinctFileInTheKitFolder()
         {
-            var paths = _contentPaths.Append(ResourcePaths.InputActionsPath).ToArray();
+            var paths = _contentPaths.Append(ResourcePaths.FeedbackPath).Append(ResourcePaths.InputActionsPath).ToArray();
 
             Assert.That(paths, Is.Unique);
             foreach (var path in paths)
@@ -48,7 +48,7 @@ namespace TopDown.Tests
         [Test]
         public void TheFileNamesAreTheLastPartOfEachPath()
         {
-            var paths = _contentPaths.Append(ResourcePaths.InputActionsPath).ToArray();
+            var paths = _contentPaths.Append(ResourcePaths.FeedbackPath).Append(ResourcePaths.InputActionsPath).ToArray();
 
             Assert.That(ResourcePaths.FileNames.Select(name => ResourcePaths.Folder + "/" + name), Is.EqualTo(paths));
             Assert.That(ResourcePaths.NewFiles().Names, Is.EqualTo(ResourcePaths.FileNames));
