@@ -1,5 +1,6 @@
 using System;
 using Action3D.Runtime;
+using GameKit.Core;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -29,6 +30,7 @@ namespace Action3D.Tests
         [TestCase(Controls.JumpAction, "<Keyboard>/space", "<Gamepad>/buttonSouth")]
         [TestCase(Controls.PoundAction, "<Keyboard>/leftShift", "<Gamepad>/buttonWest")]
         [TestCase(Controls.RestartAction, "<Keyboard>/enter", "<Gamepad>/start")]
+        [TestCase(Controls.PauseAction, "<Keyboard>/escape", "<Gamepad>/start")]
         public void EveryActionIsBoundOnTheKeyboardAndTheGamepad(string action, string keyboard, string gamepad)
         {
             using (var controls = Controls.Load(Resources.Load<TextAsset>(ResourcePaths.InputActionsPath).text))
@@ -62,6 +64,53 @@ namespace Action3D.Tests
                 Assert.That(controls.ReadLook(), Is.EqualTo(System.Numerics.Vector2.Zero));
                 Assert.That(controls.ReadPoint(), Is.EqualTo(System.Numerics.Vector2.Zero));
             }
+        }
+
+        [Test]
+        public void TheKitInputActionsHaveAPauseAction()
+        {
+            using (var controls = Controls.Load(Resources.Load<TextAsset>(ResourcePaths.InputActionsPath).text))
+            {
+                Assert.That(controls.Pause, Is.Not.Null);
+                Assert.That(controls.Actions.FindAction(Controls.PausePath, false), Is.SameAs(controls.Pause));
+                Assert.That(Controls.PausePath, Is.EqualTo("Action3D/Pause"));
+            }
+        }
+
+        [Test]
+        public void InputActionsWithoutPauseStillLoad()
+        {
+            var json = Resources.Load<TextAsset>(ResourcePaths.InputActionsPath).text.Replace("\"Pause\"", "\"NotPause\"");
+
+            using (var controls = Controls.Load(json))
+            {
+                Assert.That(controls.Pause, Is.Null);
+                Assert.That(controls.Jump, Is.Not.Null);
+            }
+        }
+
+        [Test]
+        public void TheSettingsSensitivityScalesTheTurnForItsDevice()
+        {
+            var settings = ControlSettings.Default
+                .With(ControlValue.MouseSensitivity, 50)
+                .With(ControlValue.GamepadSensitivity, 200);
+            var turn = new System.Numerics.Vector2(1f, 0.5f);
+
+            Assert.That(Controls.Tune(turn, settings, InputDeviceKind.KeyboardMouse), Is.EqualTo(new System.Numerics.Vector2(0.5f, 0.25f)));
+            Assert.That(Controls.Tune(turn, settings, InputDeviceKind.Gamepad), Is.EqualTo(new System.Numerics.Vector2(2f, 1f)));
+            Assert.That(Controls.Tune(turn, ControlSettings.Default, InputDeviceKind.Gamepad), Is.EqualTo(turn));
+        }
+
+        [Test]
+        public void InvertingLookYFlipsOnlyTheUpAndDownTurn()
+        {
+            var settings = ControlSettings.Default.WithInvertLookY(true);
+            var turn = new System.Numerics.Vector2(1f, 0.5f);
+
+            Assert.That(Controls.Tune(turn, settings, InputDeviceKind.KeyboardMouse), Is.EqualTo(new System.Numerics.Vector2(1f, -0.5f)));
+            Assert.That(Controls.Tune(turn, settings, InputDeviceKind.Gamepad), Is.EqualTo(new System.Numerics.Vector2(1f, -0.5f)));
+            Assert.Throws<ArgumentNullException>(() => Controls.Tune(turn, null, InputDeviceKind.Gamepad));
         }
 
         [Test]
