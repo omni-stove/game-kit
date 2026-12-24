@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- キットの JSON を Unity を開かずに各キットの Core の読み手で読み、誤りを一覧で出す (make check-data) -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <RootNamespace>GameKit.DataCheck</RootNamespace>
+    <AssemblyName>gamekit-check-data</AssemblyName>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../GameKit.Core/GameKit.Core.csproj" />
+    <ProjectReference Include="../Action3D.Core/Action3D.Core.csproj" />
+    <ProjectReference Include="../Adv.Core/Adv.Core.csproj" />
+    <ProjectReference Include="../Brawler.Core/Brawler.Core.csproj" />
+    <ProjectReference Include="../Platformer.Core/Platformer.Core.csproj" />
+    <ProjectReference Include="../RailShooter.Core/RailShooter.Core.csproj" />
+    <ProjectReference Include="../Rhythm.Core/Rhythm.Core.csproj" />
+    <ProjectReference Include="../Rpg.Core/Rpg.Core.csproj" />
+    <ProjectReference Include="../Rts.Core/Rts.Core.csproj" />
+    <ProjectReference Include="../Shmup.Core/Shmup.Core.csproj" />
+    <ProjectReference Include="../Tactics.Core/Tactics.Core.csproj" />
+    <ProjectReference Include="../TopDown.Core/TopDown.Core.csproj" />
+  </ItemGroup>
+  <!-- Play はフォルダに無いファイルをキットの Resources のファイルで埋めて読むので、同じ埋め方ができるようキットの JSON を組み込む。
+       キットごとに書くのは、scripts/affected.sh が Include の先をソースの置き場として読み、Assets/kits 全体を取り込むと見なさないようにするため -->
+  <ItemGroup>
+    <EmbeddedResource Include="../../Assets/kits/action3d/Resources/**/*.json" LogicalName="kits/action3d/%(RecursiveDir)%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../../Assets/kits/adv/Resources/**/*.json" LogicalName="kits/adv/%(RecursiveDir)%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../../Assets/kits/brawler/Resources/**/*.json" LogicalName="kits/brawler/%(RecursiveDir)%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../../Assets/kits/platformer/Resources/**/*.json" LogicalName="kits/platformer/%(RecursiveDir)%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../../Assets/kits/railshooter/Resources/**/*.json" LogicalName="kits/railshooter/%(RecursiveDir)%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../../Assets/kits/rhythm/Resources/**/*.json" LogicalName="kits/rhythm/%(RecursiveDir)%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../../Assets/kits/rpg/Resources/**/*.json" LogicalName="kits/rpg/%(RecursiveDir)%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../../Assets/kits/rts/Resources/**/*.json" LogicalName="kits/rts/%(RecursiveDir)%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../../Assets/kits/shmup/Resources/**/*.json" LogicalName="kits/shmup/%(RecursiveDir)%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../../Assets/kits/tactics/Resources/**/*.json" LogicalName="kits/tactics/%(RecursiveDir)%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../../Assets/kits/topdown/Resources/**/*.json" LogicalName="kits/topdown/%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>
