@@ -20,18 +20,17 @@ namespace Shooter.Runtime
 
         public const string WeaponKey = "weapon";
 
-        public const string StopExpired = "expired";
-        public const string StopPaused = "paused";
-        public const string StopSettingsOff = "settingsOff";
-        public const string StopKeyboardMouse = "keyboardMouse";
-        public const string StopDisabled = "disabled";
+        public const string StopExpired = GamepadMotors.StopExpired;
+        public const string StopPaused = GamepadMotors.StopPaused;
+        public const string StopSettingsOff = GamepadMotors.StopSettingsOff;
+        public const string StopKeyboardMouse = GamepadMotors.StopKeyboardMouse;
+        public const string StopDisabled = GamepadMotors.StopDisabled;
 
         private readonly RumbleModel _model = new RumbleModel();
         private RumbleSpec _spec;
         private ViewRig _rig;
         private bool _subscribed;
-        private Gamepad _pad;
-        private RumbleMotors _applied = RumbleMotors.Zero;
+        private GamepadMotors _motors;
 
         public static RumbleSpec Tuning =>
             KitTuning.Load(c => c.RumbleTuning, TuningResourcePath, RumbleJson.Parse, RumbleSpec.Default);
@@ -49,11 +48,14 @@ namespace Shooter.Runtime
 
         public InputDeviceKind ActiveDevice { get; internal set; } = InputDeviceKind.KeyboardMouse;
 
-        public RumbleMotors LastOutput => _applied;
+        public RumbleMotors LastOutput => _motors != null ? _motors.Applied : RumbleMotors.Zero;
 
         public int ActivePulses => _model.ActiveCount;
 
         public bool IsLocalView => _rig != null && _rig.enabled && _rig.gameObject.activeInHierarchy && _rig.IsLocalView;
+
+        // MonoBehaviour のフィールド初期化子では this を渡せないので、初めて使うときに作る。
+        private GamepadMotors Motors => _motors ??= new GamepadMotors(this);
 
         private ControlSettings Settings
         {
@@ -142,14 +144,14 @@ namespace Shooter.Runtime
                 return;
             }
 
-            Output(_model.Sample(settings.RumbleEnabled, settings.RumbleStrength), StopExpired);
+            Motors.Output(_model.Sample(settings.RumbleEnabled, settings.RumbleStrength), StopExpired);
             _model.Tick(deltaSeconds);
         }
 
         public void Stop(string reason)
         {
             _model.Reset();
-            Output(RumbleMotors.Zero, reason);
+            Motors.Stop(reason);
         }
 
         internal void Subscribe()
@@ -258,48 +260,6 @@ namespace Shooter.Runtime
             }
 
             return ActiveDevice != InputDeviceKind.Gamepad ? StopKeyboardMouse : null;
-        }
-
-        private void Output(RumbleMotors motors, string stopReason)
-        {
-            var pad = Gamepad.current;
-            if (motors.IsZero)
-            {
-                if (_applied.IsZero)
-                {
-                    return;
-                }
-
-                SetMotors(_pad, RumbleMotors.Zero);
-                _pad = null;
-                _applied = RumbleMotors.Zero;
-                Debug.Log(RumbleLog.Stopped(stopReason), this);
-                return;
-            }
-
-            if (pad != _pad && _pad != null)
-            {
-                SetMotors(_pad, RumbleMotors.Zero);
-                Debug.Log(RumbleLog.DeviceChanged(_pad.name, pad != null ? pad.name : null), this);
-            }
-            else if (pad == _pad && motors.Equals(_applied))
-            {
-                return;
-            }
-
-            SetMotors(pad, motors);
-            _pad = pad;
-            _applied = motors;
-        }
-
-        private static void SetMotors(Gamepad pad, RumbleMotors motors)
-        {
-            if (pad == null || !pad.added)
-            {
-                return;
-            }
-
-            pad.SetMotorSpeeds(motors.Low, motors.High);
         }
 
         // オフラインの WeaponController は撃った者を照準のルートで渡すので、本体と同じか、本体を含む側か、本体の下のどれでも自分とみなす。
