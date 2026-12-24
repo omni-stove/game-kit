@@ -6,7 +6,7 @@ using UnityEngine.InputSystem;
 
 namespace GameKit.Runtime
 {
-    public sealed class PlayerBindings : IDisposable
+    public sealed class PlayerBindings : IDisposable, ISettingsMenuBindings
     {
         public const string LogTag = "[Input]";
 
