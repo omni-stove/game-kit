@@ -7,6 +7,8 @@ namespace GameKit.Core.Tests
     public sealed class SettingsMenuJsonTests
     {
         private const string _source = "settings-menu.json";
+        private static readonly string[] _itemNames = { "timeMode", "suspendMaps", "keepEnabled", "pages" };
+        private static readonly string[] _entryItemNames = { "id", "labelKey", "kind", "target", "step" };
 
         [Test]
         public void ReadsTheOrderStepsAndTargetsOfAPage()
@@ -129,8 +131,8 @@ namespace GameKit.Core.Tests
         public void TheNamesStayAsWritten()
         {
             Assert.That(SettingsMenuJson.ResourcePath, Is.EqualTo("Tuning/settings-menu"));
-            Assert.That(SettingsMenuJson.ItemNames, Is.EqualTo(new[] { "timeMode", "suspendMaps", "keepEnabled", "pages" }));
-            Assert.That(SettingsMenuJson.EntryItemNames, Is.EqualTo(new[] { "id", "labelKey", "kind", "target", "step" }));
+            Assert.That(SettingsMenuJson.ItemNames, Is.EqualTo(_itemNames));
+            Assert.That(SettingsMenuJson.EntryItemNames, Is.EqualTo(_entryItemNames));
         }
 
         private static string Page(string items)

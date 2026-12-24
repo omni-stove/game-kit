@@ -7,7 +7,11 @@ namespace GameKit.Core.Tests
     // Unity の EditMode テストと dotnet/GameKit.Core.Tests の両方でコンパイルする。どちらの NUnit でも通る書き方に留める
     public sealed class SettingsMenuTests
     {
-        private static readonly RebindSlot _fireKey = new RebindSlot("Fire", InputDeviceKind.KeyboardMouse);
+        private static readonly string[] _openCloseEvents = { "opened", "page Pause->Volume", "page Volume->Pause", "closed" };
+        private static readonly string[] _bindingPageIds = { "binding.Fire.keyboardMouse", "binding.Fire.gamepad", "binding.Walk.up.keyboardMouse", "reset", "back" };
+        private static readonly string[] _resetBackIds = { "reset", "back" };
+        private static readonly string[] _fireKeyChanged = { "binding.Fire.keyboardMouse" };
+        private static readonly RebindSlot _fireKey= new RebindSlot("Fire", InputDeviceKind.KeyboardMouse);
         private static readonly RebindSlot _firePad = new RebindSlot("Fire", InputDeviceKind.Gamepad);
         private static readonly RebindSlot _walkUpKey = new RebindSlot("Walk", InputDeviceKind.KeyboardMouse, "up");
 
@@ -236,7 +240,7 @@ namespace GameKit.Core.Tests
             Assert.That(_menu.Back(), Is.True);
 
             Assert.That(_menu.IsOpen, Is.False);
-            Assert.That(_events, Is.EqualTo(new[] { "opened", "page Pause->Volume", "page Volume->Pause", "closed" }));
+            Assert.That(_events, Is.EqualTo(_openCloseEvents));
         }
 
         [Test]
@@ -282,10 +286,7 @@ namespace GameKit.Core.Tests
         {
             OpenPage(SettingsMenuPage.Bindings);
 
-            Assert.That(Ids(), Is.EqualTo(new[]
-            {
-                "binding.Fire.keyboardMouse", "binding.Fire.gamepad", "binding.Walk.up.keyboardMouse", "reset", "back",
-            }));
+            Assert.That(Ids(), Is.EqualTo(_bindingPageIds));
             Assert.That(_menu.Items[0].LabelKey, Is.EqualTo("settingsMenu.binding.Fire"));
             Assert.That(_menu.Items[1].Slot, Is.EqualTo(_firePad));
             Assert.That(_menu.Items[2].LabelKey, Is.EqualTo("settingsMenu.binding.Walk.up"));
@@ -299,7 +300,7 @@ namespace GameKit.Core.Tests
 
             OpenPage(SettingsMenuPage.Bindings);
 
-            Assert.That(Ids(), Is.EqualTo(new[] { "reset", "back" }));
+            Assert.That(Ids(), Is.EqualTo(_resetBackIds));
             Assert.That(_menu.ConflictsOf(_fireKey), Is.Empty);
         }
 
@@ -327,7 +328,7 @@ namespace GameKit.Core.Tests
             _bindings.Finish(new RebindResult(_fireKey, true, null, "<Keyboard>/f", "<Keyboard>/g", Array.Empty<BindingConflict>()));
 
             Assert.That(_menu.IsAwaitingBinding, Is.False);
-            Assert.That(_changed, Is.EqualTo(new[] { "binding.Fire.keyboardMouse" }));
+            Assert.That(_changed, Is.EqualTo(_fireKeyChanged));
             Assert.That(_menu.LastRebind.Path, Is.EqualTo("<Keyboard>/g"));
             Assert.That(_menu.Back(), Is.True);
             Assert.That(_saves, Is.EqualTo(new[] { SettingsMenuSaveParts.Bindings }));
