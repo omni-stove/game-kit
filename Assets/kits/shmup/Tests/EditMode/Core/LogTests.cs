@@ -24,6 +24,12 @@ namespace Shmup.Core.Tests
                 Log.PhaseChanged("core", 1, 3, false),
                 Log.BossEscaped("core"),
                 Log.Ended(Outcome.Won, 1.5, 0),
+                Log.ReplaySaved("20261224-090000", 600, 20),
+                Log.ReplayNotSaved("disk full"),
+                Log.ReplayNotPlayed("20261224-090000", "OtherContent"),
+                Log.ReplayStarted("20261224-090000", 600),
+                Log.ReplayMatched("20261224-090000", 600),
+                Log.ReplayDiverged("20261224-090000", 600, 1UL, 2UL),
             };
 
             foreach (var line in lines)
@@ -79,6 +85,19 @@ namespace Shmup.Core.Tests
         {
             Assert.That(Log.Ended(Outcome.Won, 83.25, 12340), Is.EqualTo("[Shmup] Won in 83.25s with 12340 points"));
             Assert.That(Log.Ended(Outcome.Lost, 2, 0), Is.EqualTo("[Shmup] Lost in 2.00s with 0 points"));
+        }
+
+        [Test]
+        public void TheReplayLinesNameTheReplayAndTheStates()
+        {
+            Assert.That(Log.ReplaySaved("20261224-090000", 1, 20), Is.EqualTo("[Shmup] replay '20261224-090000' saved with 1 step; keeping the newest 20"));
+            Assert.That(Log.ReplayNotPlayed("x", "OtherContent"), Is.EqualTo("[Shmup] replay 'x' was not played: OtherContent"));
+            Assert.That(Log.ReplayStarted("x", 600), Is.EqualTo("[Shmup] replaying 'x' (600 steps)"));
+            Assert.That(Log.ReplayMatched("x", 600), Is.EqualTo("[Shmup] replay 'x' ended at step 600 in the recorded state"));
+            Assert.That(
+                Log.ReplayDiverged("x", 600, 0xABUL, 0x1UL),
+                Is.EqualTo("[Shmup] replay 'x' ended at step 600 in state 0000000000000001 but was recorded ending in 00000000000000AB; "
+                    + "the game no longer plays the same from the same input"));
         }
 
         [Test]

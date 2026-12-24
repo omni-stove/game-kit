@@ -76,6 +76,8 @@ namespace Shmup.Core
 
         public bool IsOver => Outcome != Outcome.None;
 
+        internal float ShotCooldown => _shotCooldown;
+
         public void Step(InputFrame input)
         {
             if (IsOver)

@@ -56,6 +56,38 @@ namespace Shmup.Core
                 + score.ToString(CultureInfo.InvariantCulture) + " points";
         }
 
+        public static string ReplaySaved(string id, int steps, int kept)
+        {
+            return Tag + " replay '" + id + "' saved with " + Count(steps, "step", "steps") + "; keeping the newest " + kept.ToString(CultureInfo.InvariantCulture);
+        }
+
+        public static string ReplayNotSaved(string reason)
+        {
+            return Tag + " the replay was not saved: " + reason;
+        }
+
+        public static string ReplayNotPlayed(string id, string status)
+        {
+            return Tag + " replay '" + id + "' was not played: " + status;
+        }
+
+        public static string ReplayStarted(string id, int steps)
+        {
+            return Tag + " replaying '" + id + "' (" + Count(steps, "step", "steps") + ")";
+        }
+
+        public static string ReplayMatched(string id, int steps)
+        {
+            return Tag + " replay '" + id + "' ended at step " + steps.ToString(CultureInfo.InvariantCulture) + " in the recorded state";
+        }
+
+        public static string ReplayDiverged(string id, int steps, ulong expected, ulong actual)
+        {
+            return Tag + " replay '" + id + "' ended at step " + steps.ToString(CultureInfo.InvariantCulture) + " in state "
+                + actual.ToString("X16", CultureInfo.InvariantCulture) + " but was recorded ending in "
+                + expected.ToString("X16", CultureInfo.InvariantCulture) + "; the game no longer plays the same from the same input";
+        }
+
         private static string Count(long count, string one, string many)
         {
             return count.ToString(CultureInfo.InvariantCulture) + " " + (count == 1 ? one : many);

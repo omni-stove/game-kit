@@ -37,6 +37,7 @@ namespace Shmup.Core
         public const string EnemyFlipbookItem = "enemyFlipbook";
         public const string EnemyHitSecondsItem = "enemyHitSeconds";
         public const string EnemyDownSecondsItem = "enemyDownSeconds";
+        public const string MaxReplaysItem = "maxReplays";
 
         private const string _kind = "shmup tuning JSON";
 
@@ -72,6 +73,7 @@ namespace Shmup.Core
             EnemyFlipbookItem,
             EnemyHitSecondsItem,
             EnemyDownSecondsItem,
+            MaxReplaysItem,
         };
 
         public static Spec Parse(string text, string sourceName)
@@ -113,7 +115,8 @@ namespace Shmup.Core
                     playerFlipbook,
                     enemyFlipbook,
                     fields.ReadFloat(EnemyHitSecondsItem, Spec.DefaultEnemyHitSeconds),
-                    fields.ReadFloat(EnemyDownSecondsItem, Spec.DefaultEnemyDownSeconds)));
+                    fields.ReadFloat(EnemyDownSecondsItem, Spec.DefaultEnemyDownSeconds),
+                    fields.ReadInt(MaxReplaysItem, Spec.DefaultMaxReplays)));
             });
         }
     }

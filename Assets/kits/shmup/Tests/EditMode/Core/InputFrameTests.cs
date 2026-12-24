@@ -70,5 +70,16 @@ namespace Shmup.Core.Tests
             Assert.That(cleared.Bomb, Is.False);
             Assert.That(cleared.Shot, Is.True);
         }
+
+        [Test]
+        public void WithPressesKeepsACutMoveToTheBit()
+        {
+            var diagonal = new InputFrame(new Vector2(1f, 1f), false, false, false);
+
+            var bombed = diagonal.WithPresses(InputFrame.BombPress);
+
+            Assert.That(System.BitConverter.SingleToInt32Bits(bombed.Move.X), Is.EqualTo(System.BitConverter.SingleToInt32Bits(diagonal.Move.X)));
+            Assert.That(System.BitConverter.SingleToInt32Bits(bombed.Move.Y), Is.EqualTo(System.BitConverter.SingleToInt32Bits(diagonal.Move.Y)));
+        }
     }
 }

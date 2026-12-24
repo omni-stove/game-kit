@@ -25,7 +25,7 @@ namespace Shmup.Samples.Demo.Tests
             var files = DemoSceneBuilder.LoadFiles();
 
             var assets = ResourcePaths.DataFiles.Select(name => files[name]).ToArray();
-            Assert.That(assets, Has.Length.EqualTo(5));
+            Assert.That(assets, Has.Length.EqualTo(6));
             Assert.That(assets, Has.All.Not.Null);
             Assert.That(assets, Is.Unique);
             Assert.That(files[ResourcePaths.StageFile], Is.Not.SameAs(Resources.Load<TextAsset>(ResourcePaths.StagePath)), "the kit files stay where they are");
@@ -42,6 +42,19 @@ namespace Shmup.Samples.Demo.Tests
             Assert.That(problems, Is.Empty);
             Assert.That(content, Is.Not.SameAs(Content.Default), "the files were read, not replaced by the defaults");
             Assert.DoesNotThrow(() => new Game(content));
+        }
+
+        [Test]
+        public void TheSampleFeedbackReadsWithoutProblemsAndIsNotTheKits()
+        {
+            var problems = new List<string>();
+
+            var feedback = Bootstrap.LoadFeedback(DemoSceneBuilder.LoadFiles(), problems);
+
+            Assert.That(problems, Is.Empty);
+            Assert.That(feedback.Feedbacks.Select(f => f.Key), Is.EquivalentTo(FeedbackKeys.All));
+            Assert.That(feedback.Find(FeedbackKeys.PlayerHit).HitStop, Is.EqualTo("heavy"));
+            Assert.That(Bootstrap.LoadFeedback(ResourcePaths.NewFiles(), problems).Find(FeedbackKeys.PlayerHit).HitStop, Is.EqualTo("medium"));
         }
 
         [Test]
@@ -111,6 +124,8 @@ namespace Shmup.Samples.Demo.Tests
                 Assert.That(controls.Bomb.bindings.Select(b => b.path), Has.Member("<Keyboard>/b"));
                 Assert.That(controls.Focus.bindings.Select(b => b.path), Has.Member("<Keyboard>/c"));
                 Assert.That(controls.Restart.bindings.Select(b => b.path), Has.Member("<Keyboard>/enter"));
+                Assert.That(controls.Pause.bindings.Select(b => b.path), Is.EquivalentTo(new[] { "<Keyboard>/escape", "<Gamepad>/start" }));
+                Assert.That(controls.Restart.bindings.Select(b => b.path), Has.No.Member("<Gamepad>/start"), "Start opens the pause");
             }
         }
     }

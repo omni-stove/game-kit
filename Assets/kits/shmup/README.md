@@ -19,6 +19,21 @@
 3. `Tools > Game Kit > Shmup > Build Scene` を選ぶ。`Assets/Shmup/Scenes/Shmup.unity` ができる。コマンドラインからは `-batchmode -quit -executeMethod Shmup.Editor.SceneBuilder.Build -shmupScenePath Assets/Shmup/Scenes/Shmup.unity` で作る。
 4. 作ったシーンを開いて Play する。操作のキーは `Resources/Shmup/input.json` に書いたものになる。
 
+## 遊ぶ
+
+- 遊んでいる途中で Escape かパッドの Start を押すと止まり、もう一度押すと続きから動く。
+- 勝つか負けた後に R かパッドの Select を押すと、始めから遊び直す。
+- 記録を再生している間は、キーやパッドを押しても自機は動かない。
+
+## 手触りを替える
+
+1. `Resources/Shmup/feedback.json` を自分の `Resources` の下へ写し、`feedbacks` の `key` ごとに `hitStop` と `rumble` を書き換える。
+2. シーンの `Bootstrap` の Feedback の欄に、写したファイルを入れる。
+
+## 記録を残す数を変える
+
+1. `Resources/Shmup/tuning.json` の `maxReplays` に、残す記録の数を書く。遊び終えるたびに 1 本ずつ保存され、超えた分は古いものから消える。
+
 ## 自機と敵の絵をコマ送りにする
 
 1. 自機か敵の prefab に `SpriteRenderer` と `SpriteFlipbook` を付け、`SpriteFlipbook` の Frames にクリップの Id ごとの絵を入れる。弾の prefab には付けない。

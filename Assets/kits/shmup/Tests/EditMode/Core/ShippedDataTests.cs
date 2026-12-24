@@ -61,6 +61,7 @@ namespace Shmup.Core.Tests
             AssertSameFlipbook(spec.EnemyFlipbook, expected.EnemyFlipbook, "enemyFlipbook");
             Assert.That(spec.EnemyHitSeconds, Is.EqualTo(expected.EnemyHitSeconds));
             Assert.That(spec.EnemyDownSeconds, Is.EqualTo(expected.EnemyDownSeconds));
+            Assert.That(spec.MaxReplays, Is.EqualTo(expected.MaxReplays));
         }
 
         [Test]
@@ -204,7 +205,7 @@ namespace Shmup.Core.Tests
             return new InputFrame(new Vector2(x, 0f), true, true, false);
         }
 
-        private static Content Read(List<string> problems)
+        internal static Content Read(List<string> problems)
         {
             return ContentJson.Read(Source("tuning.json"), Source("patterns.json"), Source("enemies.json"), Source("stage.json"), problems);
         }
