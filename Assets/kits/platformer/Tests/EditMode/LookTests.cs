@@ -39,6 +39,7 @@ namespace Platformer.Tests
             Assert.That(look.Prefab("enemy.walker"), Is.Null);
             Assert.That(look.Prefab(null), Is.Null);
             Assert.That(look.Prefab(string.Empty), Is.Null);
+            Assert.That(look.Ghost.IsSet, Is.False);
         }
 
         [Test]

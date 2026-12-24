@@ -14,17 +14,25 @@ namespace Platformer.Runtime
         public const string BehaviorsFile = "behaviors";
         public const string RoomsFile = "rooms";
         public const string InputActionsFile = "input";
+        public const string FeedbackFile = "feedback";
         public const string TuningPath = Folder + "/" + TuningFile;
         public const string AbilitiesPath = Folder + "/" + AbilitiesFile;
         public const string EnemiesPath = Folder + "/" + EnemiesFile;
         public const string BehaviorsPath = Folder + "/" + BehaviorsFile;
         public const string RoomsPath = Folder + "/" + RoomsFile;
         public const string InputActionsPath = Folder + "/" + InputActionsFile;
+        public const string FeedbackPath = Folder + "/" + FeedbackFile;
 
         // ブートストラップの差し替えの欄に入れる JSON の名前。
         public static IReadOnlyList<string> DataFiles { get; } = new[]
         {
-            TuningFile, AbilitiesFile, EnemiesFile, BehaviorsFile, RoomsFile, InputActionsFile,
+            TuningFile, AbilitiesFile, EnemiesFile, BehaviorsFile, RoomsFile, InputActionsFile, FeedbackFile,
+        };
+
+        // 記録の頭に入れる内容の値を作るファイル。同じ入力で進みが変わるものだけを入れ、操作の割り当てと手触りは入れない。
+        public static IReadOnlyList<string> ContentFiles { get; } = new[]
+        {
+            TuningFile, AbilitiesFile, EnemiesFile, BehaviorsFile, RoomsFile,
         };
 
         // どの欄も空の組。空の欄は Play でキットの Resources/Platformer のファイルを読む。

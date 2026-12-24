@@ -44,6 +44,7 @@ namespace Platformer.Core
         public const string CameraDistanceItem = "cameraDistance";
         public const string BlinkSecondsItem = "blinkSeconds";
         public const string FlipbookStatesItem = "flipbookStates";
+        public const string GhostItem = "ghost";
 
         private const string _kind = "platformer tuning JSON";
 
@@ -87,6 +88,7 @@ namespace Platformer.Core
             CameraDistanceItem,
             BlinkSecondsItem,
             FlipbookStatesItem,
+            GhostItem,
         };
 
         public static Spec Parse(string text, string sourceName)
@@ -132,7 +134,8 @@ namespace Platformer.Core
                     fields.ReadFloat(CameraHeightItem, Spec.DefaultCameraHeight),
                     fields.ReadFloat(CameraDistanceItem, Spec.DefaultCameraDistance),
                     fields.ReadFloat(BlinkSecondsItem, Spec.DefaultBlinkSeconds),
-                    flipbookStates));
+                    flipbookStates,
+                    fields.ReadBool(GhostItem, Spec.DefaultGhost)));
             });
         }
 

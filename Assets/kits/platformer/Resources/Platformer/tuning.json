@@ -46,5 +46,6 @@
       { "stateKey": "defeated", "clipId": "defeated" }
     ],
     "fallbackClipId": ""
-  }
+  },
+  "ghost": true
 }

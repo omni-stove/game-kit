@@ -36,6 +36,8 @@ namespace Platformer.Runtime
 
         public InputAction Restart => _controls.Find(InputActions.Restart);
 
+        public InputAction Pause => _controls.Find(InputActions.Pause);
+
         public bool IsEnabled => _controls.IsEnabled;
 
         public static InputActionAsset Parse(string json)

@@ -43,6 +43,7 @@ namespace Platformer.Core
         public const float DefaultCameraHeight = 12f;
         public const float DefaultCameraDistance = 10f;
         public const float DefaultBlinkSeconds = HitInvulnerability.DefaultBlinkSeconds;
+        public const bool DefaultGhost = true;
 
         // Default より先に置くのは、静的な値は書いた順に作られ、Default を作るときに要るため。
         public static readonly JumpArc DefaultJump = new JumpArc(DefaultJumpHeight, DefaultJumpApexSeconds);
@@ -97,7 +98,8 @@ namespace Platformer.Core
             float cameraHeight = DefaultCameraHeight,
             float cameraDistance = DefaultCameraDistance,
             float blinkSeconds = DefaultBlinkSeconds,
-            FlipbookStateMap flipbookStates = null)
+            FlipbookStateMap flipbookStates = null,
+            bool ghost = DefaultGhost)
         {
             StepsPerSecond = SpecGuard.AtLeast(stepsPerSecond, 1, nameof(stepsPerSecond));
             MaxStepsPerFrame = SpecGuard.AtLeast(maxStepsPerFrame, 1, nameof(maxStepsPerFrame));
@@ -136,6 +138,7 @@ namespace Platformer.Core
             CameraDistance = SpecGuard.PositiveFinite(cameraDistance, nameof(cameraDistance));
             BlinkSeconds = SpecGuard.PositiveFinite(blinkSeconds, nameof(blinkSeconds));
             FlipbookStates = flipbookStates ?? DefaultFlipbookStates;
+            Ghost = ghost;
 
             WallJumpVerticalSpeed = Jump.SpeedFor(WallJumpHeight, nameof(wallJumpHeight));
             DoubleJumpSpeed = Jump.SpeedFor(DoubleJumpHeight, nameof(doubleJumpHeight));
@@ -224,6 +227,9 @@ namespace Platformer.Core
 
         // 自機と敵の差し替えに SpriteFlipbook があるとき、ActorStates のキーから流すクリップの Id を引く表。自機と敵で同じ表を使う。
         public FlipbookStateMap FlipbookStates { get; }
+
+        // 一番速くゴールした回の自機を、次に始めから遊ぶときに重ねて見せるか。見せなくても記録は残す。
+        public bool Ghost { get; }
 
         public float StepSeconds => 1f / StepsPerSecond;
 

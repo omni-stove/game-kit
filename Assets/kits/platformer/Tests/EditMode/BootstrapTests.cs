@@ -17,13 +17,19 @@ namespace Platformer.Tests
     {
         private const string CustomAbilities = "{ \"abilities\": [ { \"id\": \"dash\" }, { \"id\": \"double-jump\" }, { \"id\": \"wall-jump\" }, { \"id\": \"glide\" } ] }";
 
+        private static readonly string[] _wonOnly = { FeedbackKeys.Won };
+        private static readonly string[] _kitMap = { InputActions.MapName };
+
         private readonly List<Object> _made = new List<Object>();
         private Bootstrap _bootstrap;
         private SlotStorage _saves;
+        private float _timeScale;
 
         [SetUp]
         public void SetUp()
         {
+            _timeScale = Time.timeScale;
+
             // Edit Mode では AddComponent で Awake が走らないので、読み込みも音の用意もここでは起きない。
             _bootstrap = new GameObject("PlatformerBootstrapTest").AddComponent<Bootstrap>();
             _made.Add(_bootstrap.gameObject);
@@ -38,9 +44,15 @@ namespace Platformer.Tests
         {
             if (_bootstrap != null)
             {
+                _bootstrap.ClosePause();
                 if (_bootstrap.Stage != null)
                 {
                     Object.DestroyImmediate(_bootstrap.Stage.gameObject);
+                }
+
+                if (_bootstrap.GhostView != null)
+                {
+                    Object.DestroyImmediate(_bootstrap.GhostView.gameObject);
                 }
 
                 _bootstrap.Controls?.Dispose();
@@ -55,6 +67,7 @@ namespace Platformer.Tests
             }
 
             _made.Clear();
+            Time.timeScale = _timeScale;
         }
 
         [Test]
@@ -186,6 +199,7 @@ namespace Platformer.Tests
             Assert.That(files[ResourcePaths.BehaviorsFile], Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.BehaviorsPath)));
             Assert.That(files[ResourcePaths.RoomsFile], Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.RoomsPath)));
             Assert.That(files[ResourcePaths.InputActionsFile], Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.InputActionsPath)));
+            Assert.That(files[ResourcePaths.FeedbackFile], Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.FeedbackPath)));
 
             var missing = ResourcePaths.FilesIn("PlatformerNoSuchFolder");
             Assert.That(missing.Names.Select(name => missing[name]), Has.All.Null);
@@ -226,7 +240,7 @@ namespace Platformer.Tests
             var look = _bootstrap.Look;
             Assert.That(
                 look.Solid.IsSet || look.Platform.IsSet || look.Spike.IsSet || look.Player.IsSet || look.SavePoint.IsSet
-                || look.Shot.IsSet || look.Attack.IsSet || look.Material.IsSet,
+                || look.Shot.IsSet || look.Attack.IsSet || look.Ghost.IsSet || look.Material.IsSet,
                 Is.False);
             Assert.That(look.Entries, Is.Empty);
 
@@ -352,6 +366,125 @@ namespace Platformer.Tests
 
             Assert.That(_bootstrap.Game.Room.Id, Is.EqualTo("entry"));
             Assert.That(_bootstrap.Game.LastSave, Is.Null);
+        }
+
+        [Test]
+        public void WithNoFeedbackSetTheKitFeedbackIsRead()
+        {
+            var spec = _bootstrap.ReadFeedback();
+
+            Assert.That(FeedbackKeys.All.Select(spec.Find), Has.All.Not.Null);
+        }
+
+        [Test]
+        public void ASetFeedbackIsReadInsteadOfTheKitFile()
+        {
+            Set("_feedback", Text("custom-feedback", "{ \"feedbacks\": [ { \"key\": \"won\", \"hitStop\": \"heavy\" } ] }"));
+
+            var spec = _bootstrap.ReadFeedback();
+
+            Assert.That(spec.Feedbacks.Select(f => f.Key), Is.EqualTo(_wonOnly));
+            Assert.That(spec.Find(FeedbackKeys.Won).HitStop, Is.EqualTo("heavy"));
+            Assert.That(_bootstrap.Files[ResourcePaths.FeedbackFile].name, Is.EqualTo("custom-feedback"));
+        }
+
+        [Test]
+        public void AFeedbackThatCannotBeReadPlaysNothing()
+        {
+            Set("_feedback", Text("broken-feedback", "{ not json"));
+            UnityEngine.TestTools.LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("broken-feedback.*no feedback is played"));
+
+            var spec = _bootstrap.ReadFeedback();
+
+            Assert.That(spec.Feedbacks, Is.Empty);
+        }
+
+        [Test]
+        public void AwakeWiresTheFeedbackAndThePauseToTheKitControls()
+        {
+            WireCamera();
+
+            Call("Awake");
+
+            Assert.That(_bootstrap.Feedback, Is.Not.Null);
+            Assert.That(_bootstrap.Feedback.gameObject, Is.SameAs(_bootstrap.gameObject));
+            Assert.That(FeedbackKeys.All.Select(_bootstrap.Feedback.Spec.Find), Has.All.Not.Null);
+            var settings = _bootstrap.Settings;
+            Assert.That(settings, Is.Not.Null);
+            Assert.That(settings.IsConfigured, Is.True);
+            Assert.That(settings.Keys.Prefix, Is.EqualTo(Bootstrap.SettingsKeyPrefix));
+            Assert.That(settings.Actions, Is.SameAs(_bootstrap.Controls.Actions));
+            Assert.That(settings.Spec.SuspendMaps, Is.EqualTo(_kitMap));
+            Assert.That(settings.Spec.KeepEnabled, Has.Member(InputActions.PausePath));
+            Assert.That(_bootstrap.IsPaused, Is.False);
+            Assert.That(_bootstrap.ContentHash, Is.EqualTo(Bootstrap.ContentHashOf(_bootstrap.Files)));
+        }
+
+        [Test]
+        public void ThePauseOpensAndClosesWithoutAnyScreen()
+        {
+            WireCamera();
+            Call("Awake");
+            Call("Start");
+            var opened = 0;
+            var closed = 0;
+            _bootstrap.Settings.Opened += () => opened++;
+            _bootstrap.Settings.Closed += () => closed++;
+
+            Assert.That(_bootstrap.TogglePause(), Is.True);
+            Assert.That(_bootstrap.IsPaused, Is.True);
+            Assert.That(_bootstrap.Settings.Menu.IsOpen, Is.True);
+            Assert.That(_bootstrap.TogglePause(), Is.True);
+
+            Assert.That(_bootstrap.IsPaused, Is.False);
+            Assert.That(opened, Is.EqualTo(1));
+            Assert.That(closed, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void ARestartLeavesNoPauseBehind()
+        {
+            WireCamera();
+            Call("Awake");
+            Call("Start");
+            var timeScale = Time.timeScale;
+            Assert.That(_bootstrap.OpenPause(), Is.True);
+
+            _bootstrap.NewGame();
+
+            Assert.That(_bootstrap.IsPaused, Is.False);
+            Assert.That(Time.timeScale, Is.EqualTo(timeScale));
+        }
+
+        [Test]
+        public void ARestartLeavesNoHitStopBehind()
+        {
+            WireCamera();
+            Call("Awake");
+            Call("Start");
+
+            Assert.That(_bootstrap.Feedback.Play(FeedbackKeys.Lost), Is.True);
+            Assert.That(_bootstrap.Feedback.HitStopRemainingSeconds, Is.GreaterThan(0f));
+
+            _bootstrap.Restart();
+
+            Assert.That(_bootstrap.Feedback.HitStopRemainingSeconds, Is.Zero);
+            Assert.That(_bootstrap.Feedback.ActivePulses, Is.Zero);
+        }
+
+        [Test]
+        public void TheContentHashFollowsTheGameplayFilesOnly()
+        {
+            var kit = Bootstrap.ContentHashOf(ResourcePaths.NewFiles());
+
+            Assert.That(Bootstrap.ContentHashOf(_bootstrap.Files), Is.EqualTo(kit));
+            Assert.That(
+                Bootstrap.ContentHashOf(ResourcePaths.NewFiles().Set(ResourcePaths.FeedbackFile, Text("other-feedback", "{ }"))),
+                Is.EqualTo(kit),
+                "the feel does not change how a run plays");
+            Assert.That(
+                Bootstrap.ContentHashOf(ResourcePaths.NewFiles().Set(ResourcePaths.TuningFile, Text("other-tuning", "{ \"runSpeed\": 5 }"))),
+                Is.Not.EqualTo(kit));
         }
 
         private void WireCamera()

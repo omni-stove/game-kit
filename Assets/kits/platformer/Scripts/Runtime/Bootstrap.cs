@@ -8,8 +8,15 @@ namespace Platformer.Runtime
 {
     // 画面の文 (HUD) を持たないのは、キットの進行から表示の文と UI の型を外すため。ゲームは GameStarted で Game を受け取り、
     // そのイベントと状態 (Health・Player.Abilities・Room など) から自分の UI を作る。
+    // ポーズと設定の画面も持たない。ゲームは Settings の状態とイベントから自分の画面を作り、操作を Settings へ渡す。
     public sealed class Bootstrap : MonoBehaviour
     {
+        // 設定の保存先のキーの頭。キットごとに分け、ほかのキットの設定と混ぜない。
+        public const string SettingsKeyPrefix = "Platformer";
+
+        // 遊び直しとシーンを離れるときに振動を止めた理由として、振動のログに出す。
+        public const string RumbleStopReason = "restart";
+
         [SerializeField]
         private AssetOverride<TextAsset> _tuning;
 
@@ -27,6 +34,9 @@ namespace Platformer.Runtime
 
         [SerializeField]
         private AssetOverride<TextAsset> _inputActions;
+
+        [SerializeField, Tooltip("出来事ごとのヒットストップと振動の JSON。空なら Resources/Platformer/feedback.json を読む")]
+        private AssetOverride<TextAsset> _feedback;
 
         [SerializeField]
         private Look _look = new Look();
@@ -47,6 +57,13 @@ namespace Platformer.Runtime
         private Stage _stage;
         private CameraRig _rig;
         private AudioSource _audio;
+        private FeedbackPlayer _feel;
+        private SettingsMenuHost _settings;
+        private RunRecorder _recorder;
+        private BestRun _best;
+        private GhostRun _ghost;
+        private GhostView _ghostView;
+        private bool _ghostChecked;
 
         // 止まった後の 1 フレームで刻みを溜め込みすぎないよう、1 フレームに進める刻みの数は tuning.json の maxStepsPerFrame で抑える。
         // GameKit.Core を using しないのは、Platformer.Core の AbilitySpec と同じ名前の型があり、どちらか決まらなくなるため。
@@ -71,6 +88,28 @@ namespace Platformer.Runtime
 
         public Sounds Sounds => _sounds;
 
+        // Game のイベントからヒットストップと振動を出す。Awake で付ける。
+        public FeedbackPlayer Feedback => _feel;
+
+        // ポーズと設定の進行。Awake で付けて Platformer の操作のマップにつなぐ。ゲームは Opened・Closed・Menu から画面を作る。
+        public SettingsMenuHost Settings => _settings;
+
+        public bool IsPaused => _settings != null && _settings.IsOpen;
+
+        // 今の回の記録。Continue で前からあるセーブに戻った回は IsDiscarded が立ち、ゴールしても残さない。
+        public RunRecorder Recorder => _recorder;
+
+        // 一番速くゴールした回の記録。Awake で保存先から読む。
+        public BestRun BestRun => _best;
+
+        // 始めから遊んでいる間だけ、一番速い回を流し直すゴースト。記録が無いか tuning.json の ghost が false なら null。
+        public GhostRun Ghost => _ghost;
+
+        public GhostView GhostView => _ghostView;
+
+        // 記録の頭に入れる、読んだ JSON の値。Awake で決める。
+        public ulong ContentHash { get; private set; }
+
         public string SaveSlot => string.IsNullOrWhiteSpace(_saveSlot) ? Game.DefaultSaveSlot : _saveSlot.Trim();
 
         public bool IsReady => Game != null && Controls != null && _stage != null;
@@ -82,7 +121,8 @@ namespace Platformer.Runtime
             .Set(ResourcePaths.EnemiesFile, _enemies.Asset)
             .Set(ResourcePaths.BehaviorsFile, _behaviors.Asset)
             .Set(ResourcePaths.RoomsFile, _rooms.Asset)
-            .Set(ResourcePaths.InputActionsFile, _inputActions.Asset);
+            .Set(ResourcePaths.InputActionsFile, _inputActions.Asset)
+            .Set(ResourcePaths.FeedbackFile, _feedback.Asset);
 
         public void Wire(Camera camera)
         {
@@ -127,6 +167,7 @@ namespace Platformer.Runtime
             _behaviors = files[ResourcePaths.BehaviorsFile];
             _rooms = files[ResourcePaths.RoomsFile];
             _inputActions = files[ResourcePaths.InputActionsFile];
+            _feedback = files[ResourcePaths.FeedbackFile];
         }
 
         // シーンの組み立てと Play で同じ読み方をするよう、読む元を差し替えの参照か Resources から決めるところまでをここに置く。
@@ -165,10 +206,51 @@ namespace Platformer.Runtime
                 problems);
         }
 
+        // 空の欄はキットの Resources/Platformer のファイルで埋め、LoadContent と同じ文から作る。
+        public static ulong ContentHashOf(DataFileSet files)
+        {
+            if (files == null)
+            {
+                throw new ArgumentNullException(nameof(files));
+            }
+
+            var resolved = files.WithResources(ResourcePaths.Folder);
+            var texts = new List<string>();
+            foreach (var name in ResourcePaths.ContentFiles)
+            {
+                texts.Add(resolved.Source(name, ResourcePaths.Folder).Text);
+            }
+
+            return GameHash.Content(texts);
+        }
+
+        // 手触りの誤りで遊べなくならないよう、読めなければ何も出さずに続ける。
+        public static GameKit.Core.FeedbackSpec LoadFeedback(DataFileSet files)
+        {
+            if (files == null)
+            {
+                throw new ArgumentNullException(nameof(files));
+            }
+
+            var source = files.WithResources(ResourcePaths.Folder).Source(ResourcePaths.FeedbackFile, ResourcePaths.Folder);
+            if (!source.Found)
+            {
+                Debug.LogWarning($"{Log.Tag} no '{source.Name}' was found; no hit stop or rumble is played");
+                return GameKit.Core.FeedbackSpec.Default;
+            }
+
+            return FeedbackPlayer.ReadSpec(source.Text, source.Name);
+        }
+
         // Awake の外でも同じ読み方を確かめられるよう、差し替えの参照を先に見て空なら Resources を読むところを分ける。
         public Content ReadContent(ICollection<string> problems)
         {
             return LoadContent(Files, problems);
+        }
+
+        public GameKit.Core.FeedbackSpec ReadFeedback()
+        {
+            return LoadFeedback(Files);
         }
 
         public TextAsset ResolveInputActions()
@@ -183,12 +265,17 @@ namespace Platformer.Runtime
                 throw new InvalidOperationException("the content is read in Awake; call NewGame after it");
             }
 
+            ClearFeel();
             if (Game != null)
             {
                 Unsubscribe(Game);
             }
 
+            _recorder?.Dispose();
             Game = new Game(Content, _storage, SaveSlot, OnLogged, _seed);
+            _recorder = new RunRecorder(Game, ContentHash, _seed, DateTime.UtcNow);
+            _ghost = StartGhost();
+            _ghostChecked = false;
             ResetSteps();
             Subscribe(Game);
             if (_stage == null)
@@ -200,6 +287,12 @@ namespace Platformer.Runtime
                 _stage.Sync(Game);
             }
 
+            if (_ghost != null && _ghostView == null)
+            {
+                _ghostView = GhostView.Create(_look, Content.Spec);
+            }
+
+            _ghostView?.Sync(_ghost, Game);
             FollowPlayer();
             GameStarted?.Invoke(Game);
         }
@@ -213,15 +306,61 @@ namespace Platformer.Runtime
                 return;
             }
 
+            ClearFeel();
             Game.Continue();
             ResetSteps();
-            _stage?.Sync(Game);
+            SyncViews();
             SnapCamera();
+        }
+
+        // 遊んでいる間だけ開く。勝ち負けが決まった後は、同じボタン (パッドの Start) をやり直しに使う。
+        public bool OpenPause()
+        {
+            if (!IsReady || _settings == null || !_settings.IsConfigured || Game.Outcome != Outcome.None)
+            {
+                return false;
+            }
+
+            return _settings.IsOpen || _settings.Open();
+        }
+
+        public bool ClosePause()
+        {
+            return _settings != null && _settings.IsOpen && _settings.Close();
+        }
+
+        public bool TogglePause()
+        {
+            // 割り当ての入力待ちの Esc / Start は待ちをやめるためのもので、開け閉めには使わない。
+            if (PlayerBindings.IsCapturingInput)
+            {
+                return false;
+            }
+
+            return IsPaused ? ClosePause() : OpenPause();
+        }
+
+        // 描画の 1 フレームぶん進める。止めている間と勝ち負けが決まった後は刻みを進めず、見た目だけを今の進行に合わせる。進めた刻みの数を返す。
+        public int Advance(InputFrame input, double deltaSeconds)
+        {
+            if (!IsReady)
+            {
+                throw new InvalidOperationException("the game starts in Start; call Advance after it");
+            }
+
+            var steps = 0;
+            if (!IsPaused && Game.Outcome == Outcome.None)
+            {
+                steps = _steps.Advance(input, input.Presses, deltaSeconds);
+            }
+
+            SyncViews();
+            return steps;
         }
 
         private static void OnLogged(string line) => Debug.Log(line);
 
-        // 負けている間に溜まった端数の秒と押下を、遊び直した最初の刻みに持ち込まない。
+        // 負けている間とポーズの間に溜まった端数の秒と押下を、遊び直した・閉じた後の最初の刻みに持ち込まない。
         private void ResetSteps()
         {
             _steps = new GameKit.Core.FrameClock<InputFrame>(
@@ -229,7 +368,89 @@ namespace Platformer.Runtime
                 Content.Spec.MaxStepsPerFrame,
                 (input, presses) => input.WithPresses(presses),
                 () => Game.Outcome == Outcome.None,
-                input => Game.Step(input));
+                StepOnce);
+        }
+
+        // 記録は Game.Step の前に取る。Step の中で勝つと、その刻みまでを記録として閉じるため。
+        private void StepOnce(InputFrame input)
+        {
+            _recorder?.Record(input);
+            Game.Step(input);
+            StepGhost();
+        }
+
+        private void StepGhost()
+        {
+            if (_ghost == null || _ghost.IsEnded)
+            {
+                return;
+            }
+
+            _ghost.Advance();
+            if (_ghost.IsEnded && !_ghostChecked)
+            {
+                _ghostChecked = true;
+                if (!_ghost.Matches)
+                {
+                    Debug.LogWarning(Log.GhostMismatch(
+                        _ghost.Replay.Header.FinalStateHash.ToString("X16", System.Globalization.CultureInfo.InvariantCulture),
+                        GameHash.Of(_ghost.Game).ToString()));
+                }
+            }
+        }
+
+        // 記録が読めないときは、ゴーストを出さずに遊ばせる。
+        private GhostRun StartGhost()
+        {
+            if (!Content.Spec.Ghost || _best?.Best == null)
+            {
+                return null;
+            }
+
+            try
+            {
+                return new GhostRun(Content, _best.Best);
+            }
+            catch (ArgumentException e)
+            {
+                Debug.LogWarning(Log.GhostUnreadable(e.Message));
+                return null;
+            }
+        }
+
+        private void KeepRun()
+        {
+            if (_recorder == null || _best == null)
+            {
+                return;
+            }
+
+            if (_recorder.IsDiscarded)
+            {
+                Debug.Log(Log.GhostDiscarded());
+                return;
+            }
+
+            var replay = _recorder.Finish();
+            if (replay != null)
+            {
+                _best.Offer(replay);
+            }
+        }
+
+        // ヒットストップで遅くした時間・揺れている振動・ポーズで止めた時間を、遊び直した後とシーンを離れた後に残さない。
+        private void ClearFeel()
+        {
+            if (_feel != null)
+            {
+                TimeScaleArbiter.Cancel(_feel.HitStopSpec.Reason);
+                _feel.StopRumble(RumbleStopReason);
+            }
+
+            if (_settings != null && _settings.IsOpen)
+            {
+                _settings.Close();
+            }
         }
 
         private void Awake()
@@ -270,6 +491,48 @@ namespace Platformer.Runtime
             }
 
             EnsureCamera();
+            ContentHash = ContentHashOf(Files);
+            _best = new BestRun(_storage, SaveSlot, OnLogged);
+            _best.Load(ContentHash, Content.Spec.StepsPerSecond);
+            SetUpFeedback();
+            SetUpSettings();
+        }
+
+        // ヒットストップは TimeScaleArbiter の決まりが On のときだけ時間を変えるので、1 人で遊ぶこのキットが持ち主として On にする。
+        private void SetUpFeedback()
+        {
+            _feel = GetComponent<FeedbackPlayer>();
+            if (_feel == null)
+            {
+                _feel = gameObject.AddComponent<FeedbackPlayer>();
+            }
+
+            _feel.Use(ReadFeedback());
+            TimeScaleArbiter.ApplyRules(GameKit.Core.SlowMotion.On, this);
+        }
+
+        // 止めるマップと残すアクションが書かれていなければ、Platformer のマップを止めて Pause だけを残す。残さないと閉じるボタンも止まるため。
+        private void SetUpSettings()
+        {
+            _settings = GetComponent<SettingsMenuHost>();
+            if (_settings == null)
+            {
+                _settings = gameObject.AddComponent<SettingsMenuHost>();
+            }
+
+            var spec = _settings.Spec;
+            var keep = new List<string>(spec.KeepEnabled);
+            if (!keep.Contains(InputActions.PausePath))
+            {
+                keep.Add(InputActions.PausePath);
+            }
+
+            var suspend = spec.SuspendMaps.Count > 0 ? spec.SuspendMaps : new[] { InputActions.MapName };
+            _settings.Use(new GameKit.Core.SettingsMenuSpec(spec.Pages, spec.TimeMode, suspend, keep));
+            _settings.Configure(new SettingsMenuHostOptions(
+                SettingsKeyPrefix, Controls.Actions, new PlayerBindingsOptions(InputActions.MapName)));
+            _settings.Closed += OnResumed;
+            TimeScaleArbiter.Pause = _settings;
         }
 
         // Awake で始めないのは、Awake の順は決まっておらず、ほかの部品が Awake で GameStarted に付く前に最初の GameStarted を出しうるため。
@@ -304,16 +567,34 @@ namespace Platformer.Runtime
 
         private void OnDestroy()
         {
+            ClearFeel();
+            if (_settings != null)
+            {
+                _settings.Closed -= OnResumed;
+                if (ReferenceEquals(TimeScaleArbiter.Pause, _settings))
+                {
+                    TimeScaleArbiter.Pause = null;
+                }
+            }
+
             if (Game != null)
             {
                 Unsubscribe(Game);
             }
 
+            _recorder?.Dispose();
+            _recorder = null;
+            _ghost = null;
             Controls?.Dispose();
             Controls = null;
             if (_stage != null)
             {
                 Destroy(_stage.gameObject);
+            }
+
+            if (_ghostView != null)
+            {
+                Destroy(_ghostView.gameObject);
             }
         }
 
@@ -324,20 +605,23 @@ namespace Platformer.Runtime
                 return;
             }
 
-            if (Game.Outcome != Outcome.None)
+            if (Controls.Pause.WasPressedThisFrame())
+            {
+                TogglePause();
+            }
+
+            if (!IsPaused && Game.Outcome != Outcome.None)
             {
                 if (Controls.Restart.WasPressedThisFrame())
                 {
                     Restart();
                 }
-            }
-            else
-            {
-                var input = Controls.Read();
-                _steps.Advance(input, input.Presses, Time.deltaTime);
+
+                SyncViews();
+                return;
             }
 
-            _stage.Sync(Game);
+            Advance(Controls.Read(), Time.deltaTime);
         }
 
         // 置き場所は CameraRig が LateUpdate で決めるので、ここでは正射影の大きさと奥行きだけを合わせる。
@@ -349,6 +633,27 @@ namespace Platformer.Runtime
             }
 
             SideCamera.Lens(_camera, Content.Spec.CameraHeight, Content.Spec.CameraDistance);
+        }
+
+        private void SyncViews()
+        {
+            if (_stage != null)
+            {
+                _stage.Sync(Game);
+            }
+
+            if (_ghostView != null)
+            {
+                _ghostView.Sync(_ghost, Game);
+            }
+        }
+
+        private void OnResumed()
+        {
+            if (Game != null)
+            {
+                ResetSteps();
+            }
         }
 
         private void EnsureCamera()
@@ -437,26 +742,63 @@ namespace Platformer.Runtime
             game.Ended -= OnEnded;
         }
 
+        private void Feel(string key)
+        {
+            if (_feel != null)
+            {
+                _feel.Play(key);
+            }
+        }
+
         private void OnRoomEntered(RoomSpec room, string exitId)
         {
             _sounds.RoomEntered.Play(_audio);
             SnapCamera();
         }
 
-        private void OnAbilityGained(AbilitySpec ability, PickupSpec pickup) => _sounds.AbilityGained.Play(_audio);
+        private void OnAbilityGained(AbilitySpec ability, PickupSpec pickup)
+        {
+            _sounds.AbilityGained.Play(_audio);
+            Feel(FeedbackKeys.AbilityGained);
+        }
 
-        private void OnSaved(Progress progress) => _sounds.Saved.Play(_audio);
+        private void OnSaved(Progress progress)
+        {
+            _sounds.Saved.Play(_audio);
+            Feel(FeedbackKeys.Saved);
+        }
 
-        private void OnPlayerHurt(int damage, string sourceId) => _sounds.PlayerHurt.Play(_audio);
+        private void OnPlayerHurt(int damage, string sourceId)
+        {
+            _sounds.PlayerHurt.Play(_audio);
+            Feel(FeedbackKeys.PlayerHurt);
+        }
 
         private void OnPlayerAttacked() => _sounds.Attack.Play(_audio);
 
-        private void OnEnemyHurt(Enemy enemy, int damage) => _sounds.EnemyHit.Play(_audio);
+        private void OnEnemyHurt(Enemy enemy, int damage)
+        {
+            _sounds.EnemyHit.Play(_audio);
+            Feel(FeedbackKeys.AttackHit);
+        }
 
-        private void OnEnemyKilled(Enemy enemy) => _sounds.EnemyDown.Play(_audio);
+        private void OnEnemyKilled(Enemy enemy)
+        {
+            _sounds.EnemyDown.Play(_audio);
+            Feel(FeedbackKeys.EnemyKilled);
+        }
 
         private void OnEnemyShot(Enemy enemy) => _sounds.EnemyShot.Play(_audio);
 
-        private void OnEnded(Outcome outcome) => (outcome == Outcome.Won ? _sounds.Won : _sounds.Lost).Play(_audio);
+        private void OnEnded(Outcome outcome)
+        {
+            var won = outcome == Outcome.Won;
+            (won ? _sounds.Won : _sounds.Lost).Play(_audio);
+            Feel(won ? FeedbackKeys.Won : FeedbackKeys.Lost);
+            if (won)
+            {
+                KeepRun();
+            }
+        }
     }
 }

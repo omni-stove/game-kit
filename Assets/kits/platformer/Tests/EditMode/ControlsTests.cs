@@ -33,7 +33,7 @@ namespace Platformer.Tests
         {
             using (var controls = Controls.Load(Resources.Load<TextAsset>(ResourcePaths.InputActionsPath).text))
             {
-                foreach (var action in new[] { controls.Move, controls.Jump, controls.Dash, controls.Attack, controls.Restart })
+                foreach (var action in new[] { controls.Move, controls.Jump, controls.Dash, controls.Attack, controls.Restart, controls.Pause })
                 {
                     Assert.That(HasBinding(action, "<Keyboard>"), Is.True, action.name + " on the keyboard");
                     Assert.That(HasBinding(action, "<Gamepad>"), Is.True, action.name + " on the gamepad");
@@ -76,9 +76,27 @@ namespace Platformer.Tests
                 ResourcePaths.BehaviorsPath,
                 ResourcePaths.RoomsPath,
                 ResourcePaths.InputActionsPath,
+                ResourcePaths.FeedbackPath,
             })
             {
                 Assert.That(Resources.Load<TextAsset>(path), Is.Not.Null, path);
+            }
+        }
+
+        [Test]
+        public void ThePauseOpensWithEscapeAndTheGamepadStart()
+        {
+            using (var controls = Controls.Load(Resources.Load<TextAsset>(ResourcePaths.InputActionsPath).text))
+            {
+                var paths = new System.Collections.Generic.List<string>();
+                foreach (var binding in controls.Pause.bindings)
+                {
+                    paths.Add(binding.path);
+                }
+
+                Assert.That(paths, Has.Member("<Keyboard>/escape"));
+                Assert.That(paths, Has.Member("<Gamepad>/start"));
+                Assert.That(controls.Pause.type, Is.EqualTo(InputActionType.Button));
             }
         }
 

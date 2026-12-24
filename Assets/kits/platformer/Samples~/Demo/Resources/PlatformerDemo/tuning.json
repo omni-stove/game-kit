@@ -33,5 +33,6 @@
   "attackSeconds": 0.15,
   "attackCooldownSeconds": 0.3,
   "spikeDamage": 2,
-  "cameraHeight": 10
+  "cameraHeight": 10,
+  "ghost": true
 }

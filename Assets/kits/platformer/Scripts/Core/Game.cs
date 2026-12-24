@@ -66,6 +66,9 @@ namespace Platformer.Core
 
         public event Action<Progress> Saved;
 
+        // セーブ地点に触れたが保存先に書けなかった。LastSave は前に書けたセーブのまま残る。
+        public event Action<Progress> SaveFailed;
+
         public event Action<int, string> PlayerHurt;
 
         public event Action PlayerAttacked;
@@ -469,6 +472,7 @@ namespace Platformer.Core
             else if (!SaveText.Write(_storage, _slot, text, reason => Write(Log.SaveFailed(reason))))
             {
                 // 書けなくても遊びは止めない。負けたときは前に書けたセーブへ戻る。
+                SaveFailed?.Invoke(progress);
                 return;
             }
 
