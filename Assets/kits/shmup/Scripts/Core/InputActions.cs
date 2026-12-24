@@ -15,6 +15,12 @@ namespace Shmup.Core
         // InputFrame に入れないのは、やり直しが 1 ステージの進行 (Game) の外で、新しい Game を作り直す操作だから。
         public const string Restart = "Restart";
 
-        public static IReadOnlyList<string> All { get; } = new[] { Move, Focus, Shot, Bomb, Restart };
+        // ポーズも Game の外で、開いている間は刻みを進めない操作なので InputFrame に入れない。
+        public const string Pause = "Pause";
+
+        public static IReadOnlyList<string> All { get; } = new[] { Move, Focus, Shot, Bomb, Restart, Pause };
+
+        // ポーズを開いている間も閉じるために効かせておくアクション。マップの名前も付けるのは、ほかのマップの同じ名前と取り違えないため。
+        public static string PausePath => MapName + "/" + Pause;
     }
 }

@@ -101,6 +101,38 @@ namespace Shmup.Tests
         }
 
         [Test]
+        public void TheKitFeedbackReadsWithoutProblemsAndHasEveryKey()
+        {
+            var problems = new List<string>();
+
+            var feedback = _bootstrap.ReadFeedback(problems);
+
+            Assert.That(problems, Is.Empty);
+            Assert.That(feedback.Feedbacks.Select(f => f.Key), Is.EquivalentTo(FeedbackKeys.All));
+            Assert.That(feedback.Feedbacks.Where(f => f.HasScreenEffect), Is.Empty, "the kit has no screen effects to play them on");
+        }
+
+        [Test]
+        public void ASetFeedbackIsReadAndABrokenOnePlaysNothing()
+        {
+            Set("_feedback", Text("custom-feedback", "{ \"feedbacks\": [ { \"key\": \"bomb\", \"hitStop\": \"heavy\" } ] }"));
+            var problems = new List<string>();
+
+            var feedback = _bootstrap.ReadFeedback(problems);
+
+            Assert.That(problems, Is.Empty);
+            Assert.That(feedback.Feedbacks.Single().HitStop, Is.EqualTo("heavy"));
+
+            Set("_feedback", Text("broken-feedback", "{ \"feedbacks\": [ { \"hitStop\": \"heavy\" } ] }"));
+
+            var broken = _bootstrap.ReadFeedback(problems);
+
+            Assert.That(broken.Feedbacks, Is.Empty);
+            Assert.That(problems, Has.Count.EqualTo(1));
+            Assert.That(problems[0], Does.StartWith(Log.Tag).And.Contain("broken-feedback"));
+        }
+
+        [Test]
         public void ANewBootstrapHasNoFilesSet()
         {
             var files = _bootstrap.Files;
@@ -115,18 +147,22 @@ namespace Shmup.Tests
             var tuning = Text("used-tuning", "{ \"lives\": 7 }");
             var stage = Text("used-stage", CustomStage);
             var input = Text("used-input", Resources.Load<TextAsset>(ResourcePaths.InputActionsPath).text);
+            var feedback = Text("used-feedback", "{ \"feedbacks\": [] }");
 
             _bootstrap.Use(ResourcePaths.NewFiles()
                 .Set(ResourcePaths.TuningFile, tuning)
                 .Set(ResourcePaths.StageFile, stage)
-                .Set(ResourcePaths.InputActionsFile, input));
+                .Set(ResourcePaths.InputActionsFile, input)
+                .Set(ResourcePaths.FeedbackFile, feedback));
 
             var serialized = new SerializedObject(_bootstrap);
             Assert.That(serialized.FindProperty("_stage._asset").objectReferenceValue, Is.SameAs(stage), "the slot is saved with the scene");
             Assert.That(_bootstrap.Files[ResourcePaths.TuningFile], Is.SameAs(tuning));
             Assert.That(_bootstrap.Files[ResourcePaths.PatternsFile], Is.Null);
             Assert.That(_bootstrap.ResolveInputActions(), Is.SameAs(input));
+            Assert.That(_bootstrap.Files[ResourcePaths.FeedbackFile], Is.SameAs(feedback));
             var problems = new List<string>();
+            Assert.That(_bootstrap.ReadFeedback(problems).Feedbacks, Is.Empty);
             var content = _bootstrap.ReadContent(problems);
             Assert.That(problems, Is.Empty);
             Assert.That(content.Spec.Lives, Is.EqualTo(7));
@@ -166,6 +202,7 @@ namespace Shmup.Tests
             Assert.That(files[ResourcePaths.EnemiesFile], Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.EnemiesPath)));
             Assert.That(files[ResourcePaths.StageFile], Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.StagePath)));
             Assert.That(files[ResourcePaths.InputActionsFile], Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.InputActionsPath)));
+            Assert.That(files[ResourcePaths.FeedbackFile], Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.FeedbackPath)));
 
             var missing = ResourcePaths.FilesIn("ShmupNoSuchFolder");
             Assert.That(missing.Names.Select(name => missing[name]), Has.All.Null);

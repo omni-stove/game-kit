@@ -64,5 +64,6 @@
     "fallbackClipId": "idle"
   },
   "enemyHitSeconds": 0.1,
-  "enemyDownSeconds": 1
+  "enemyDownSeconds": 1,
+  "maxReplays": 20
 }

@@ -33,6 +33,7 @@ namespace Shmup.Core
         public const string DefaultBombVisualId = "player.bomb";
         public const float DefaultEnemyHitSeconds = 0.1f;
         public const float DefaultEnemyDownSeconds = 1f;
+        public const int DefaultMaxReplays = ReplaySpec.DefaultMaxReplays;
 
         public static readonly Vector2 DefaultPlayerStart = new Vector2(DefaultFieldWidth / 2f, 48f);
 
@@ -66,7 +67,8 @@ namespace Shmup.Core
             FlipbookStateMap playerFlipbook = null,
             FlipbookStateMap enemyFlipbook = null,
             float enemyHitSeconds = DefaultEnemyHitSeconds,
-            float enemyDownSeconds = DefaultEnemyDownSeconds)
+            float enemyDownSeconds = DefaultEnemyDownSeconds,
+            int maxReplays = DefaultMaxReplays)
         {
             StepsPerSecond = SpecGuard.AtLeast(stepsPerSecond, 1, nameof(stepsPerSecond));
             MaxStepsPerFrame = SpecGuard.AtLeast(maxStepsPerFrame, 1, nameof(maxStepsPerFrame));
@@ -121,6 +123,7 @@ namespace Shmup.Core
             EnemyFlipbook = enemyFlipbook ?? FlipbookStates.DefaultMap;
             EnemyHitSeconds = SpecGuard.NonNegativeFinite(enemyHitSeconds, nameof(enemyHitSeconds));
             EnemyDownSeconds = SpecGuard.NonNegativeFinite(enemyDownSeconds, nameof(enemyDownSeconds));
+            MaxReplays = SpecGuard.AtLeast(maxReplays, 1, nameof(maxReplays));
         }
 
         public static Spec Default { get; } = new Spec();
@@ -190,6 +193,9 @@ namespace Shmup.Core
 
         // 倒れた敵の見た目を残す秒の上限。繰り返すクリップは流し終わらないので、この秒で消す。
         public float EnemyDownSeconds { get; }
+
+        // 保存して残す記録の数。超えた分は古いものから消す。
+        public int MaxReplays { get; }
 
         public float StepSeconds => 1f / StepsPerSecond;
 

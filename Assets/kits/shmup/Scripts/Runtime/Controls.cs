@@ -36,6 +36,8 @@ namespace Shmup.Runtime
 
         public InputAction Restart => _controls[InputActions.Restart];
 
+        public InputAction Pause => _controls[InputActions.Pause];
+
         public bool IsEnabled => _controls.IsEnabled;
 
         public static InputActionAsset Parse(string json)

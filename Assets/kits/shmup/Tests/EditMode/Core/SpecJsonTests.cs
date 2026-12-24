@@ -27,6 +27,13 @@ namespace Shmup.Core.Tests
             Assert.That(spec.EnemyFlipbook, Is.SameAs(FlipbookStates.DefaultMap));
             Assert.That(spec.EnemyHitSeconds, Is.EqualTo(Spec.DefaultEnemyHitSeconds));
             Assert.That(spec.EnemyDownSeconds, Is.EqualTo(Spec.DefaultEnemyDownSeconds));
+            Assert.That(spec.MaxReplays, Is.EqualTo(Spec.DefaultMaxReplays));
+        }
+
+        [Test]
+        public void TheReplaysToKeepAreRead()
+        {
+            Assert.That(Parse("{'maxReplays':3}").MaxReplays, Is.EqualTo(3));
         }
 
         [Test]
@@ -129,6 +136,7 @@ namespace Shmup.Core.Tests
         [TestCase("{'speed':1}", "speed")]
         [TestCase("{'enemyHitSeconds':-1}", "enemyHitSeconds")]
         [TestCase("{'enemyDownSeconds':-0.5}", "enemyDownSeconds")]
+        [TestCase("{'maxReplays':0}", "maxReplays")]
         [TestCase("{'playerFlipbook':{}}", "playerFlipbook.states")]
         [TestCase("{'playerFlipbook':{'states':[],'speed':1}}", "playerFlipbook.speed")]
         [TestCase("{'enemyFlipbook':{'states':[{'stateKey':'idle'}]}}", "enemyFlipbook.states[0].clipId")]

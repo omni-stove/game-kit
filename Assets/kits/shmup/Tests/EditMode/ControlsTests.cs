@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using NUnit.Framework;
 using Shmup.Core;
 using Shmup.Runtime;
@@ -33,11 +34,21 @@ namespace Shmup.Tests
         {
             using (var controls = Controls.Load(Resources.Load<TextAsset>(ResourcePaths.InputActionsPath).text))
             {
-                foreach (var action in new[] { controls.Move, controls.Focus, controls.Shot, controls.Bomb, controls.Restart })
+                foreach (var action in new[] { controls.Move, controls.Focus, controls.Shot, controls.Bomb, controls.Restart, controls.Pause })
                 {
                     Assert.That(HasBinding(action, "<Keyboard>"), Is.True, action.name + " on the keyboard");
                     Assert.That(HasBinding(action, "<Gamepad>"), Is.True, action.name + " on the gamepad");
                 }
+            }
+        }
+
+        [Test]
+        public void EscapeAndStartPauseAndRestartTakesAnotherPadButton()
+        {
+            using (var controls = Controls.Load(Resources.Load<TextAsset>(ResourcePaths.InputActionsPath).text))
+            {
+                Assert.That(controls.Pause.bindings.Select(b => b.path), Is.EquivalentTo(new[] { "<Keyboard>/escape", "<Gamepad>/start" }));
+                Assert.That(controls.Restart.bindings.Select(b => b.path), Has.No.Member("<Gamepad>/start"), "Start opens the pause");
             }
         }
 
@@ -85,6 +96,7 @@ namespace Shmup.Tests
                 ResourcePaths.EnemiesPath,
                 ResourcePaths.StagePath,
                 ResourcePaths.InputActionsPath,
+                ResourcePaths.FeedbackPath,
             })
             {
                 Assert.That(Resources.Load<TextAsset>(path), Is.Not.Null, path);

@@ -22,12 +22,12 @@ namespace Shmup.Tests
         {
             var input = Read("Resources/" + ResourcePaths.InputActionsPath + ".json");
 
-            foreach (var key in new[] { "upArrow", "w", "a", "s", "d", "z", "leftShift", "x", "r" })
+            foreach (var key in new[] { "upArrow", "w", "a", "s", "d", "z", "leftShift", "x", "r", "escape" })
             {
                 Assert.That(input, Does.Contain("\"<Keyboard>/" + key + "\""), key);
             }
 
-            foreach (var control in new[] { "leftStick", "dpad", "buttonSouth", "rightShoulder", "buttonEast", "start" })
+            foreach (var control in new[] { "leftStick", "dpad", "buttonSouth", "rightShoulder", "buttonEast", "start", "select" })
             {
                 Assert.That(input, Does.Contain("\"<Gamepad>/" + control + "\""), control);
             }

@@ -13,16 +13,18 @@ namespace Shmup.Runtime
         public const string EnemiesFile = "enemies";
         public const string StageFile = "stage";
         public const string InputActionsFile = "input";
+        public const string FeedbackFile = "feedback";
         public const string TuningPath = Folder + "/" + TuningFile;
         public const string PatternsPath = Folder + "/" + PatternsFile;
         public const string EnemiesPath = Folder + "/" + EnemiesFile;
         public const string StagePath = Folder + "/" + StageFile;
         public const string InputActionsPath = Folder + "/" + InputActionsFile;
+        public const string FeedbackPath = Folder + "/" + FeedbackFile;
 
         // ブートストラップの差し替えの欄に入れる JSON の名前。
         public static IReadOnlyList<string> DataFiles { get; } = new[]
         {
-            TuningFile, PatternsFile, EnemiesFile, StageFile, InputActionsFile,
+            TuningFile, PatternsFile, EnemiesFile, StageFile, InputActionsFile, FeedbackFile,
         };
 
         // どの欄も空の組。空の欄は Play でキットの Resources/Shmup のファイルを読む。
