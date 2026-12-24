@@ -23,3 +23,14 @@
 ## HP バーをカメラへ向ける
 
 1. `tuning.json` の写しの `healthBar` > `facing` を `YAxis` か `MatchCamera` にして、`Bootstrap` の `Tuning` に入れる。
+
+## 手触りを変える
+
+1. `Resources/TopDown/feedback.json` の写しを作り、`Bootstrap` の `Feedback` に入れる。
+2. 写しの `feedbacks` の行ごとに、止める強さを `hitStop` に `light`・`medium`・`heavy` のどれかで、振動を `rumble` の `low`・`high`・`seconds` で書く。行を消すと、その出来事では何も出さない。
+
+## ポーズして設定を開く
+
+1. Play 中に Escape かゲームパッドの Start を押すと止まり、もう一度押すと続きから動く。終わった後のゲームパッドの Start はやり直しになる。
+2. 止まっている間の画面と設定の画面はキットに無いので、ゲームで作って付ける。
+3. 開くキーを変えるときは、`Resources/TopDown/input.json` の写しの `Pause` の割り当てを書き換え、`Bootstrap` の `Input Actions` に入れる。
