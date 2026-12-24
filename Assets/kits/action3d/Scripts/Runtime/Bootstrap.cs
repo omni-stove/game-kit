@@ -8,9 +8,14 @@ using UnityEngine;
 namespace Action3D.Runtime
 {
     // 画面の文 (HUD) を持たないのは、キットの進行から表示の文と UI の型を外すため。ゲームは GameStarted で Game を受け取り、
-    // そのイベントと状態から自分の UI を作る。
+    // そのイベントと状態から自分の UI を作る。ポーズと設定の画面も持たず、Settings の状態とイベントからゲームが作る。
     public sealed class Bootstrap : MonoBehaviour
     {
+        // 設定の保存先のキーの頭。キットごとに分けるのは、別のキットの音量やキーの割り当てと混ざらないようにするため。
+        public const string SettingsKeyPrefix = "Action3D";
+
+        public const string StopNewGame = "newGame";
+
         [SerializeField]
         private AssetOverride<TextAsset> _tuning;
 
@@ -25,6 +30,9 @@ namespace Action3D.Runtime
 
         [SerializeField]
         private AssetOverride<TextAsset> _inputActions;
+
+        [SerializeField]
+        private AssetOverride<TextAsset> _feedback;
 
         [SerializeField]
         private Look _look = new Look();
@@ -42,6 +50,10 @@ namespace Action3D.Runtime
         private AudioSource _audio;
         private CameraRig _rig;
         private StageView _view;
+        private FeedbackPlayer _feel;
+        private SettingsMenuHost _settings;
+        private string _hitStopReason;
+        private bool _wasPaused;
         private float _clock;
 
         // 止まった後の 1 フレームで刻みを溜め込みすぎないよう、1 フレームに進める刻みの数は tuning.json の maxStepsPerFrame で抑える。
@@ -54,6 +66,16 @@ namespace Action3D.Runtime
         public OrbitSpec OrbitSpec { get; private set; }
 
         public Orbit Orbit { get; private set; }
+
+        public FeedbackSpec FeedbackSpec { get; private set; }
+
+        // 画面効果を出すなら、ゲームが ScreenEffects を入れる。
+        public FeedbackPlayer Feedback => _feel;
+
+        // ポーズと設定の進行。ゲームの UI は Opened・Closed と Menu の状態から画面を作り、Move・Adjust・Decide・Back を渡す。
+        public SettingsMenuHost Settings => _settings;
+
+        public bool IsPaused => _settings != null && _settings.IsOpen;
 
         public Game Game { get; private set; }
 
@@ -79,7 +101,8 @@ namespace Action3D.Runtime
             .Set(ResourcePaths.EnemiesFile, _enemies.Asset)
             .Set(ResourcePaths.StagesFile, _stages.Asset)
             .Set(ResourcePaths.CameraFile, _camera.Asset)
-            .Set(ResourcePaths.InputActionsFile, _inputActions.Asset);
+            .Set(ResourcePaths.InputActionsFile, _inputActions.Asset)
+            .Set(ResourcePaths.FeedbackFile, _feedback.Asset);
 
         // 読むのは Awake の 1 度だけなので、シーンを組むときに入れる。Play の途中で入れても次に Play するまで使われない。
         // files は ResourcePaths.DataFiles の名前をすべて持つ組 (ResourcePaths.NewFiles か FilesIn で作る)。
@@ -101,6 +124,7 @@ namespace Action3D.Runtime
             _stages = files[ResourcePaths.StagesFile];
             _camera = files[ResourcePaths.CameraFile];
             _inputActions = files[ResourcePaths.InputActionsFile];
+            _feedback = files[ResourcePaths.FeedbackFile];
         }
 
         public void Wire(Camera camera)
@@ -171,6 +195,22 @@ namespace Action3D.Runtime
             return OrbitJson.Read(files.WithResources(ResourcePaths.Folder).Source(ResourcePaths.CameraFile, ResourcePaths.Folder), problems);
         }
 
+        // 手触りの誤りで遊べなくならないよう、読めなければ何も出さない空の組で続け、理由を problems に 1 行残す。
+        public static FeedbackSpec LoadFeedback(TextAsset feedback, ICollection<string> problems)
+        {
+            return ReadFeedback(KitDataPaths.Source(feedback, ResourcePaths.FeedbackPath), problems);
+        }
+
+        public static FeedbackSpec LoadFeedback(DataFileSet files, ICollection<string> problems)
+        {
+            if (files == null)
+            {
+                throw new ArgumentNullException(nameof(files));
+            }
+
+            return ReadFeedback(files.WithResources(ResourcePaths.Folder).Source(ResourcePaths.FeedbackFile, ResourcePaths.Folder), problems);
+        }
+
         // Awake の外でも同じ読み方を確かめられるよう、差し替えの参照を先に見て空なら Resources を読むところを分ける。
         public Content ReadContent(ICollection<string> problems)
         {
@@ -180,6 +220,11 @@ namespace Action3D.Runtime
         public OrbitSpec ReadOrbit(ICollection<string> problems)
         {
             return LoadOrbit(Files, problems);
+        }
+
+        public FeedbackSpec ReadFeedback(ICollection<string> problems)
+        {
+            return LoadFeedback(Files, problems);
         }
 
         public TextAsset ResolveInputActions()
@@ -196,6 +241,8 @@ namespace Action3D.Runtime
             }
 
             Orbit ??= new Orbit(OrbitSpec ?? OrbitSpec.Default);
+            ClearFeel(StopNewGame);
+            _wasPaused = false;
             _steps = new FrameClock<InputFrame>(
                 Content.Spec.StepsPerSecond,
                 Content.Spec.MaxStepsPerFrame,
@@ -216,9 +263,74 @@ namespace Action3D.Runtime
             GameStarted?.Invoke(Game);
         }
 
+        // Pause の押下で開け閉めする。UI の無いゲームでも、これだけで止めて戻せる。
+        public bool TogglePause()
+        {
+            return _settings != null && _settings.Toggle();
+        }
+
+        // 機器から読まずに 1 フレームを進める。Update はこれに今の入力を渡す。input の CameraYaw は使わず、回した後のカメラの向きに替える。
+        public void Advance(System.Numerics.Vector2 look, System.Numerics.Vector2 point, InputFrame input, float deltaSeconds)
+        {
+            if (!IsReady || _steps == null)
+            {
+                throw new InvalidOperationException("the bootstrap has no game yet; it starts one in Start");
+            }
+
+            if (IsPaused)
+            {
+                // 開く前に刻みへ預けた押下を、閉じた後の最初の刻みで跳ぶ・踏みつけるに使わない。
+                if (!_wasPaused)
+                {
+                    _wasPaused = true;
+                    _steps.Reset();
+                }
+
+                return;
+            }
+
+            _wasPaused = false;
+            var settings = AppliedControlSettings.Current;
+            Orbit.Turn(Controls.Tune(look, settings, InputDeviceKind.Gamepad), Controls.Tune(point, settings, InputDeviceKind.KeyboardMouse), deltaSeconds);
+            var frame = new InputFrame(input.Move, Orbit.Yaw, input.JumpPressed, input.JumpHeld, input.PoundPressed);
+            _steps.Advance(frame, frame.Presses, deltaSeconds);
+            _clock += deltaSeconds;
+            if (_view != null && _view.Fits(Game))
+            {
+                _view.Sync(Game, _clock);
+            }
+
+            AimCamera();
+        }
+
         private static TextAsset Resolve(TextAsset set, string resourcePath)
         {
             return new AssetOverride<TextAsset>(set).Resolve(() => Resources.Load<TextAsset>(resourcePath));
+        }
+
+        private static FeedbackSpec ReadFeedback(ContentSource source, ICollection<string> problems)
+        {
+            if (problems == null)
+            {
+                throw new ArgumentNullException(nameof(problems));
+            }
+
+            return ContentSourceReader.ReadOr(source, FeedbackJson.Parse, FeedbackSpec.Default, Log.Tag, problems);
+        }
+
+        // 開いている間は Action3D の map のアクションが止まるので、Pause だけを残し、UI の無いゲームでも Pause で閉じられるようにする。
+        private static SettingsMenuSpec KeepingPause(SettingsMenuSpec spec)
+        {
+            foreach (var kept in spec.KeepEnabled)
+            {
+                if (string.Equals(kept, Controls.PausePath, StringComparison.Ordinal))
+                {
+                    return spec;
+                }
+            }
+
+            var keep = new List<string>(spec.KeepEnabled) { Controls.PausePath };
+            return new SettingsMenuSpec(spec.Pages, spec.TimeMode, spec.SuspendMaps, keep);
         }
 
         private void Awake()
@@ -226,6 +338,7 @@ namespace Action3D.Runtime
             var problems = new List<string>();
             Content = ReadContent(problems);
             OrbitSpec = ReadOrbit(problems);
+            FeedbackSpec = ReadFeedback(problems);
             foreach (var problem in problems)
             {
                 Debug.LogError(problem);
@@ -261,6 +374,70 @@ namespace Action3D.Runtime
 
             Orbit = new Orbit(OrbitSpec);
             EnsureCamera();
+            SetUpFeel();
+            SetUpSettings();
+        }
+
+        // 手触りの値は feedback.json の 1 か所から決めるので、FeedbackPlayer が自分で Resources を読む前に読んだ組を入れる。
+        private void SetUpFeel()
+        {
+            _feel = GetComponent<FeedbackPlayer>();
+            if (_feel == null)
+            {
+                _feel = gameObject.AddComponent<FeedbackPlayer>();
+            }
+
+            _feel.Use(FeedbackSpec ?? FeedbackSpec.Default);
+            _hitStopReason = _feel.HitStopSpec.Reason;
+
+            // 1 人で遊ぶキットなので、ヒットストップで時間を遅くするのを許す。ネット対戦中は TimeScaleArbiter が断る。
+            TimeScaleArbiter.ApplyRules(SlowMotion.On, this);
+        }
+
+        private void SetUpSettings()
+        {
+            _settings = GetComponent<SettingsMenuHost>();
+            if (_settings == null)
+            {
+                _settings = gameObject.AddComponent<SettingsMenuHost>();
+            }
+
+            _settings.Use(KeepingPause(_settings.Spec));
+            _settings.Configure(new SettingsMenuHostOptions(SettingsKeyPrefix, Controls.Actions, new PlayerBindingsOptions(Controls.MapName)));
+
+            // 開いている間はヒットストップの秒数と振動を止めるので、開いているかを TimeScaleArbiter に渡す。
+            TimeScaleArbiter.Pause = _settings;
+            if (Controls.Pause == null)
+            {
+                Debug.LogWarning($"{Log.Tag} the input actions have no '{Controls.PausePath}'; the pause menu opens only from the game's own UI", this);
+            }
+        }
+
+        // やり直しとシーンの破棄で、遅くした時間・振動・ポーズで止めた時間と入力を次へ残さない。
+        private void ClearFeel(string reason)
+        {
+            if (_settings != null)
+            {
+                _settings.Close();
+            }
+
+            if (_hitStopReason != null)
+            {
+                TimeScaleArbiter.Cancel(_hitStopReason);
+            }
+
+            if (_feel != null)
+            {
+                _feel.StopRumble(reason);
+            }
+        }
+
+        private void Feel(string key)
+        {
+            if (_feel != null)
+            {
+                _feel.Play(key);
+            }
         }
 
         // Awake で始めないのは、ほかの部品が自分の Awake で GameStarted に付く前に出してしまい、最初の Game を受け取れないため。
@@ -307,7 +484,14 @@ namespace Action3D.Runtime
 
             if (_view != null)
             {
-                Destroy(_view.gameObject);
+                UnityObjects.DestroySafely(_view.gameObject);
+            }
+
+            // 入力の定義を消す前に閉じるのは、止めたアクションを消えた定義の上で戻そうとしないため。
+            ClearFeel(GamepadMotors.StopDisabled);
+            if (_settings is object && ReferenceEquals(TimeScaleArbiter.Pause, _settings))
+            {
+                TimeScaleArbiter.Pause = null;
             }
 
             Controls?.Dispose();
@@ -315,6 +499,7 @@ namespace Action3D.Runtime
         }
 
         // カメラの向きはこのフレームの入力で先に回し、回した向きで移動の入力を読む。カメラを置くのは CameraRig の LateUpdate。
+        // 終わった後のゲームパッドの Start は Restart と Pause の両方に当たるので、遊び直しを先に見る。
         private void Update()
         {
             if (!IsReady)
@@ -328,17 +513,13 @@ namespace Action3D.Runtime
                 return;
             }
 
-            var delta = Time.deltaTime;
-            Orbit.Turn(Controls.ReadLook(), Controls.ReadPoint(), delta);
-            var input = Controls.Read(Orbit.Yaw);
-            _steps.Advance(input, input.Presses, delta);
-            _clock += delta;
-            if (_view != null && _view.Fits(Game))
+            var pause = Controls.Pause;
+            if (pause != null && pause.WasPressedThisFrame())
             {
-                _view.Sync(Game, _clock);
+                TogglePause();
             }
 
-            AimCamera();
+            Advance(Controls.ReadLook(), Controls.ReadPoint(), Controls.Read(Orbit.Yaw), Time.deltaTime);
         }
 
         private void AimCamera()
@@ -415,6 +596,7 @@ namespace Action3D.Runtime
             game.EnemyStomped += OnEnemyStomped;
             game.Fell += OnFell;
             game.PlayerHurt += OnPlayerHurt;
+            game.LifeLost += OnLifeLost;
             game.Ended += OnEnded;
             game.PlayerMoved += OnPlayerMoved;
         }
@@ -428,29 +610,58 @@ namespace Action3D.Runtime
             game.EnemyStomped -= OnEnemyStomped;
             game.Fell -= OnFell;
             game.PlayerHurt -= OnPlayerHurt;
+            game.LifeLost -= OnLifeLost;
             game.Ended -= OnEnded;
             game.PlayerMoved -= OnPlayerMoved;
         }
 
         private void OnStageEntered(StageSpec stage, DoorSpec door) => ShowStage();
 
-        private void OnStarTaken(StageSpec stage, PickupSpec star, bool first) => _sounds.Star.Play(_audio);
+        private void OnStarTaken(StageSpec stage, PickupSpec star, bool first)
+        {
+            _sounds.Star.Play(_audio);
+            Feel(FeedbackKeys.StarTaken);
+        }
 
-        private void OnCoinTaken(StageSpec stage, PickupSpec coin) => _sounds.Coin.Play(_audio);
+        private void OnCoinTaken(StageSpec stage, PickupSpec coin)
+        {
+            _sounds.Coin.Play(_audio);
+            Feel(FeedbackKeys.CoinTaken);
+        }
 
         private void OnDoorOpened(StageSpec stage, DoorSpec door) => _sounds.DoorOpened.Play(_audio);
 
-        private void OnEnemyStomped(Enemy enemy) => _sounds.Stomp.Play(_audio);
+        private void OnEnemyStomped(Enemy enemy)
+        {
+            _sounds.Stomp.Play(_audio);
+            Feel(FeedbackKeys.EnemyStomped);
+        }
 
         private void OnFell(StageSpec stage, Checkpoint checkpoint)
         {
             _sounds.Fell.Play(_audio);
+            Feel(FeedbackKeys.Fell);
             SnapCamera();
         }
 
-        private void OnPlayerHurt(int damage, string sourceId) => _sounds.Hurt.Play(_audio);
+        // 落ちたときの体力の減りは fell の行で出すので、playerHurt を重ねない。
+        private void OnPlayerHurt(int damage, string sourceId)
+        {
+            _sounds.Hurt.Play(_audio);
+            if (!string.Equals(sourceId, Game.FallSourceId, StringComparison.Ordinal))
+            {
+                Feel(FeedbackKeys.PlayerHurt);
+            }
+        }
 
-        private void OnEnded(Outcome outcome) => (outcome == Outcome.Won ? _sounds.Won : _sounds.Lost).Play(_audio);
+        private void OnLifeLost(int livesLeft) => Feel(FeedbackKeys.LifeLost);
+
+        private void OnEnded(Outcome outcome)
+        {
+            var won = outcome == Outcome.Won;
+            (won ? _sounds.Won : _sounds.Lost).Play(_audio);
+            Feel(won ? FeedbackKeys.Won : FeedbackKeys.Lost);
+        }
 
         private void OnPlayerMoved(PlayerEvent events)
         {
@@ -462,6 +673,11 @@ namespace Action3D.Runtime
             if ((events & PlayerEvent.PoundStarted) != 0)
             {
                 _sounds.Pound.Play(_audio);
+            }
+
+            if ((events & PlayerEvent.PoundLanded) != 0)
+            {
+                Feel(FeedbackKeys.PoundLanded);
             }
         }
     }
