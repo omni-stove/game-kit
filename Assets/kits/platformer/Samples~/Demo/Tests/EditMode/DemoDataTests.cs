@@ -25,7 +25,7 @@ namespace Platformer.Samples.Demo.Tests
             var files = DemoSceneBuilder.LoadFiles();
 
             var assets = ResourcePaths.DataFiles.Select(name => files[name]).ToArray();
-            Assert.That(assets, Has.Length.EqualTo(6));
+            Assert.That(assets, Has.Length.EqualTo(7));
             Assert.That(assets, Has.All.Not.Null);
             Assert.That(assets, Is.Unique);
             Assert.That(files[ResourcePaths.RoomsFile], Is.Not.SameAs(Resources.Load<TextAsset>(ResourcePaths.RoomsPath)), "the kit files stay where they are");
@@ -109,7 +109,34 @@ namespace Platformer.Samples.Demo.Tests
                 Assert.That(controls.Jump.bindings.Select(b => b.path), Has.Member("<Keyboard>/upArrow"));
                 Assert.That(controls.Dash.bindings.Select(b => b.path), Has.Member("<Keyboard>/k"));
                 Assert.That(controls.Restart.bindings.Select(b => b.path), Has.Member("<Keyboard>/r"));
+                Assert.That(controls.Pause.bindings.Select(b => b.path), Has.Member("<Keyboard>/escape"));
+                Assert.That(controls.Pause.bindings.Select(b => b.path), Has.Member("<Gamepad>/start"));
             }
+        }
+
+        [Test]
+        public void TheSampleFeedbackReadsWithoutProblemsAndIsNotTheKits()
+        {
+            var asset = DemoSceneBuilder.LoadFiles()[ResourcePaths.FeedbackFile];
+
+            var spec = GameKit.Core.FeedbackJson.Parse(asset.text, asset.name);
+
+            Assert.That(spec.Feedbacks.Select(f => f.Key), Is.EquivalentTo(FeedbackKeys.All));
+            foreach (var entry in spec.Feedbacks.Where(e => e.HasHitStop))
+            {
+                Assert.That(GameKit.Core.HitStopSpec.Default.Find(entry.HitStop), Is.Not.Null, entry.Key);
+            }
+
+            Assert.That(spec.Feedbacks.Any(e => e.HasScreenEffect), Is.False, "the bootstrap has no screen effects to play");
+            Assert.That(spec.Find(FeedbackKeys.EnemyKilled).HitStop, Is.EqualTo(GameKit.Core.HitStopSpec.HeavyId));
+            Assert.That(asset, Is.Not.SameAs(Resources.Load<TextAsset>(ResourcePaths.FeedbackPath)));
+            Assert.That(Bootstrap.LoadFeedback(DemoSceneBuilder.LoadFiles()).Find(FeedbackKeys.EnemyKilled).HitStop, Is.EqualTo(GameKit.Core.HitStopSpec.HeavyId));
+        }
+
+        [Test]
+        public void TheSampleShowsTheGhost()
+        {
+            Assert.That(DemoSceneBuilder.LoadContent().Spec.Ghost, Is.True);
         }
     }
 }

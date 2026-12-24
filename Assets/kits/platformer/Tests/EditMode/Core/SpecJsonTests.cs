@@ -49,6 +49,15 @@ namespace Platformer.Core.Tests
         }
 
         [Test]
+        public void TheGhostIsShownUnlessTheTuningTurnsItOff()
+        {
+            Assert.That(Spec.Default.Ghost, Is.True);
+            Assert.That(SpecJson.Parse("{ }", _source).Ghost, Is.True);
+            Assert.That(SpecJson.Parse("{ \"ghost\": false }", _source).Ghost, Is.False);
+            Assert.That(SpecJson.ItemNames, Has.Member(SpecJson.GhostItem));
+        }
+
+        [Test]
         public void EveryCombatItemWrittenIsRead()
         {
             var spec = SpecJson.Parse(

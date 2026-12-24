@@ -34,6 +34,9 @@ namespace Platformer.Runtime
         [SerializeField]
         private AssetOverride<GameObject> _attack;
 
+        [SerializeField, Tooltip("一番速くゴールした回の自機の姿。足元を原点にし、右を向いた形で作る。空なら自機の仮の形を半透明にして使う")]
+        private AssetOverride<GameObject> _ghost;
+
         [SerializeField]
         private List<LookEntry<GameObject>> _entries = new List<LookEntry<GameObject>>();
 
@@ -53,7 +56,8 @@ namespace Platformer.Runtime
             GameObject shot = null,
             GameObject attack = null,
             IEnumerable<LookEntry<GameObject>> entries = null,
-            Material material = null)
+            Material material = null,
+            GameObject ghost = null)
         {
             _solid = solid;
             _platform = platform;
@@ -64,6 +68,7 @@ namespace Platformer.Runtime
             _attack = attack;
             _entries = new List<LookEntry<GameObject>>(entries ?? Array.Empty<LookEntry<GameObject>>());
             _material = material;
+            _ghost = ghost;
         }
 
         public AssetOverride<GameObject> Solid => _solid;
@@ -79,6 +84,8 @@ namespace Platformer.Runtime
         public AssetOverride<GameObject> Shot => _shot;
 
         public AssetOverride<GameObject> Attack => _attack;
+
+        public AssetOverride<GameObject> Ghost => _ghost;
 
         public IReadOnlyList<LookEntry<GameObject>> Entries => _entries ?? (IReadOnlyList<LookEntry<GameObject>>)Array.Empty<LookEntry<GameObject>>();
 

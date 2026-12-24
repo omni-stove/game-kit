@@ -79,5 +79,51 @@ namespace Platformer.Core
         {
             return Tag + " " + outcome + " in " + elapsedSeconds.ToString("0.00", CultureInfo.InvariantCulture) + "s";
         }
+
+        public static string GhostLoaded(int steps, float seconds)
+        {
+            return Tag + " ghost loaded: the fastest run took " + Steps(steps, seconds);
+        }
+
+        public static string GhostSaved(int steps, float seconds)
+        {
+            return Tag + " ghost kept: a new fastest run of " + Steps(steps, seconds);
+        }
+
+        public static string GhostKeptFaster(int steps, int bestSteps)
+        {
+            return Tag + " ghost unchanged: this run took " + steps.ToString(CultureInfo.InvariantCulture) + " steps and the kept one "
+                + bestSteps.ToString(CultureInfo.InvariantCulture);
+        }
+
+        public static string GhostDiscarded()
+        {
+            return Tag + " this run is not kept as a ghost: it continued from a save it did not write, which its inputs alone cannot replay";
+        }
+
+        public static string GhostSaveFailed(string message)
+        {
+            return Tag + " could not write the ghost (" + message + "); it is kept only until the game is closed";
+        }
+
+        public static string GhostUnreadable(string message)
+        {
+            return Tag + " the ghost could not be read (" + message + "); playing without one";
+        }
+
+        public static string GhostOutdated(string status)
+        {
+            return Tag + " the kept ghost was recorded for other data (" + status + "); playing without one";
+        }
+
+        public static string GhostMismatch(string expected, string actual)
+        {
+            return Tag + " the ghost ended in another state than it was recorded in (recorded " + expected + ", replayed " + actual + ")";
+        }
+
+        private static string Steps(int steps, float seconds)
+        {
+            return steps.ToString(CultureInfo.InvariantCulture) + " steps (" + seconds.ToString("0.00", CultureInfo.InvariantCulture) + "s)";
+        }
     }
 }

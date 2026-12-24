@@ -52,6 +52,7 @@ namespace Platformer.Core.Tests
             Assert.That(spec.CameraHeight, Is.EqualTo(expected.CameraHeight));
             Assert.That(spec.CameraDistance, Is.EqualTo(expected.CameraDistance));
             Assert.That(spec.BlinkSeconds, Is.EqualTo(expected.BlinkSeconds));
+            Assert.That(spec.Ghost, Is.EqualTo(expected.Ghost));
             Assert.That(spec.FlipbookStates.FallbackClipId, Is.EqualTo(expected.FlipbookStates.FallbackClipId));
             Assert.That(spec.FlipbookStates.States, Has.Count.EqualTo(expected.FlipbookStates.States.Count));
             for (var i = 0; i < expected.FlipbookStates.States.Count; i++)

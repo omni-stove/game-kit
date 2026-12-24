@@ -203,7 +203,7 @@ namespace Platformer.Core.Tests
         }
 
         // 段差の手前で跳び、上がりきったところで二段ジャンプを押す。
-        private static Func<Game, InputFrame> ClimbTheLedge(float jumpAtX)
+        internal static Func<Game, InputFrame> ClimbTheLedge(float jumpAtX)
         {
             var jumped = false;
             var doubled = false;
@@ -227,7 +227,7 @@ namespace Platformer.Core.Tests
         }
 
         // 右の壁まで歩いて跳び、上がりきったところで右の壁を蹴る。その後は向かう壁に当たるたびに蹴って向きを変える。
-        private static Func<Game, InputFrame> ClimbTheShaft()
+        internal static Func<Game, InputFrame> ClimbTheShaft()
         {
             var phase = 0;
             var toward = 1;
@@ -270,7 +270,7 @@ namespace Platformer.Core.Tests
             }
         }
 
-        private static Content Read(List<string> problems)
+        internal static Content Read(List<string> problems)
         {
             return ContentJson.Read(
                 Source("tuning.json"), Source("abilities.json"), Source("enemies.json"), Source("behaviors.json"), Source("rooms.json"), problems);
