@@ -49,7 +49,10 @@ namespace GameKit.Core.Tests
             Assert.That(empty.TimeMode, Is.EqualTo(SettingsMenuSpec.DefaultTimeMode));
             Assert.That(empty.SuspendMaps, Is.Empty);
             Assert.That(empty.KeepEnabled, Is.Empty);
-            foreach (SettingsMenuPage page in Enum.GetValues<SettingsMenuPage>())
+            // Unity の .NET には Enum.GetValues<TEnum>() が無いので、dotnet でだけ出る CA2263 を止める
+#pragma warning disable CA2263
+            foreach (SettingsMenuPage page in Enum.GetValues(typeof(SettingsMenuPage)))
+#pragma warning restore CA2263
             {
                 Assert.That(Ids(empty.PageOf(page)), Is.EqualTo(Ids(SettingsMenuSpec.DefaultPage(page))));
             }

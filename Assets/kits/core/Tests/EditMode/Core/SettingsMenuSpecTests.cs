@@ -11,8 +11,11 @@ namespace GameKit.Core.Tests
         {
             var spec = SettingsMenuSpec.Default;
 
-            Assert.That(spec.Pages, Has.Count.EqualTo(Enum.GetValues<SettingsMenuPage>().Length));
-            foreach (SettingsMenuPage page in Enum.GetValues<SettingsMenuPage>())
+            // Unity の .NET には Enum.GetValues<TEnum>() が無いので、dotnet でだけ出る CA2263 を止める
+#pragma warning disable CA2263
+            Assert.That(spec.Pages, Has.Count.EqualTo(Enum.GetValues(typeof(SettingsMenuPage)).Length));
+            foreach (SettingsMenuPage page in Enum.GetValues(typeof(SettingsMenuPage)))
+#pragma warning restore CA2263
             {
                 Assert.That(spec.PageOf(page).Page, Is.EqualTo(page));
                 Assert.That(spec.PageOf(page).Items, Is.Not.Empty);
