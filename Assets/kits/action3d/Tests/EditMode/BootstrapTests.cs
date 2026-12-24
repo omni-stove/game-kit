@@ -21,10 +21,22 @@ namespace Action3D.Tests
 
         private readonly List<Object> _made = new List<Object>();
         private Bootstrap _bootstrap;
+        private float _timeScaleBefore;
+        private IPauseState _pauseBefore;
+        private GameKit.Core.VolumeSettings _volumeBefore;
+        private AppliedControlSettingsOptions _controlOptionsBefore;
+        private GameKit.Core.ControlSettings _controlsBefore;
 
         [SetUp]
         public void SetUp()
         {
+            // Awake はポーズの状態と設定を全体へ入れるので、テストの後に戻す。
+            _timeScaleBefore = Time.timeScale;
+            _pauseBefore = TimeScaleArbiter.Pause;
+            _volumeBefore = AppliedVolumeSettings.Current;
+            _controlOptionsBefore = AppliedControlSettings.Options;
+            _controlsBefore = AppliedControlSettings.Current;
+
             // Edit Mode では AddComponent で Awake が走らないので、読み込みも音の用意もここでは起きない。
             _bootstrap = new GameObject("Action3DBootstrapTest").AddComponent<Bootstrap>();
             _made.Add(_bootstrap.gameObject);
@@ -35,6 +47,11 @@ namespace Action3D.Tests
         {
             if (_bootstrap != null)
             {
+                if (_bootstrap.Settings != null)
+                {
+                    _bootstrap.Settings.Close();
+                }
+
                 _bootstrap.Controls?.Dispose();
                 if (_bootstrap.View != null)
                 {
@@ -51,12 +68,18 @@ namespace Action3D.Tests
             }
 
             _made.Clear();
+            TimeScaleArbiter.CancelAll("test");
+            TimeScaleArbiter.Pause = _pauseBefore;
+            AppliedVolumeSettings.Apply(_volumeBefore);
+            AppliedControlSettings.Configure(_controlOptionsBefore);
+            AppliedControlSettings.Apply(_controlsBefore);
+            Time.timeScale = _timeScaleBefore;
         }
 
         [Test]
         public void EveryPathIsADistinctFileInTheKitFolderAndIsThere()
         {
-            var paths = _contentPaths.Append(ResourcePaths.CameraPath).Append(ResourcePaths.InputActionsPath).ToArray();
+            var paths = _contentPaths.Append(ResourcePaths.CameraPath).Append(ResourcePaths.InputActionsPath).Append(ResourcePaths.FeedbackPath).ToArray();
 
             Assert.That(paths, Is.Unique);
             foreach (var path in paths)
@@ -166,6 +189,56 @@ namespace Action3D.Tests
         }
 
         [Test]
+        public void WithNoReferenceSetTheFeedbackIsTheKitJsonWithEveryKey()
+        {
+            var problems = new List<string>();
+
+            var feedback = _bootstrap.ReadFeedback(problems);
+
+            Assert.That(problems, Is.Empty);
+            Assert.That(feedback.Feedbacks.Select(f => f.Key), Is.EquivalentTo(FeedbackKeys.All));
+        }
+
+        [Test]
+        public void ASetFeedbackIsReadInsteadOfResources()
+        {
+            Set("_feedback", Text("custom-feedback", "{ \"feedbacks\": [ { \"key\": \"enemyStomped\", \"hitStop\": \"heavy\" } ] }"));
+            var problems = new List<string>();
+
+            var feedback = _bootstrap.ReadFeedback(problems);
+
+            Assert.That(problems, Is.Empty);
+            Assert.That(feedback.Feedbacks, Has.Count.EqualTo(1));
+            Assert.That(feedback.Find(FeedbackKeys.EnemyStomped).HitStop, Is.EqualTo(GameKit.Core.HitStopSpec.HeavyId));
+        }
+
+        [Test]
+        public void AFeedbackThatCannotBeReadPlaysNothingAndIsReported()
+        {
+            Set("_feedback", Text("broken-feedback", "{ \"feedbacks\": [ { \"key\": \"fell\", \"rumble\": { \"low\": 2 } } ] }"));
+            var problems = new List<string>();
+
+            var feedback = _bootstrap.ReadFeedback(problems);
+
+            Assert.That(feedback, Is.SameAs(GameKit.Core.FeedbackSpec.Default));
+            Assert.That(problems, Has.Count.EqualTo(1));
+            Assert.That(problems[0], Does.StartWith(Log.Tag).And.Contain("broken-feedback"));
+        }
+
+        [Test]
+        public void AMissingFeedbackIsNamedByItsResourcesPath()
+        {
+            var problems = new List<string>();
+
+            var feedback = Bootstrap.LoadFeedback((TextAsset)null, problems);
+
+            Assert.That(feedback, Is.SameAs(GameKit.Core.FeedbackSpec.Default));
+            Assert.That(problems, Has.Count.EqualTo(1));
+            Assert.That(problems[0], Is.EqualTo("[Action3D] no 'Resources/" + ResourcePaths.FeedbackPath + ".json' was found; using the built-in defaults"));
+            Assert.Throws<ArgumentNullException>(() => Bootstrap.LoadFeedback((DataFileSet)null, problems));
+        }
+
+        [Test]
         public void ANewBootstrapHasNoFilesSet()
         {
             var files = _bootstrap.Files;
@@ -230,6 +303,7 @@ namespace Action3D.Tests
             Assert.That(files[ResourcePaths.StagesFile], Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.StagesPath)));
             Assert.That(files[ResourcePaths.CameraFile], Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.CameraPath)));
             Assert.That(files[ResourcePaths.InputActionsFile], Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.InputActionsPath)));
+            Assert.That(files[ResourcePaths.FeedbackFile], Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.FeedbackPath)));
 
             var missing = ResourcePaths.FilesIn("Action3DNoSuchFolder");
             Assert.That(missing.Names.Select(name => missing[name]), Has.All.Null);

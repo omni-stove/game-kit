@@ -18,6 +18,7 @@ namespace Action3D.Samples.Demo.Tests
         public const float RunSpeed = 10f;
         public const float CameraDistance = 8f;
         public static readonly System.Numerics.Vector3 HubStart = new System.Numerics.Vector3(0f, 0f, -6f);
+        public static readonly string[] PauseKeys = { "<Keyboard>/escape", "<Gamepad>/start" };
 
         [Test]
         public void EverySampleFileIsInItsOwnResourcesFolder()
@@ -25,7 +26,7 @@ namespace Action3D.Samples.Demo.Tests
             var files = DemoSceneBuilder.LoadFiles();
 
             var assets = ResourcePaths.DataFiles.Select(name => files[name]).ToArray();
-            Assert.That(assets, Has.Length.EqualTo(5));
+            Assert.That(assets, Has.Length.EqualTo(6));
             Assert.That(assets, Has.All.Not.Null);
             Assert.That(assets, Is.Unique);
             Assert.That(files[ResourcePaths.StagesFile], Is.Not.SameAs(Resources.Load<TextAsset>(ResourcePaths.StagesPath)), "the kit files stay where they are");
@@ -41,10 +42,27 @@ namespace Action3D.Samples.Demo.Tests
             var content = Bootstrap.LoadContent(files, problems);
             var orbit = Bootstrap.LoadOrbit(files, problems);
 
+            var feedback = Bootstrap.LoadFeedback(files, problems);
+
             Assert.That(problems, Is.Empty);
             Assert.That(content, Is.Not.SameAs(Content.Default), "the files were read, not replaced by the defaults");
             Assert.That(orbit, Is.Not.SameAs(OrbitSpec.Default));
+            Assert.That(feedback.Feedbacks.Select(f => f.Key), Is.EquivalentTo(FeedbackKeys.All));
             Assert.DoesNotThrow(() => new Game(content));
+        }
+
+        [Test]
+        public void TheSampleFeedbackIsNotTheKits()
+        {
+            var problems = new List<string>();
+
+            var demo = Bootstrap.LoadFeedback(DemoSceneBuilder.LoadFiles(), problems);
+            var kit = Bootstrap.LoadFeedback(ResourcePaths.NewFiles(), problems);
+
+            Assert.That(problems, Is.Empty);
+            Assert.That(demo.Find(FeedbackKeys.EnemyStomped).HitStop, Is.EqualTo(GameKit.Core.HitStopSpec.MediumId));
+            Assert.That(kit.Find(FeedbackKeys.EnemyStomped).HitStop, Is.EqualTo(GameKit.Core.HitStopSpec.LightId));
+            Assert.That(demo.Find(FeedbackKeys.CoinTaken).HasRumble, Is.True);
         }
 
         [Test]
@@ -118,6 +136,8 @@ namespace Action3D.Samples.Demo.Tests
                 Assert.That(controls.Pound.bindings.Select(b => b.path), Has.Member("<Keyboard>/k"));
                 Assert.That(controls.Pound.bindings.Select(b => b.path), Has.Member("<Gamepad>/buttonEast"));
                 Assert.That(controls.Restart.bindings.Select(b => b.path), Has.Member("<Keyboard>/r"));
+                Assert.That(controls.Pause, Is.Not.Null);
+                Assert.That(controls.Pause.bindings.Select(b => b.path), Is.EquivalentTo(PauseKeys));
             }
         }
     }

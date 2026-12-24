@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Action3D.Core;
+using GameKit.Core;
 using GameKit.Runtime;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -16,9 +17,13 @@ namespace Action3D.Runtime
         public const string JumpAction = "Jump";
         public const string PoundAction = "Pound";
         public const string RestartAction = "Restart";
+        public const string PauseAction = "Pause";
 
         // カメラの回しをスティック (Look) とマウス (Point) で分けるのは、スティックは倒した量に秒を掛け、マウスは動いた量をそのまま使うため。
+        // Pause を入れないのは、Pause を足す前に書かれたゲームの入力の JSON を断らず、ポーズだけを開けないまま遊べるようにするため。
         public static readonly IReadOnlyList<string> ActionNames = new[] { MoveAction, LookAction, PointAction, JumpAction, PoundAction, RestartAction };
+
+        public static string PausePath => MapName + "/" + PauseAction;
 
         private readonly KitControls _controls;
 
@@ -46,9 +51,24 @@ namespace Action3D.Runtime
 
         public InputAction Restart => _controls[RestartAction];
 
+        // 入力の JSON に無ければ null。
+        public InputAction Pause => _controls.Map.FindAction(PauseAction, false);
+
         public static InputActionAsset Parse(string json)
         {
             return InputActionsJson.Parse(json);
+        }
+
+        // Look はキーボードの矢印でも回すが、スティックと同じ -1〜1 の値で秒を掛けて回すので、パッドの感度を掛ける。
+        public static System.Numerics.Vector2 Tune(System.Numerics.Vector2 turn, ControlSettings settings, InputDeviceKind device)
+        {
+            if (settings == null)
+            {
+                throw new ArgumentNullException(nameof(settings));
+            }
+
+            var sensitivity = settings.LookSensitivity(device);
+            return new System.Numerics.Vector2(turn.X * sensitivity, settings.ApplyInvertLookY(turn.Y) * sensitivity);
         }
 
         public static Controls Load(string json)
