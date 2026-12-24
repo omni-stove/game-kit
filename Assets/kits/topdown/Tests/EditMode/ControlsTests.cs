@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using NUnit.Framework;
 using TopDown.Runtime;
 using UnityEngine;
@@ -7,6 +8,8 @@ namespace TopDown.Tests
 {
     public sealed class ControlsTests
     {
+        public static readonly string[] PauseBindings = { "<Keyboard>/escape", "<Gamepad>/start" };
+
         [Test]
         public void TheKitInputActionsHaveEveryAction()
         {
@@ -69,10 +72,21 @@ namespace TopDown.Tests
                 ResourcePaths.EnemiesPath,
                 ResourcePaths.BehaviorsPath,
                 ResourcePaths.RoomsPath,
+                ResourcePaths.FeedbackPath,
                 ResourcePaths.InputActionsPath,
             })
             {
                 Assert.That(Resources.Load<TextAsset>(path), Is.Not.Null, path);
+            }
+        }
+
+        [Test]
+        public void EscapeAndTheGamepadStartPauseTheKitGame()
+        {
+            using (var controls = Controls.Load(Resources.Load<TextAsset>(ResourcePaths.InputActionsPath).text))
+            {
+                Assert.That(controls.Pause.bindings.Select(b => b.path), Is.EquivalentTo(PauseBindings));
+                Assert.That(controls.Actions.FindAction(Controls.PausePath, false), Is.SameAs(controls.Pause));
             }
         }
     }

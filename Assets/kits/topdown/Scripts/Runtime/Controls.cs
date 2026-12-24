@@ -15,8 +15,12 @@ namespace TopDown.Runtime
         public const string DodgeAction = "Dodge";
         public const string AttackAction = "Attack";
         public const string RestartAction = "Restart";
+        public const string PauseAction = "Pause";
 
-        public static readonly IReadOnlyList<string> ActionNames = new[] { MoveAction, DodgeAction, AttackAction, RestartAction };
+        // ポーズの間もこのアクションだけは止めないので、設定のメニューに渡すときはマップの名前を付けて渡す。
+        public const string PausePath = MapName + "/" + PauseAction;
+
+        public static readonly IReadOnlyList<string> ActionNames = new[] { MoveAction, DodgeAction, AttackAction, RestartAction, PauseAction };
 
         private readonly KitControls _controls;
 
@@ -39,6 +43,8 @@ namespace TopDown.Runtime
         public InputAction Attack => _controls[AttackAction];
 
         public InputAction Restart => _controls[RestartAction];
+
+        public InputAction Pause => _controls[PauseAction];
 
         public static Controls Load(string json)
         {
