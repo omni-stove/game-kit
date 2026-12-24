@@ -400,8 +400,11 @@ namespace Shmup.Runtime
 
             _feedbackPlayer.Use(spec);
 
-            // TimeScaleArbiter は決まりが On でなければヒットストップを断るので、このシーンの遊びの間だけ On にする。この部品が消えれば Off に戻る。
-            TimeScaleArbiter.ApplyRules(SlowMotion.On, this);
+            // TimeScaleArbiter は決まりが On でなければヒットストップを断る。ほかの部品が先に決めていれば、その持ち主を奪わない。
+            if (TimeScaleArbiter.Rule != SlowMotion.On)
+            {
+                TimeScaleArbiter.ApplyRules(SlowMotion.On, this);
+            }
         }
 
         private void PreparePause(string keyPrefix)
