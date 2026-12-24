@@ -11,7 +11,7 @@ namespace GameKit.Core.Tests
         private static readonly string[] _bindingPageIds = { "binding.Fire.keyboardMouse", "binding.Fire.gamepad", "binding.Walk.up.keyboardMouse", "reset", "back" };
         private static readonly string[] _resetBackIds = { "reset", "back" };
         private static readonly string[] _fireKeyChanged = { "binding.Fire.keyboardMouse" };
-        private static readonly RebindSlot _fireKey= new RebindSlot("Fire", InputDeviceKind.KeyboardMouse);
+        private static readonly RebindSlot _fireKey = new RebindSlot("Fire", InputDeviceKind.KeyboardMouse);
         private static readonly RebindSlot _firePad = new RebindSlot("Fire", InputDeviceKind.Gamepad);
         private static readonly RebindSlot _walkUpKey = new RebindSlot("Walk", InputDeviceKind.KeyboardMouse, "up");
 
