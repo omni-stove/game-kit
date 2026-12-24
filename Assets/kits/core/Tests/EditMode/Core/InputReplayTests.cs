@@ -9,13 +9,13 @@ namespace GameKit.Core.Tests
     // Unity の EditMode テストと dotnet/GameKit.Core.Tests の両方でコンパイルする。どちらの NUnit でも通る書き方に留める
     public sealed class InputReplayTests
     {
-        private const string KitId = "platformer";
+        private const string _kitId ="platformer";
         private const ulong ContentHash = 0x1234_5678_9ABC_DEF0UL;
         private const int StepsPerSecond = 60;
         private const ulong Seed = 0xC0FFEEUL;
         private const int PadBytes = 6;
-        private const int RestartMark = 1;
-        private const int CheckpointMark = 7;
+        private const int _restartMark = 1;
+        private const int _checkpointMark = 7;
 
         private static readonly DateTime _recordedAt = new DateTime(2026, 12, 24, 10, 30, 15, DateTimeKind.Utc);
 
@@ -34,25 +34,24 @@ namespace GameKit.Core.Tests
                 new Pad(-1f, true, 255),
             };
 
-            recorder.Mark(CheckpointMark);
+            recorder.Mark(_checkpointMark);
             for (var i = 0; i < pads.Length; i++)
             {
                 if (i == 3)
                 {
-                    recorder.Mark(RestartMark);
+                    recorder.Mark(_restartMark);
                     recorder.Mark(-5);
                 }
 
                 recorder.Record(pads[i]);
             }
 
-            recorder.Mark(CheckpointMark);
+            recorder.Mark(_checkpointMark);
             var written = recorder.Finish(0xFEED_FACE_CAFE_BEEFUL);
 
             var read = InputReplayFile.Read(new MemoryStream(InputReplayFile.ToBytes(written)));
 
-            Assert.That(read.Header.FormatVersion, Is.EqualTo(InputReplayFile.FormatVersion));
-            Assert.That(read.Header.KitId, Is.EqualTo(KitId));
+            Assert.That(read.Header._kitId,Is.EqualTo(_kitId));
             Assert.That(read.Header.ContentHash, Is.EqualTo(ContentHash));
             Assert.That(read.Header.StepsPerSecond, Is.EqualTo(StepsPerSecond));
             Assert.That(read.Header.Seed, Is.EqualTo(Seed));
@@ -64,10 +63,10 @@ namespace GameKit.Core.Tests
             Assert.That(read.Runs.Count, Is.EqualTo(6), "the two 0.1f pads share a run; 0f and -0f do not");
             Assert.That(read.Marks, Is.EqualTo(new[]
             {
-                new InputReplayMark(0, CheckpointMark),
-                new InputReplayMark(3, RestartMark),
+                new InputReplayMark(0, _checkpointMark),
+                new InputReplayMark(3, _restartMark),
                 new InputReplayMark(3, -5),
-                new InputReplayMark(7, CheckpointMark),
+                new InputReplayMark(7, _checkpointMark),
             }));
 
             var player = new InputReplayPlayer<Pad>(read, Pad.Decode);
@@ -86,7 +85,7 @@ namespace GameKit.Core.Tests
 
             Assert.That(player.TryNext(out _), Is.False);
             Assert.That(player.TryTakeMark(out var last), Is.True);
-            Assert.That(last, Is.EqualTo(CheckpointMark));
+            Assert.That(last, Is.EqualTo(_checkpointMark));
             Assert.That(player.IsEnded, Is.True);
         }
 
@@ -120,7 +119,7 @@ namespace GameKit.Core.Tests
             {
                 if (frame == 120)
                 {
-                    recorder.Mark(RestartMark);
+                    recorder.Mark(_restartMark);
                     recorded.Restart();
                 }
 
@@ -221,10 +220,10 @@ namespace GameKit.Core.Tests
         {
             var replay = InputReplayFile.Read(new MemoryStream(InputReplayFile.ToBytes(RecordRun(30))));
 
-            Assert.That(replay.Check(KitId, ContentHash, StepsPerSecond), Is.EqualTo(InputReplayVerdict.Playable));
-            Assert.That(replay.Check(KitId, ContentHash + 1, StepsPerSecond), Is.EqualTo(InputReplayVerdict.OtherContent));
+            Assert.That(replay.Check(_kitId,ContentHash, StepsPerSecond), Is.EqualTo(InputReplayVerdict.Playable));
+            Assert.That(replay.Check(_kitId,ContentHash + 1, StepsPerSecond), Is.EqualTo(InputReplayVerdict.OtherContent));
             Assert.That(replay.Check("shmup", ContentHash, StepsPerSecond), Is.EqualTo(InputReplayVerdict.OtherKit));
-            Assert.That(replay.Check(KitId, ContentHash, 50), Is.EqualTo(InputReplayVerdict.OtherStepRate));
+            Assert.That(replay.Check(_kitId,ContentHash, 50), Is.EqualTo(InputReplayVerdict.OtherStepRate));
         }
 
         [Test]
@@ -244,16 +243,16 @@ namespace GameKit.Core.Tests
             recorder.Finish(0);
 
             Assert.Throws<InvalidOperationException>(() => recorder.Record(new Pad(0f, false, 0)));
-            Assert.Throws<InvalidOperationException>(() => recorder.Mark(RestartMark));
+            Assert.Throws<InvalidOperationException>(() => recorder.Mark(_restartMark));
             Assert.Throws<InvalidOperationException>(() => recorder.Finish(0));
         }
 
         [Test]
         public void TheHeaderRefusesALocalTimeAndAnEmptyKit()
         {
-            Assert.Throws<ArgumentException>(() => new InputReplayHeader(KitId, 0, 60, 0, new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Local)));
+            Assert.Throws<ArgumentException>(() => new InputReplayHeader(_kitId,0, 60, 0, new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Local)));
             Assert.Throws<ArgumentException>(() => new InputReplayHeader(string.Empty, 0, 60, 0, _recordedAt));
-            Assert.Throws<ArgumentOutOfRangeException>(() => new InputReplayHeader(KitId, 0, 0, 0, _recordedAt));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new InputReplayHeader(_kitId,0, 0, 0, _recordedAt));
         }
 
         [Test]
@@ -269,7 +268,8 @@ namespace GameKit.Core.Tests
         public void StateHashKeepsFloatBitsAndTellsNullFromEmptyText()
         {
             Assert.That(StateHash.Empty.Add(0f), Is.Not.EqualTo(StateHash.Empty.Add(-0f)));
-            Assert.That(StateHash.Empty.Add(0.1f), Is.EqualTo(StateHash.Empty.Add(0.1f)));
+            var tenth = 0.1f;
+            Assert.That(StateHash.Empty.Add(tenth), Is.EqualTo(StateHash.Empty.Add(0.1f)));
             Assert.That(StateHash.Empty.Add((string)null), Is.Not.EqualTo(StateHash.Empty.Add(string.Empty)));
             Assert.That(StateHash.Empty.Add("{\"speed\":1}"), Is.Not.EqualTo(StateHash.Empty.Add("{\"speed\":2}")));
             Assert.That(StateHash.Empty.Add("abcde"), Is.Not.EqualTo(StateHash.Empty.Add("abcd").Add("e")));
@@ -290,7 +290,7 @@ namespace GameKit.Core.Tests
             Assert.That(third, Is.EqualTo("20261224-103115"));
             Assert.That(store.Ids(), Is.EqualTo(new[] { second, third }));
             Assert.That(storage.Slots.ContainsKey(store.SlotFor(first)), Is.False);
-            Assert.That(store.Read(first, KitId, ContentHash, StepsPerSecond).Status, Is.EqualTo(InputReplayReadStatus.Missing));
+            Assert.That(store.Read(first, _kitId,ContentHash, StepsPerSecond).Status, Is.EqualTo(InputReplayReadStatus.Missing));
         }
 
         [Test]
@@ -301,15 +301,15 @@ namespace GameKit.Core.Tests
             var replay = RecordRun(12);
             var id = store.Save(replay);
 
-            var found = store.Read(id, KitId, ContentHash, StepsPerSecond);
+            var found = store.Read(id, _kitId,ContentHash, StepsPerSecond);
             Assert.That(found.Status, Is.EqualTo(InputReplayReadStatus.Found));
             Assert.That(InputReplayFile.ToBytes(found.Replay), Is.EqualTo(InputReplayFile.ToBytes(replay)));
 
-            var other = store.Read(id, KitId, ContentHash ^ 1, StepsPerSecond);
+            var other = store.Read(id, _kitId,ContentHash ^ 1, StepsPerSecond);
             Assert.That(other.Status, Is.EqualTo(InputReplayReadStatus.OtherContent));
             Assert.That(other.Replay, Is.Null);
             Assert.That(store.Read(id, "shmup", ContentHash, StepsPerSecond).Status, Is.EqualTo(InputReplayReadStatus.OtherKit));
-            Assert.That(store.Read(id, KitId, ContentHash, 30).Status, Is.EqualTo(InputReplayReadStatus.OtherStepRate));
+            Assert.That(store.Read(id, _kitId,ContentHash, 30).Status, Is.EqualTo(InputReplayReadStatus.OtherStepRate));
         }
 
         [Test]
@@ -320,10 +320,10 @@ namespace GameKit.Core.Tests
             var id = store.Save(RecordRun(12));
 
             storage.Slots[store.SlotFor(id)] = "not base64!";
-            Assert.That(store.Read(id, KitId, ContentHash, StepsPerSecond).Status, Is.EqualTo(InputReplayReadStatus.Corrupt));
+            Assert.That(store.Read(id, _kitId,ContentHash, StepsPerSecond).Status, Is.EqualTo(InputReplayReadStatus.Corrupt));
 
             storage.Slots[store.SlotFor(id)] = Convert.ToBase64String(new byte[] { (byte)'S', (byte)'K', (byte)'I' });
-            var cut = store.Read(id, KitId, ContentHash, StepsPerSecond);
+            var cut = store.Read(id, _kitId,ContentHash, StepsPerSecond);
             Assert.That(cut.Status, Is.EqualTo(InputReplayReadStatus.Corrupt));
             Assert.That(cut.Problem, Is.Not.Empty);
         }
@@ -344,7 +344,7 @@ namespace GameKit.Core.Tests
         private static InputReplayRecorder<Pad> NewRecorder(DateTime? recordedAt = null)
         {
             return new InputReplayRecorder<Pad>(
-                new InputReplayHeader(KitId, ContentHash, StepsPerSecond, Seed, recordedAt ?? _recordedAt), PadBytes, Pad.Encode);
+                new InputReplayHeader(_kitId,ContentHash, StepsPerSecond, Seed, recordedAt ?? _recordedAt), PadBytes, Pad.Encode);
         }
 
         private static InputReplay RecordRun(int steps, DateTime? recordedAt = null)
@@ -354,7 +354,7 @@ namespace GameKit.Core.Tests
             {
                 if (i == steps / 2)
                 {
-                    recorder.Mark(RestartMark);
+                    recorder.Mark(_restartMark);
                 }
 
                 recorder.Record(new Pad(i * 0.25f, i % 4 == 0, i % 3));
@@ -382,7 +382,7 @@ namespace GameKit.Core.Tests
             {
                 while (takeMarks && player.TryTakeMark(out var id))
                 {
-                    if (id == RestartMark)
+                    if (id == _restartMark)
                     {
                         sim.Restart();
                     }

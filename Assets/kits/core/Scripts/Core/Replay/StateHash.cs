@@ -7,7 +7,7 @@ namespace GameKit.Core
     public readonly struct StateHash : IEquatable<StateHash>
     {
         // string の null と空を分けるため、長さの代わりに足す。
-        private const ulong NullText = ulong.MaxValue;
+        private const ulong _nullText = ulong.MaxValue;
 
         public StateHash(ulong value)
         {
@@ -58,7 +58,7 @@ namespace GameKit.Core
         {
             if (value == null)
             {
-                return Add(NullText);
+                return Add(_nullText);
             }
 
             var hash = Add((ulong)value.Length);

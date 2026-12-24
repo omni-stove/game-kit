@@ -40,13 +40,15 @@ namespace GameKit.Core
         // 受けなかった印は飛ばす。印を使わないキットでも入力だけで進められるようにするため。
         public bool TryNext(out TInput input)
         {
+            var marks = Replay.Marks;
             if (Step >= Replay.StepCount)
             {
+                // 最後の刻みより後ろの印も、受けなければ IsEnded が立たなくなるので飛ばす。
+                _markIndex = marks.Count;
                 input = default;
                 return false;
             }
 
-            var marks = Replay.Marks;
             while (_markIndex < marks.Count && marks[_markIndex].Step <= Step)
             {
                 _markIndex++;

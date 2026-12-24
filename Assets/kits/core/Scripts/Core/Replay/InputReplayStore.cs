@@ -12,7 +12,7 @@ namespace GameKit.Core
     {
         public const string IndexSuffix = ".index";
 
-        private const string IdFormat = "yyyyMMdd-HHmmss";
+        private const string _idFormat = "yyyyMMdd-HHmmss";
 
         private readonly ISaveStorage _storage;
 
@@ -81,7 +81,7 @@ namespace GameKit.Core
             }
 
             var ids = new List<string>(Ids());
-            var stem = replay.Header.RecordedAtUtc.ToString(IdFormat, CultureInfo.InvariantCulture);
+            var stem = replay.Header.RecordedAtUtc.ToString(_idFormat, CultureInfo.InvariantCulture);
             var id = stem;
             for (var n = 2; ids.Contains(id); n++)
             {

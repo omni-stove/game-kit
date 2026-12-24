@@ -51,8 +51,6 @@ namespace GameKit.Core
             FinalStateHash = finalStateHash;
         }
 
-        public int FormatVersion => InputReplayFile.FormatVersion;
-
         public string KitId { get; }
 
         // 読んだ JSON の中身から作る (StateHash)。調整の値が変わると同じ入力でも進行が変わるので、違うものは再生しない。
