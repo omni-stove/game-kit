@@ -12,7 +12,7 @@ namespace GameKit.Core.Tests
         private static readonly string[] _topIds = { "resume", "volume", "controls", "bindings" };
         private static readonly string[] _openedEvents = { "opened" };
         private static readonly string[] _volumeChanged = { "master", "music", "muteMaster" };
-        private static readonly string[] _resetBackIds ={ "reset", "back" };
+        private static readonly string[] _resetBackIds = { "reset", "back" };
         private static readonly string[] _fireKeyChanged = { "binding.Fire.keyboardMouse" };
         private static readonly RebindSlot _fireKey = new RebindSlot("Fire", InputDeviceKind.KeyboardMouse);
         private static readonly RebindSlot _firePad = new RebindSlot("Fire", InputDeviceKind.Gamepad);

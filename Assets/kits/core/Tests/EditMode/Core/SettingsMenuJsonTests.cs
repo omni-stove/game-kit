@@ -11,7 +11,7 @@ namespace GameKit.Core.Tests
         private static readonly string[] _hero = { "Hero" };
         private static readonly string[] _heroPause = { "Hero/Pause" };
         private static readonly string[] _go = { "go" };
-        private static readonly string[] _entryItemNames ={ "id", "labelKey", "kind", "target", "step" };
+        private static readonly string[] _entryItemNames = { "id", "labelKey", "kind", "target", "step" };
 
         [Test]
         public void ReadsTheOrderStepsAndTargetsOfAPage()
