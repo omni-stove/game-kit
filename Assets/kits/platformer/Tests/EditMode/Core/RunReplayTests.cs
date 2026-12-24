@@ -188,7 +188,7 @@ namespace Platformer.Core.Tests
             var storage = new MemoryStorage();
             var best = new BestRun(storage, _slot);
             Assert.That(best.Offer(Replay(100, 0)), Is.True);
-            var slot =storage.Slots.Keys.Single(k => k.StartsWith(_slot + BestRun.SlotSuffix + "-", StringComparison.Ordinal));
+            var slot = storage.Slots.Keys.Single(k => k.StartsWith(_slot + BestRun.SlotSuffix + "-", StringComparison.Ordinal));
             storage.Slots[slot] = "not base64!";
             var lines = new List<string>();
 
