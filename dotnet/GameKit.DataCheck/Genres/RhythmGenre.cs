@@ -21,15 +21,8 @@ namespace GameKit.DataCheck
         // Play は曲を選んでから譜面を読むので、ここで曲ごとの譜面を先に読み、選ぶと断られる曲を誤りにする。
         public override void Read(DataFolder folder, ICollection<string> problems)
         {
-            if (folder == null)
-            {
-                throw new ArgumentNullException(nameof(folder));
-            }
-
-            if (problems == null)
-            {
-                throw new ArgumentNullException(nameof(problems));
-            }
+            ArgumentNullException.ThrowIfNull(folder);
+            ArgumentNullException.ThrowIfNull(problems);
 
             var content = RhythmKit.ContentJson.Read(folder.Source("tuning"), folder.Source("songs"), problems);
             var read = new HashSet<string>(StringComparer.Ordinal);

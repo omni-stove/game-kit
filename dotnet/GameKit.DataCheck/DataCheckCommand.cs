@@ -18,30 +18,16 @@ namespace GameKit.DataCheck
         // workingDirectory は相対のフォルダを解く基点で、引数が無いときはそこから上へリポジトリの根を探す。
         public static int Run(IReadOnlyList<string> args, TextWriter output, TextWriter error, string workingDirectory, KitFiles kitFiles)
         {
-            if (args == null)
-            {
-                throw new ArgumentNullException(nameof(args));
-            }
-
-            if (output == null)
-            {
-                throw new ArgumentNullException(nameof(output));
-            }
-
-            if (error == null)
-            {
-                throw new ArgumentNullException(nameof(error));
-            }
+            ArgumentNullException.ThrowIfNull(args);
+            ArgumentNullException.ThrowIfNull(output);
+            ArgumentNullException.ThrowIfNull(error);
 
             if (string.IsNullOrEmpty(workingDirectory))
             {
                 throw new ArgumentException("the working directory must not be empty", nameof(workingDirectory));
             }
 
-            if (kitFiles == null)
-            {
-                throw new ArgumentNullException(nameof(kitFiles));
-            }
+            ArgumentNullException.ThrowIfNull(kitFiles);
 
             if (args.Count == 1 && (args[0] == "-h" || args[0] == "--help"))
             {
@@ -114,10 +100,7 @@ namespace GameKit.DataCheck
 
         public static void WriteUsage(TextWriter writer)
         {
-            if (writer == null)
-            {
-                throw new ArgumentNullException(nameof(writer));
-            }
+            ArgumentNullException.ThrowIfNull(writer);
 
             writer.WriteLine("usage: make check-data [<genre> <folder>]");
             writer.WriteLine("  Reads the JSON in <folder> with the readers of the <genre> kit and prints one line per error, naming the file, the item and the reason.");
