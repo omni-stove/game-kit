@@ -71,6 +71,12 @@ run = "sh scripts/meshopt-test.sh"
 description = "Run the tests of Assets/kits/core/Tools~/gamekit against a made-up Unity project with the kits in Packages and Library/PackageCache"
 run = "sh scripts/gamekit-test.sh"
 
+[check-data]
+description = "Read kit JSON with each kit's Core readers, without Unity (dotnet/GameKit.DataCheck), and print one line per error naming the file, the item and the reason; exits non-zero on any error. With no argument, checks the Resources of every kit but shooter and of its demo; with a genre and a folder (make check-data topdown Assets/MyGame/Resources/MyTopDown), checks that folder, reading a file it does not have from the kit as Play does and only noting it. An unknown genre or a missing folder prints the usage and exits 2"
+# 引数は mise がこの後ろに付ける。-- の後ろに置くのは、dotnet run が自分の引数として取らないようにするため
+run = "dotnet run --project dotnet/GameKit.DataCheck/GameKit.DataCheck.csproj -v q --"
+quiet = true
+
 [lint]
 description = "Check C# formatting, style and analyzers (Unity-independent code via dotnet/GameKit.slnx, all of Assets/kits/shooter for whitespace) and that every tracked file/folder under Assets has a tracked .meta and vice versa"
 run = "scripts/lint.sh"

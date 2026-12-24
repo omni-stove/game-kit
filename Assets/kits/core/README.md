@@ -119,6 +119,56 @@
 2. 曲を選んで遊ぶ所まで組むなら、`com.omnistove.game-kit.rhythm` を入れ、その `README.md` の手順で 1. の譜面を置く。
 3. 測った音の遅れは `Application.persistentDataPath` の下の `saves/latency.json` に保存される。消すと補正は 0 に戻り、Rhythm Kit では次に曲を決めたときに測り直す。
 
+## 手触りを JSON で決める
+
+当てた・倒した・やられたといった出来事のキーごとに、ヒットストップ・ゲームパッドの振動・画面効果をまとめて出す。
+
+1. 出来事を出す GameObject に `Add Component` から `Feedback Player` を足す。
+2. JSON を書いて `Tuning` に入れるか、`Resources/Tuning/feedback.json` に置く。`feedbacks` に出来事ごとの行を並べ、`key` に出来事のキーを、止める強さを `hitStop` に `light`・`medium`・`heavy` のどれかで、振動を `rumble` の `low`・`high`・`seconds` で、画面効果を `screenEffect` で書く。行の無い出来事では何も出さない。
+
+   ```json
+   { "feedbacks": [ { "key": "enemyKilled", "hitStop": "medium", "rumble": { "low": 0.3, "high": 0.4, "seconds": 0.12 } } ] }
+   ```
+
+3. 止める秒数を変えるなら、JSON を `Hit Stop Tuning` に入れるか、`Resources/Tuning/hit-stop.json` に置く。
+4. 画面効果を出すなら、カメラに付けた `Screen Effects` を同じ名前の欄に入れる。空なら画面効果だけを出さない。
+5. shmup・platformer・action3d・topdown の各キットは、キットの `feedback.json` を読む。変えるときは各キットの `README.md` の手順に従う。
+
+## ポーズして設定を開く
+
+止める・続ける・音量・操作・キー割り当ての進みだけを持ち、画面は持たない。
+
+1. `Add Component` から `Settings Menu Host` を足し、`Key Prefix` にゲームの名前 (`MyGame` など) を入れる。音量・操作・キー割り当ては PlayerPrefs の `<Key Prefix>.VolumeSettings`・`<Key Prefix>.ControlSettings`・`<Key Prefix>.InputBindingOverrides` に保存される。Editor では `Edit > Clear All PlayerPrefs` で既定に戻る。
+2. ページの並びを変えるなら、JSON を書いて `Tuning` に入れるか、`Resources/Tuning/settings-menu.json` に置く。`pages` に画面 (`page`) ごとの `items` を並べ、項目ごとに `id`・`labelKey`・`kind` を、増減の幅を `step` で書く。書いたページは既定の並びと混ぜずにそのまま使う。
+3. 止まっている間の画面と設定の画面は、ゲームで作る。shmup・platformer・action3d・topdown の各キットでは、Escape かゲームパッドの Start で開いて閉じる。
+
+## 入力を記録して再生する
+
+固定の刻みごとの入力だけを記録し、再生した進みが記録した状態の値と合うかを確かめる。shmup のキットのリプレイと platformer のキットのゴーストはこれで記録する。
+
+1. 記録は `Application.persistentDataPath` の下の `saves` に `<頭>-<日時>.json` で保存され、残している記録の並びが `<頭>.index.json` に入る。shmup のキットの頭は `shmup-replay`。数が上限を超えると、古い記録から消える。
+2. 記録を消すなら、記録のファイルと `<頭>.index.json` を一緒に消す。
+
+## ローグライトの周回を決める
+
+シードから部屋のつながりを作り、部屋ごとの報酬を候補から選ばせ、周回をまたいで強化と解放を持ち越す。
+
+1. JSON を書き、`Resources/Tuning/run.json` に置く。`map` に層の数 (`layerCount`)・1 層の部屋の数 (`minRooms`・`maxRooms`)・部屋の種類 (`kinds`) を、`rewards` に出す数 (`offerCount`)・珍しさ (`rarities`)・候補 (`candidates`) を、`unlocks` に解放ごとの `id`・`cost`・`requires` を書く。省いた項目は既定値のまま。
+2. 部屋の種類と候補の `unlock`・`requires` に、`unlocks` に無い Id を書くと、読むときにその要素の項目の場所付きで断られる。
+
+## JSON の誤りを調べる
+
+Unity を開かずに、キットの JSON を各キットの読み手で読み、誤りを一覧で出す。shooter のキットのデータは調べない。
+
+1. このリポジトリの根で `make check-data` を打つ。shooter のほかのキットの `Resources` と、そのデモの `Resources` を読み、誤りを `error:` の行に 1 件ずつ、ファイル・項目・理由で出す。最後の行が `check-data: 0 errors in <数> folders` なら誤りは無い。1 件でもあれば 0 以外で終わる。
+2. ゲームの JSON を調べるなら、ジャンルとフォルダを渡す。ジャンルはキットのフォルダの名前 (`topdown`・`rpg` など) で、知らない名前と無いフォルダは使い方を出して断られる。
+
+   ```sh
+   make check-data topdown Assets/MyGame/Resources/MyTopDown
+   ```
+
+3. フォルダに無いファイルは、Play と同じくキットのファイルを読み、`note:` の行で知らせるだけで誤りに数えない。`input.json` は Unity の Input System で読むので調べない。
+
 ## 配る
 
 - 声の命令を使うゲームは、配る OS ごとに「導入」の 3. を打ってライブラリを入れてからビルドし、`THIRD_PARTY_NOTICES.md` の whisper.cpp のライセンスを添える。
