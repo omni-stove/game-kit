@@ -8,6 +8,8 @@ namespace TopDown.Tests
 {
     public sealed class ReadmeTests
     {
+        private static readonly string[] _slotsTheReadmeNames = { "_feedback", "_inputActions" };
+
         [Test]
         public void TheReadmeInstallsTheCoreFirstAtTheVersionTheKitNeeds()
         {
@@ -60,6 +62,30 @@ namespace TopDown.Tests
             foreach (Heading heading in System.Enum.GetValues(typeof(Heading)))
             {
                 Assert.That(readme, Does.Contain("`" + Poses.Key(heading) + "`"), heading.ToString());
+            }
+        }
+
+        [Test]
+        public void TheReadmeNamesTheFeedbackAndPauseItemsThatExist()
+        {
+            var readme = File.ReadAllText(PathOf("README.md"));
+
+            Assert.That(readme, Does.Contain("`Resources/" + ResourcePaths.FeedbackPath + ".json`"));
+            Assert.That(readme, Does.Contain("`Resources/" + ResourcePaths.InputActionsPath + ".json`"));
+            Assert.That(readme, Does.Contain("`" + GameKit.Core.FeedbackJson.FeedbacksItem + "`"));
+            Assert.That(readme, Does.Contain("`" + GameKit.Core.FeedbackJson.HitStopItem + "`"));
+            Assert.That(readme, Does.Contain("`" + GameKit.Core.FeedbackJson.RumbleItem + "`"));
+            Assert.That(readme, Does.Contain("`" + GameKit.Core.FeedbackJson.LowItem + "`"));
+            Assert.That(readme, Does.Contain("`" + GameKit.Core.FeedbackJson.HighItem + "`"));
+            Assert.That(readme, Does.Contain("`" + GameKit.Core.FeedbackJson.SecondsItem + "`"));
+            Assert.That(readme, Does.Contain("`" + GameKit.Core.HitStopSpec.LightId + "`"));
+            Assert.That(readme, Does.Contain("`" + GameKit.Core.HitStopSpec.MediumId + "`"));
+            Assert.That(readme, Does.Contain("`" + GameKit.Core.HitStopSpec.HeavyId + "`"));
+            Assert.That(readme, Does.Contain("`" + Controls.PauseAction + "`"));
+            foreach (var field in _slotsTheReadmeNames)
+            {
+                Assert.That(typeof(Bootstrap).GetField(field, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic), Is.Not.Null, field);
+                Assert.That(readme, Does.Contain("`" + nameof(Bootstrap) + "` の `" + UnityEditor.ObjectNames.NicifyVariableName(field) + "`"), field);
             }
         }
 

@@ -1,0 +1,12 @@
+{
+  "feedbacks": [
+    { "key": "attackHit", "hitStop": "medium", "rumble": { "low": 0.2, "high": 0.35, "seconds": 0.08 } },
+    { "key": "enemyKilled", "hitStop": "heavy", "rumble": { "low": 0.4, "high": 0.5, "seconds": 0.16 } },
+    { "key": "playerHurt", "hitStop": "medium", "rumble": { "low": 0.5, "high": 0.35, "seconds": 0.2 } },
+    { "key": "dodged", "rumble": { "low": 0.12, "high": 0.08, "seconds": 0.06 } },
+    { "key": "roomCleared", "rumble": { "low": 0.25, "high": 0.25, "seconds": 0.25 } },
+    { "key": "doorOpened", "rumble": { "low": 0.2, "high": 0.12, "seconds": 0.2 } },
+    { "key": "won", "rumble": { "low": 0.35, "high": 0.35, "seconds": 0.5 } },
+    { "key": "lost", "rumble": { "low": 0.5, "high": 0.35, "seconds": 0.5 } }
+  ]
+}

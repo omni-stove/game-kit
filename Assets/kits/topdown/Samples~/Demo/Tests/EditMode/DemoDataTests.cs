@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using GameKit.Core;
 using NUnit.Framework;
 using TopDown.Core;
 using TopDown.Runtime;
@@ -14,6 +15,7 @@ namespace TopDown.Samples.Demo.Tests
     {
         public static readonly string[] RoomIds = { "gate", "corridor", "ossuary", "sanctum" };
         public const int EnemyCount = 13;
+        public static readonly string[] PauseBindings = { "<Keyboard>/escape", "<Gamepad>/start" };
 
         [Test]
         public void EverySampleFileIsInItsOwnResourcesFolder()
@@ -96,6 +98,25 @@ namespace TopDown.Samples.Demo.Tests
                 Assert.That(controls.Actions.name, Is.EqualTo("TopDownDemoInput"));
                 Assert.That(controls.Move.bindings.Select(b => b.path), Has.Member("<Keyboard>/upArrow"), "the sample adds the arrow keys");
                 Assert.That(controls.Attack.bindings.Select(b => b.path), Has.Member("<Keyboard>/k"));
+                Assert.That(controls.Pause.bindings.Select(b => b.path), Is.EquivalentTo(PauseBindings), "Escape and the gamepad Start pause the sample");
+            }
+        }
+
+        [Test]
+        public void TheSampleFeedbackReadsWithoutProblemsAndIsNotTheKits()
+        {
+            var problems = new List<string>();
+
+            var spec = Bootstrap.LoadFeedback(DemoSceneBuilder.LoadFiles(), problems);
+
+            Assert.That(problems, Is.Empty);
+            Assert.That(spec, Is.Not.SameAs(Feedbacks.Default), "the file was read, not replaced by the defaults");
+            Assert.That(spec.Feedbacks.Select(f => f.Key), Is.EqualTo(Feedbacks.Keys));
+            Assert.That(spec.Find(Feedbacks.AttackHit).HitStop, Is.EqualTo(HitStopSpec.MediumId).And.Not.EqualTo(Feedbacks.Default.Find(Feedbacks.AttackHit).HitStop));
+            Assert.That(spec.Find(Feedbacks.EnemyKilled).HitStop, Is.EqualTo(HitStopSpec.HeavyId));
+            foreach (var entry in spec.Feedbacks.Where(f => f.HasHitStop))
+            {
+                Assert.That(HitStopSpec.Default.Find(entry.HitStop), Is.Not.Null, entry.Key + " names a built-in hit stop strength");
             }
         }
     }
