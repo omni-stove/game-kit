@@ -11,8 +11,8 @@ namespace GameKit.Core.Tests
         {
             var spec = SettingsMenuSpec.Default;
 
-            Assert.That(spec.Pages, Has.Count.EqualTo(Enum.GetValues(typeof(SettingsMenuPage)).Length));
-            foreach (SettingsMenuPage page in Enum.GetValues(typeof(SettingsMenuPage)))
+            Assert.That(spec.Pages, Has.Count.EqualTo(Enum.GetValues<SettingsMenuPage>().Length));
+            foreach (SettingsMenuPage page in Enum.GetValues<SettingsMenuPage>())
             {
                 Assert.That(spec.PageOf(page).Page, Is.EqualTo(page));
                 Assert.That(spec.PageOf(page).Items, Is.Not.Empty);

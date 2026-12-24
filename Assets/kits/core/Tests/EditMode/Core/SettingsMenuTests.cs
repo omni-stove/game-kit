@@ -9,7 +9,10 @@ namespace GameKit.Core.Tests
     {
         private static readonly string[] _openCloseEvents = { "opened", "page Pause->Volume", "page Volume->Pause", "closed" };
         private static readonly string[] _bindingPageIds = { "binding.Fire.keyboardMouse", "binding.Fire.gamepad", "binding.Walk.up.keyboardMouse", "reset", "back" };
-        private static readonly string[] _resetBackIds = { "reset", "back" };
+        private static readonly string[] _topIds = { "resume", "volume", "controls", "bindings" };
+        private static readonly string[] _openedEvents = { "opened" };
+        private static readonly string[] _volumeChanged = { "master", "music", "muteMaster" };
+        private static readonly string[] _resetBackIds ={ "reset", "back" };
         private static readonly string[] _fireKeyChanged = { "binding.Fire.keyboardMouse" };
         private static readonly RebindSlot _fireKey = new RebindSlot("Fire", InputDeviceKind.KeyboardMouse);
         private static readonly RebindSlot _firePad = new RebindSlot("Fire", InputDeviceKind.Gamepad);
@@ -37,8 +40,8 @@ namespace GameKit.Core.Tests
             Assert.That(_menu.IsOpen, Is.True);
             Assert.That(_menu.Page, Is.EqualTo(SettingsMenuPage.Pause));
             Assert.That(_menu.Focus, Is.EqualTo(0));
-            Assert.That(Ids(), Is.EqualTo(new[] { "resume", "volume", "controls", "bindings" }));
-            Assert.That(_events, Is.EqualTo(new[] { "opened" }));
+            Assert.That(Ids(), Is.EqualTo(_topIds));
+            Assert.That(_events, Is.EqualTo(_openedEvents));
         }
 
         [Test]
@@ -181,7 +184,7 @@ namespace GameKit.Core.Tests
             Assert.That(_menu.Decide().Action, Is.EqualTo(SettingsMenuAction.Reset));
 
             Assert.That(_menu.Volume, Is.EqualTo(_menu.VolumeDefaults));
-            Assert.That(_changed, Is.EqualTo(new[] { "master", "music", "muteMaster" }));
+            Assert.That(_changed, Is.EqualTo(_volumeChanged));
             Assert.That(_menu.Controls.InvertLookY, Is.True, "the controls page was not reset");
             Assert.That(_menu.ResetPage(), Is.False, "nothing is left to reset");
         }

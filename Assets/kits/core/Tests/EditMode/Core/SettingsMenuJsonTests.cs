@@ -8,7 +8,10 @@ namespace GameKit.Core.Tests
     {
         private const string _source = "settings-menu.json";
         private static readonly string[] _itemNames = { "timeMode", "suspendMaps", "keepEnabled", "pages" };
-        private static readonly string[] _entryItemNames = { "id", "labelKey", "kind", "target", "step" };
+        private static readonly string[] _hero = { "Hero" };
+        private static readonly string[] _heroPause = { "Hero/Pause" };
+        private static readonly string[] _go = { "go" };
+        private static readonly string[] _entryItemNames ={ "id", "labelKey", "kind", "target", "step" };
 
         [Test]
         public void ReadsTheOrderStepsAndTargetsOfAPage()
@@ -24,8 +27,8 @@ namespace GameKit.Core.Tests
 
             var items = spec.PageOf(SettingsMenuPage.Volume).Items;
             Assert.That(spec.TimeMode, Is.EqualTo(PauseTimeMode.KeepRunning));
-            Assert.That(spec.SuspendMaps, Is.EqualTo(new[] { "Hero" }));
-            Assert.That(spec.KeepEnabled, Is.EqualTo(new[] { "Hero/Pause" }));
+            Assert.That(spec.SuspendMaps, Is.EqualTo(_hero));
+            Assert.That(spec.KeepEnabled, Is.EqualTo(_heroPause));
             Assert.That(items, Has.Count.EqualTo(4));
             Assert.That(items[0].Id, Is.EqualTo("music"));
             Assert.That(items[0].LabelKey, Is.EqualTo("menu.music"));
@@ -46,12 +49,12 @@ namespace GameKit.Core.Tests
             Assert.That(empty.TimeMode, Is.EqualTo(SettingsMenuSpec.DefaultTimeMode));
             Assert.That(empty.SuspendMaps, Is.Empty);
             Assert.That(empty.KeepEnabled, Is.Empty);
-            foreach (SettingsMenuPage page in Enum.GetValues(typeof(SettingsMenuPage)))
+            foreach (SettingsMenuPage page in Enum.GetValues<SettingsMenuPage>())
             {
                 Assert.That(Ids(empty.PageOf(page)), Is.EqualTo(Ids(SettingsMenuSpec.DefaultPage(page))));
             }
 
-            Assert.That(Ids(onlyPause.PageOf(SettingsMenuPage.Pause)), Is.EqualTo(new[] { "go" }));
+            Assert.That(Ids(onlyPause.PageOf(SettingsMenuPage.Pause)), Is.EqualTo(_go));
             Assert.That(Ids(onlyPause.PageOf(SettingsMenuPage.Controls)), Is.EqualTo(Ids(SettingsMenuSpec.DefaultPage(SettingsMenuPage.Controls))));
         }
 
