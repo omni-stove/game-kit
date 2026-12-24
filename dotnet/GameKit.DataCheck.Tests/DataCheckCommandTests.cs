@@ -252,7 +252,7 @@ namespace GameKit.DataCheck.Tests
         {
             var at = text.IndexOf(from, StringComparison.Ordinal);
             Assert.That(at, Is.GreaterThanOrEqualTo(0), "the kit file has no " + from);
-            return text.Substring(0, at) + to + text.Substring(at + from.Length);
+            return string.Concat(text.AsSpan(0, at), to, text.AsSpan(at + from.Length));
         }
 
         private static void Rewrite(string folder, string file, Func<string, string> change)
