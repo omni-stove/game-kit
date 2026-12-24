@@ -1,0 +1,13 @@
+{
+    "feedbacks": [
+        { "key": "enemyStomped", "hitStop": "light", "rumble": { "low": 0.15, "high": 0.25, "seconds": 0.08 } },
+        { "key": "poundLanded", "rumble": { "low": 0.3, "high": 0.1, "seconds": 0.1 } },
+        { "key": "playerHurt", "hitStop": "light", "rumble": { "low": 0.35, "high": 0.2, "seconds": 0.15 } },
+        { "key": "fell", "rumble": { "low": 0.25, "high": 0.1, "seconds": 0.2 } },
+        { "key": "starTaken", "rumble": { "low": 0.1, "high": 0.25, "seconds": 0.15 } },
+        { "key": "coinTaken" },
+        { "key": "lifeLost", "rumble": { "low": 0.4, "high": 0.15, "seconds": 0.3 } },
+        { "key": "won", "rumble": { "low": 0.15, "high": 0.3, "seconds": 0.3 } },
+        { "key": "lost", "rumble": { "low": 0.4, "high": 0.2, "seconds": 0.4 } }
+    ]
+}

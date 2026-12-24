@@ -13,16 +13,18 @@ namespace Action3D.Runtime
         public const string StagesFile = "stages";
         public const string CameraFile = "camera";
         public const string InputActionsFile = "input";
+        public const string FeedbackFile = "feedback";
         public const string TuningPath = Folder + "/" + TuningFile;
         public const string EnemiesPath = Folder + "/" + EnemiesFile;
         public const string StagesPath = Folder + "/" + StagesFile;
         public const string CameraPath = Folder + "/" + CameraFile;
         public const string InputActionsPath = Folder + "/" + InputActionsFile;
+        public const string FeedbackPath = Folder + "/" + FeedbackFile;
 
         // ブートストラップの差し替えの欄に入れる JSON の名前。
         public static IReadOnlyList<string> DataFiles { get; } = new[]
         {
-            TuningFile, EnemiesFile, StagesFile, CameraFile, InputActionsFile,
+            TuningFile, EnemiesFile, StagesFile, CameraFile, InputActionsFile, FeedbackFile,
         };
 
         // どの欄も空の組。空の欄は Play でキットの Resources/Action3D のファイルを読む。
