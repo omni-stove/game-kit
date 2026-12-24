@@ -14,10 +14,7 @@ namespace GameKit.DataCheck
         // texts の鍵は "<キットのフォルダ>/<Resources からのパス>"。
         public KitFiles(IReadOnlyDictionary<string, string> texts)
         {
-            if (texts == null)
-            {
-                throw new ArgumentNullException(nameof(texts));
-            }
+            ArgumentNullException.ThrowIfNull(texts);
 
             _texts = new Dictionary<string, string>(StringComparer.Ordinal);
             foreach (var pair in texts)

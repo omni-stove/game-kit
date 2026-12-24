@@ -10,15 +10,8 @@ namespace GameKit.DataCheck
         // displayRoot は誤りの文に出すパスを短くする基点。null ならパスをそのまま出す。
         public static CheckReport Check(Genre genre, string folder, KitFiles kitFiles, string displayRoot = null)
         {
-            if (genre == null)
-            {
-                throw new ArgumentNullException(nameof(genre));
-            }
-
-            if (kitFiles == null)
-            {
-                throw new ArgumentNullException(nameof(kitFiles));
-            }
+            ArgumentNullException.ThrowIfNull(genre);
+            ArgumentNullException.ThrowIfNull(kitFiles);
 
             var report = new CheckReport();
             var data = new DataFolder(folder, genre.Name, genre.ResourceFolder, kitFiles, report, displayRoot);

@@ -25,10 +25,7 @@ namespace GameKit.DataCheck
         // 文の表が無ければ Play はキーをそのまま見せるだけなので、無いことは誤りにしない。
         public static void Strings(ContentSource source, string tag, ICollection<string> problems)
         {
-            if (problems == null)
-            {
-                throw new ArgumentNullException(nameof(problems));
-            }
+            ArgumentNullException.ThrowIfNull(problems);
 
             if (!source.Found)
             {
@@ -45,15 +42,8 @@ namespace GameKit.DataCheck
         public static T Refused<T>(Func<T> read, string tag, ICollection<string> problems)
             where T : class
         {
-            if (read == null)
-            {
-                throw new ArgumentNullException(nameof(read));
-            }
-
-            if (problems == null)
-            {
-                throw new ArgumentNullException(nameof(problems));
-            }
+            ArgumentNullException.ThrowIfNull(read);
+            ArgumentNullException.ThrowIfNull(problems);
 
             try
             {
