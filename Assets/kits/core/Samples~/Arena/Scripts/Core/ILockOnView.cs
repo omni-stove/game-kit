@@ -1,8 +1,9 @@
 using System.Collections.Generic;
 using System.Numerics;
+using GameKit.Core;
 using GameKit.World;
 
-namespace GameKit.Core
+namespace GameKit.Samples.Arena.Core
 {
     // 試合の型を直に受けないのは、1 対 1 にも陣営戦にも、試合をつなぐ側が同じ語彙の思考を差し込めるようにするため。
     public interface ILockOnView

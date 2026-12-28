@@ -2,8 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using GameKit.Core;
+using GameKit.World;
 
-namespace GameKit.World
+namespace GameKit.Samples.Arena.Core
 {
     // 能力の値は刻みごとに StatSheet から読む。装備や強化で補正が付け外しされても、作り直さずに次の刻みから効かせるため。
     public sealed class AerialMover

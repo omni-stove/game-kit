@@ -1,6 +1,5 @@
 using System;
 using GameKit.Core;
-using GameKit.World;
 
 namespace GameKit.Samples.Arena.Core
 {

@@ -4,7 +4,7 @@ using GameKit.Core;
 
 namespace GameKit.Samples.Arena.Core
 {
-    // 機体 1 体の思考。木は core の LockOnBrain が回し、ここは試合を GameLockOnView で見せて、出た意図を毎フレームの InputFrame に直す。
+    // 機体 1 体の思考。木は LockOnBrain が回し、ここは試合を GameLockOnView で見せて、出た意図を毎フレームの InputFrame に直す。
     public sealed class Brain
     {
         private readonly Game _game;

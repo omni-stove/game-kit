@@ -1,11 +1,12 @@
 using System;
 using System.Numerics;
+using GameKit.Core;
 using GameKit.World;
 using NUnit.Framework;
 
-namespace GameKit.Core.Tests
+namespace GameKit.Samples.Arena.Core.Tests
 {
-    // Unity の EditMode テストと dotnet/GameKit.Core.Tests の両方でコンパイルする。どちらの NUnit でも通る書き方に留める
+    // Unity の EditMode テストと dotnet/GameKit.Samples.Arena.Core.Tests の両方でコンパイルする。どちらの NUnit でも通る書き方に留める
     public sealed class AerialMoverTests
     {
         // 2 の累乗の分数にするのは、速さ・秒数の足し引きを丸め無しで期待値と比べるため。
@@ -26,13 +27,14 @@ namespace GameKit.Core.Tests
         private static readonly LockOnCandidate[] _nobody = Array.Empty<LockOnCandidate>();
         private static readonly Vector3 _forward = new Vector3(0f, 0f, 1f);
 
-        // GameKit.World のアセンブリは GameKit.* を参照しない決まりなので、StatSheet を読む型は GameKit.Core のアセンブリに入れる。
         [Test]
-        public void TheAerialTypesLiveInTheAssemblyOfTheStatSheet()
+        public void TheAerialTypesLiveInTheArenaAssemblyAndNotInCore()
         {
-            Assert.That(typeof(AerialMover).Assembly, Is.SameAs(typeof(StatSheet).Assembly));
-            Assert.That(typeof(AerialMoverSpec).Assembly, Is.SameAs(typeof(StatSheet).Assembly));
-            Assert.That(typeof(AerialMoverJson).Assembly, Is.SameAs(typeof(StatSheet).Assembly));
+            Assert.That(typeof(AerialMover).Assembly, Is.SameAs(typeof(Robot).Assembly));
+            Assert.That(typeof(AerialMoverSpec).Assembly, Is.SameAs(typeof(Robot).Assembly));
+            Assert.That(typeof(AerialMoverJson).Assembly, Is.SameAs(typeof(Robot).Assembly));
+            Assert.That(typeof(AerialMover).Assembly, Is.Not.SameAs(typeof(StatSheet).Assembly));
+            Assert.That(typeof(AerialMover).Namespace, Is.EqualTo("GameKit.Samples.Arena.Core"));
         }
 
         [Test]

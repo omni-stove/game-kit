@@ -1,9 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using GameKit.Core;
 using GameKit.World;
 
-namespace GameKit.Core
+namespace GameKit.Samples.Arena.Core
 {
     // 外の using System と並べると Action が System.Action と取り違えられるので、名前空間の内側で読む。
     using static GameKit.Core.BehaviorNodes;

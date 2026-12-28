@@ -1,9 +1,9 @@
 using System;
 using NUnit.Framework;
 
-namespace GameKit.Core.Tests
+namespace GameKit.Samples.Arena.Core.Tests
 {
-    // Unity の EditMode テストと dotnet/GameKit.Core.Tests の両方でコンパイルする。どちらの NUnit でも通る書き方に留める
+    // Unity の EditMode テストと dotnet/GameKit.Samples.Arena.Core.Tests の両方でコンパイルする。どちらの NUnit でも通る書き方に留める
     public sealed class DownMeterTests
     {
         private static readonly DownMeterSpec _spec = new DownMeterSpec(downMax: 100f, decayPerSecond: 20f, downedSeconds: 2f, getUpInvulnerableSeconds: 1f);
@@ -18,6 +18,19 @@ namespace GameKit.Core.Tests
             var meter = Meter();
             Assert.That(meter.Hit(100f), Is.EqualTo(DownHit.KnockedDown));
             return meter;
+        }
+
+        [Test]
+        public void TheDownTypesLiveInTheArenaAssembly()
+        {
+            var arena = typeof(Game).Assembly;
+
+            Assert.That(typeof(DownMeter).Assembly, Is.SameAs(arena));
+            Assert.That(typeof(DownMeterSpec).Assembly, Is.SameAs(arena));
+            Assert.That(typeof(DownMeterJson).Assembly, Is.SameAs(arena));
+            Assert.That(typeof(DownHit).Assembly, Is.SameAs(arena));
+            Assert.That(typeof(DownState).Assembly, Is.SameAs(arena));
+            Assert.That(typeof(DownMeter).Namespace, Is.EqualTo("GameKit.Samples.Arena.Core"));
         }
 
         [Test]

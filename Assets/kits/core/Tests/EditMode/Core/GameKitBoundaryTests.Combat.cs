@@ -31,11 +31,6 @@ namespace GameKit.Core.Tests
                 typeof(DamagePartSet),
                 typeof(DamagePartTracker),
                 typeof(DamagePartJson),
-                typeof(DownState),
-                typeof(DownHit),
-                typeof(DownMeterSpec),
-                typeof(DownMeter),
-                typeof(DownMeterJson),
                 typeof(HitInvulnerability),
             },
             new[]
@@ -59,9 +54,6 @@ namespace GameKit.Core.Tests
                 typeof(DamagePartSet),
                 typeof(DamagePartTracker),
                 typeof(DamagePartJson),
-                typeof(DownMeterSpec),
-                typeof(DownMeter),
-                typeof(DownMeterJson),
                 typeof(HitInvulnerability),
             });
     }

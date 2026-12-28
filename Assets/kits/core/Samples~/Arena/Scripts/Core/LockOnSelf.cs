@@ -1,8 +1,9 @@
 using System;
 using System.Numerics;
+using GameKit.Core;
 using GameKit.World;
 
-namespace GameKit.Core
+namespace GameKit.Samples.Arena.Core
 {
     public readonly struct LockOnSelf
     {

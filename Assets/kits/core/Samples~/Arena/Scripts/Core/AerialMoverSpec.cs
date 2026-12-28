@@ -1,7 +1,7 @@
 using System;
 using GameKit.Core;
 
-namespace GameKit.World
+namespace GameKit.Samples.Arena.Core
 {
     // 引数名を JSON の項目名と同じにするのは、SpecJsonReader が断った引数名からどの項目の誤りかを示すため。
     public sealed class AerialMoverSpec

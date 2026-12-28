@@ -7,7 +7,7 @@ using NUnit.Framework;
 namespace GameKit.Samples.Arena.Core.Tests
 {
     // Unity の EditMode テストと dotnet/GameKit.Samples.Arena.Core.Tests の両方でコンパイルする。どちらの NUnit でも通る書き方に留める
-    // 条件と行動の中身そのものは core の LockOnBrainTests が確かめる。ここでは behaviors.json の検査と、Game を見せて InputFrame に直すところを確かめる。
+    // 条件と行動の中身そのものは LockOnBrainTests が確かめる。ここでは behaviors.json の検査と、Game を見せて InputFrame に直すところを確かめる。
     public sealed class BrainTests
     {
         private const float _step = 1f / 60f;

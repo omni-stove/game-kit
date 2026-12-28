@@ -1,6 +1,6 @@
 using System.Numerics;
 
-namespace GameKit.Core
+namespace GameKit.Samples.Arena.Core
 {
     // 入力の型にせず世界の向きで返すのは、スティックの向きの取り方 (機体の向き基準かカメラ基準か) を試合をつなぐ側が決めるため。
     public readonly struct LockOnIntent
