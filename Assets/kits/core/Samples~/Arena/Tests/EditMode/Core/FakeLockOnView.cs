@@ -1,9 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using GameKit.Core;
 using GameKit.World;
 
-namespace GameKit.Core.Tests
+namespace GameKit.Samples.Arena.Core.Tests
 {
     // 試合を組まずに LockOnBrain を回すための見え方。Step で意図どおりに歩き・跳び、弾を進めるだけの小さな世界にする。
     internal sealed class FakeLockOnView : ILockOnView

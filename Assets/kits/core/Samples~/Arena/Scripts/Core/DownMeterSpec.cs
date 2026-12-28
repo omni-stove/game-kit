@@ -1,4 +1,6 @@
-namespace GameKit.Core
+using GameKit.Core;
+
+namespace GameKit.Samples.Arena.Core
 {
     public sealed class DownMeterSpec
     {

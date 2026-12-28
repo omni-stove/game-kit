@@ -1,12 +1,13 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using GameKit.Core;
 using GameKit.World;
 using NUnit.Framework;
 
-namespace GameKit.Core.Tests
+namespace GameKit.Samples.Arena.Core.Tests
 {
-    // Unity の EditMode テストと dotnet/GameKit.Core.Tests の両方でコンパイルする。どちらの NUnit でも通る書き方に留める
+    // Unity の EditMode テストと dotnet/GameKit.Samples.Arena.Core.Tests の両方でコンパイルする。どちらの NUnit でも通る書き方に留める
     public sealed class LockOnBrainTests
     {
         private const float _frame = 1f / 60f;
@@ -25,6 +26,21 @@ namespace GameKit.Core.Tests
         private static readonly string[] _gunNull = { "gun", null };
         private static readonly string[] _gunGun = { "gun", "gun" };
         private static readonly string[] _laserOnly = { "laser" };
+
+        [Test]
+        public void TheLockOnTypesLiveInTheArenaAssemblyAndNotInCore()
+        {
+            var arena = typeof(Brain).Assembly;
+
+            Assert.That(typeof(LockOnBrain).Assembly, Is.SameAs(arena));
+            Assert.That(typeof(ILockOnView).Assembly, Is.SameAs(arena));
+            Assert.That(typeof(LockOnSelf).Assembly, Is.SameAs(arena));
+            Assert.That(typeof(LockOnFoe).Assembly, Is.SameAs(arena));
+            Assert.That(typeof(LockOnWeapon).Assembly, Is.SameAs(arena));
+            Assert.That(typeof(LockOnIntent).Assembly, Is.SameAs(arena));
+            Assert.That(arena, Is.Not.SameAs(typeof(BehaviorTree).Assembly));
+            Assert.That(typeof(LockOnBrain).Namespace, Is.EqualTo("GameKit.Samples.Arena.Core"));
+        }
 
         [Test]
         public void TheDefaultTreesPassTheCheck()

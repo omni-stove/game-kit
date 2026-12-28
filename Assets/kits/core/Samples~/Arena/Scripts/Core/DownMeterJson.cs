@@ -1,7 +1,8 @@
 using System;
 using System.Collections.Generic;
+using GameKit.Core;
 
-namespace GameKit.Core
+namespace GameKit.Samples.Arena.Core
 {
     // ダウン値の調整値 (DownMeterSpec) を、単独の JSON としても、ほかの調整値の JSON の中の 1 つのオブジェクトとしても読む。
     public static class DownMeterJson

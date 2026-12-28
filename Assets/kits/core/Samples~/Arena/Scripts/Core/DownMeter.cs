@@ -1,6 +1,7 @@
 using System;
+using GameKit.Core;
 
-namespace GameKit.Core
+namespace GameKit.Samples.Arena.Core
 {
     // 1 体のダウン値と転倒・起き上がり。体力は持たないので、ダメージは呼ぶ側が別に引く。
     public sealed class DownMeter

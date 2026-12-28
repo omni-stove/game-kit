@@ -12,12 +12,6 @@ namespace GameKit.Core.Tests
                 typeof(HostileCandidate),
                 typeof(EnemyState),
                 typeof(AwarenessStage),
-                typeof(LockOnBrain),
-                typeof(ILockOnView),
-                typeof(LockOnSelf),
-                typeof(LockOnFoe),
-                typeof(LockOnWeapon),
-                typeof(LockOnIntent),
             },
             new[]
             {
@@ -25,12 +19,6 @@ namespace GameKit.Core.Tests
                 typeof(IPerceptionContributor),
                 typeof(HostileSelector),
                 typeof(HostileCandidate),
-                typeof(LockOnBrain),
-                typeof(ILockOnView),
-                typeof(LockOnSelf),
-                typeof(LockOnFoe),
-                typeof(LockOnWeapon),
-                typeof(LockOnIntent),
             });
     }
 }

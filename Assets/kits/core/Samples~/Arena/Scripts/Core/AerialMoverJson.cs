@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using GameKit.Core;
 
-namespace GameKit.World
+namespace GameKit.Samples.Arena.Core
 {
     // 単独の JSON として読むほか、各ゲームの調整値の JSON に "aerialMover": { ... } として埋めて読める。
     public static class AerialMoverJson

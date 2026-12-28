@@ -1,6 +1,7 @@
 using System;
+using GameKit.Core;
 
-namespace GameKit.Core
+namespace GameKit.Samples.Arena.Core
 {
     public readonly struct LockOnWeapon
     {

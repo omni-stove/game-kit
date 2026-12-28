@@ -1,5 +1,4 @@
 using GameKit.Core;
-using GameKit.World;
 using NUnit.Framework;
 
 namespace GameKit.Samples.Arena.Core.Tests

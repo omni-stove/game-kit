@@ -6,7 +6,7 @@ using GameKit.World;
 
 namespace GameKit.Samples.Arena.Core
 {
-    // Game の 1 機から見た試合を、core の LockOnBrain が読む見え方に直す。
+    // Game の 1 機から見た試合を、LockOnBrain が読む見え方に直す。
     public sealed class GameLockOnView : ILockOnView
     {
         private readonly Game _game;

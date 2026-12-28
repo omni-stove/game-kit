@@ -70,7 +70,7 @@ namespace GameKit.Samples.Arena.Tests
             Assert.That(RobotsJson.Parse(robots.text, robots.name, armory).Contains(RobotCatalog.SwiftId), Is.True);
             Assert.That(HoldingsJson.ParseStarter(starter.text, starter.name, armory).Owns(Armory.SturdyFrameId), Is.True);
             Assert.That(StageJson.Parse(stages.text, stages.name)[1].Id, Is.EqualTo(StageSpec.PillarsId));
-            Assert.That(GameKit.Core.BehaviorTreeJson.ParseOr(behaviors.text, behaviors.name, GameKit.Core.LockOnBrain.DefaultTrees)[1].Id, Is.EqualTo(GameKit.Core.LockOnBrain.SkirmisherId));
+            Assert.That(GameKit.Core.BehaviorTreeJson.ParseOr(behaviors.text, behaviors.name, LockOnBrain.DefaultTrees)[1].Id, Is.EqualTo(LockOnBrain.SkirmisherId));
             var tournament = Resources.Load<TextAsset>(ResourcePaths.TournamentPath);
             Assert.That(tournament, Is.Not.Null);
             Assert.That(ArenaTournamentJson.Parse(tournament.text, tournament.name, Content.Default).Rounds[0].OpponentIds[0], Is.EqualTo(RobotCatalog.BastionId));

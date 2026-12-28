@@ -1,9 +1,10 @@
 using System;
+using GameKit.Core;
 using NUnit.Framework;
 
-namespace GameKit.Core.Tests
+namespace GameKit.Samples.Arena.Core.Tests
 {
-    // Unity の EditMode テストと dotnet/GameKit.Core.Tests の両方でコンパイルする。どちらの NUnit でも通る書き方に留める
+    // Unity の EditMode テストと dotnet/GameKit.Samples.Arena.Core.Tests の両方でコンパイルする。どちらの NUnit でも通る書き方に留める
     public sealed class DownMeterJsonTests
     {
         private const string _source = "down.json";

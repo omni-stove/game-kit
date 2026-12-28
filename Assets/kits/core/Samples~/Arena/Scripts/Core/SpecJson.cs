@@ -77,7 +77,7 @@ namespace GameKit.Samples.Arena.Core
         }
 
         // 書かなかった項目は fallback の値を使う。円錐の角度だけを変えるのに、全部を書き写さずに済むようにするため。
-        // core の AerialMoverJson で読まないのは、tuning.json がロックオンを aerialMover の囲みの外の lockOn に書くため。
+        // AerialMoverJson で読まないのは、tuning.json がロックオンを aerialMover の囲みの外の lockOn に書くため。
         private static LockOnSettings ReadLockOn(ServerDataJson.Fields parent, string name, LockOnSettings fallback)
         {
             var fields = parent.Object(name, LockOnItemNames);

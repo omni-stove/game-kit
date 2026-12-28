@@ -1,5 +1,4 @@
 using System.Numerics;
-using GameKit.Core;
 
 namespace GameKit.Samples.Arena.Core.Net
 {
