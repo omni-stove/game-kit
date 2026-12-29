@@ -155,6 +155,18 @@ namespace GameKit.Runtime.Tests
         }
 
         [Test]
+        public void AListShowsNamesWithoutTheirRuby()
+        {
+            var state = new ListMenuState("｜月村《つきむら》先生", new[] { new ListMenuRow("｜水城《みずき》", "｜書庫《しょこ》") }, 0, "｜日向《ひなた》", "｜鍵《かぎ》");
+
+            Assert.That(state.Title, Is.EqualTo("月村先生"));
+            Assert.That(state.Rows[0].Label, Is.EqualTo("水城"));
+            Assert.That(state.Rows[0].Value, Is.EqualTo("書庫"));
+            Assert.That(state.Message, Is.EqualTo("日向"));
+            Assert.That(state.Detail, Is.EqualTo("鍵"));
+        }
+
+        [Test]
         public void TheDrawerStartsCenteredRowsWithALeftTitle()
         {
             var drawer = new StandInListDrawer();

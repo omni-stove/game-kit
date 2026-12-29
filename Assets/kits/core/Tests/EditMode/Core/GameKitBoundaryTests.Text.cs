@@ -21,6 +21,8 @@ namespace GameKit.Core.Tests
                 typeof(PluralRule),
                 typeof(PluralRules),
                 typeof(TextKeys),
+                typeof(RubySpan),
+                typeof(RubyText),
             },
             new[]
             {
@@ -37,6 +39,8 @@ namespace GameKit.Core.Tests
                 typeof(PluralRule),
                 typeof(PluralRules),
                 typeof(TextKeys),
+                typeof(RubySpan),
+                typeof(RubyText),
             });
     }
 }

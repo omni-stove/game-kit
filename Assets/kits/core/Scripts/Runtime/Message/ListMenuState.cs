@@ -9,11 +9,12 @@ namespace GameKit.Runtime
     {
         public ListMenuState(string title, IReadOnlyList<ListMenuRow> rows, int selected, string message = null, string detail = null)
         {
-            Title = title ?? string.Empty;
+            // 話者名と同じキーの名前も来るので、ルビを出さないここで記法を除く。
+            Title = RubyText.BodyOf(title);
             Rows = Copy(rows);
             Selected = selected;
-            Message = message ?? string.Empty;
-            Detail = detail ?? string.Empty;
+            Message = RubyText.BodyOf(message);
+            Detail = RubyText.BodyOf(detail);
         }
 
         // 見出し。空なら出さない。

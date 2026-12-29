@@ -1,3 +1,4 @@
+using GameKit.Core;
 using UnityEngine;
 
 namespace GameKit.Runtime
@@ -8,6 +9,12 @@ namespace GameKit.Runtime
     {
         // speaker が空なら地の文。waitingForAdvance は送り待ちの印を出すか。
         public abstract void Show(string speaker, string body, bool waitingForAdvance);
+
+        // MessageWindow はこちらを呼ぶ。abstract にしないのは、ルビを出さない窓が今のまま記法を除いた文だけを受け取れるようにするため。
+        public virtual void ShowRuby(RubyText speaker, RubyText body, bool waitingForAdvance)
+        {
+            Show((speaker ?? RubyText.Empty).Body, (body ?? RubyText.Empty).Body, waitingForAdvance);
+        }
 
         public abstract void Hide();
     }

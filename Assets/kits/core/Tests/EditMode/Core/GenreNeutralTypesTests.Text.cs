@@ -20,6 +20,8 @@ namespace GameKit.Core.Tests
             typeof(PluralOperands),
             typeof(PluralRule),
             typeof(PluralRules),
+            typeof(RubySpan),
+            typeof(RubyText),
         };
     }
 }

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using GameKit.Core;
 using UnityEngine;
 
 namespace GameKit.Runtime
@@ -18,13 +19,16 @@ namespace GameKit.Runtime
         public const float TopFraction = 0.15f;
 
         private string[] _options = Array.Empty<string>();
+        private RubyText[] _rubyOptions = Array.Empty<RubyText>();
         private int _selected;
         private bool _visible;
-        private GUIStyle _style;
+        private StandInRubyDrawer _drawer;
 
         public bool IsVisible => _visible;
 
         public IReadOnlyList<string> Options => _options;
+
+        public IReadOnlyList<RubyText> RubyOptions => _rubyOptions;
 
         public int Selected => _selected;
 
@@ -35,10 +39,28 @@ namespace GameKit.Runtime
                 throw new ArgumentNullException(nameof(options));
             }
 
+            var texts = new RubyText[options.Count];
+            for (var i = 0; i < texts.Length; i++)
+            {
+                texts[i] = RubyText.Plain(options[i]);
+            }
+
+            ShowRuby(texts, selected);
+        }
+
+        public override void ShowRuby(IReadOnlyList<RubyText> options, int selected)
+        {
+            if (options == null)
+            {
+                throw new ArgumentNullException(nameof(options));
+            }
+
             _options = new string[options.Count];
+            _rubyOptions = new RubyText[options.Count];
             for (var i = 0; i < _options.Length; i++)
             {
-                _options[i] = options[i] ?? string.Empty;
+                _rubyOptions[i] = options[i] ?? RubyText.Empty;
+                _options[i] = _rubyOptions[i].Body;
             }
 
             _selected = selected;
@@ -58,7 +80,7 @@ namespace GameKit.Runtime
             }
 
             // GUI.skin は OnGUI の中でしか読めないので、最初に描くときに作る。
-            _style ??= new GUIStyle(GUI.skin.button) { alignment = TextAnchor.MiddleCenter, wordWrap = true };
+            _drawer ??= new StandInRubyDrawer(new GUIStyle(GUI.skin.button) { alignment = TextAnchor.MiddleCenter, wordWrap = true });
 
             var width = Screen.width * WidthFraction;
             var x = (Screen.width - width) / 2f;
@@ -66,7 +88,7 @@ namespace GameKit.Runtime
             for (var i = 0; i < _options.Length; i++)
             {
                 var row = new Rect(x, y + (i * (RowHeightPixels + GapPixels)), width, RowHeightPixels);
-                GUI.Box(row, _options[i], _style);
+                _drawer.Draw(row, _rubyOptions[i]);
                 if (i == _selected)
                 {
                     var mark = new Rect(row.x - MarkSizePixels - GapPixels, row.center.y - (MarkSizePixels / 2f), MarkSizePixels, MarkSizePixels);

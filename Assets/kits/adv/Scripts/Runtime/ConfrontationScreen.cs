@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using GameKit.Core;
 
 namespace Adv.Runtime
 {
@@ -24,13 +25,15 @@ namespace Adv.Runtime
             GaugeMax = gaugeMax;
             Busy = busy;
             IsOver = isOver;
-            GameOver = gameOver ?? string.Empty;
-            Speaker = speaker ?? string.Empty;
-            Statement = statement ?? string.Empty;
+            GameOver = RubyText.BodyOf(gameOver);
+            RubySpeaker = RubyText.Parse(speaker);
+            Speaker = RubySpeaker.Body;
+            RubyStatement = RubyText.Parse(statement);
+            Statement = RubyStatement.Body;
             StatementIndex = statementIndex;
             StatementCount = statementCount;
             Blanks = blanks ?? Array.Empty<DeductionRow>();
-            Submit = submit ?? string.Empty;
+            Submit = RubyText.BodyOf(submit);
             SelectedRow = selectedRow;
         }
 
@@ -48,10 +51,15 @@ namespace Adv.Runtime
 
         public bool IsDeduction => Blanks.Count > 0;
 
-        // 空なら話し手を出さない。
+        // ルビの記法を除いた名前。空なら話し手を出さない。
         public string Speaker { get; }
 
+        public RubyText RubySpeaker { get; }
+
+        // ルビの記法を除いた文
         public string Statement { get; }
+
+        public RubyText RubyStatement { get; }
 
         // 今の文が証言の何番目か (0 から)
         public int StatementIndex { get; }

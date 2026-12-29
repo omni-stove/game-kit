@@ -8,14 +8,21 @@ namespace GameKit.Runtime
     {
         public BacklogLine(string speaker, string body)
         {
-            Speaker = speaker ?? string.Empty;
-            Body = body ?? string.Empty;
+            RubySpeaker = RubyText.Parse(speaker);
+            Speaker = RubySpeaker.Body;
+            RubyBody = RubyText.Parse(body);
+            Body = RubyBody.Body;
         }
 
-        // 空なら地の文
+        // ルビの記法を除いた名前。空なら地の文
         public string Speaker { get; }
 
+        public RubyText RubySpeaker { get; }
+
+        // ルビの記法を除いた文
         public string Body { get; }
+
+        public RubyText RubyBody { get; }
 
         // バックログ (Backlog.Entries) の話者と台詞のキーを text で引いて、同じ順の行にする。
         public static BacklogLine[] Of(IReadOnlyList<BacklogEntry> entries, TextLookup text)

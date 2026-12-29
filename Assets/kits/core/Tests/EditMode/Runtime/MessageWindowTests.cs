@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using GameKit.Core;
 using NUnit.Framework;
 using UnityEngine;
@@ -90,6 +91,66 @@ namespace GameKit.Runtime.Tests
             Assert.DoesNotThrow(() => _window.Tick(1f));
             Assert.Throws<ArgumentOutOfRangeException>(() => _window.Tick(-1f));
             Assert.Throws<ArgumentOutOfRangeException>(() => _window.Tick(float.NaN));
+        }
+
+        [Test]
+        public void TypingALineShowsItsRubyOnceTheWholeBaseIsOut()
+        {
+            var table = new StringTable(new Dictionary<string, string> { ["line.a"] = "古い｜書庫《しょこ》だ" });
+            _window.Use(new MessageFlow(new MessageSpec(new TypewriterSpec(10f))));
+            _window.Use(new TextLookup(() => table));
+            Bind(Line("line.a")).Start();
+            var view = (StandInMessageWindowView)_window.View;
+
+            _window.Tick(0.25f);
+            Assert.That(view.Body, Is.EqualTo("古い書"));
+            Assert.That(view.RubyBody.Spans, Is.Empty);
+            Assert.That(view.RubyBody.HasRuby, Is.True);
+
+            _window.Tick(0.1f);
+            Assert.That(view.Body, Is.EqualTo("古い書庫"));
+            Assert.That(view.RubyBody.Spans[0].Reading, Is.EqualTo("しょこ"));
+
+            _window.Press();
+            Assert.That(view.Body, Is.EqualTo("古い書庫だ"));
+        }
+
+        [Test]
+        public void TheSpeakerShowsItsRubyFromTheFirstCharacterOfTheLine()
+        {
+            var table = new StringTable(new Dictionary<string, string> { ["line.a"] = "ようこそ", ["character.a"] = "｜月村《つきむら》先生" });
+            _window.Use(new MessageFlow(new MessageSpec(new TypewriterSpec(10f))));
+            _window.Use(new TextLookup(() => table));
+            Bind(new StoryCommand(StoryCommands.LineId, new StoryLine("line.a", "character.a"))).Start();
+            var view = (StandInMessageWindowView)_window.View;
+
+            Assert.That(view.Body, Is.EqualTo("よ"));
+            Assert.That(view.Speaker, Is.EqualTo("月村先生"));
+            Assert.That(view.RubySpeaker.Spans[0].Reading, Is.EqualTo("つきむら"));
+        }
+
+        [Test]
+        public void AViewWithoutRubyGetsTheTextsWithoutTheMarks()
+        {
+            var view = _object.AddComponent<PlainView>();
+
+            view.ShowRuby(RubyText.Parse("｜月村《つきむら》先生"), RubyText.Parse("｜書庫《しょこ》よ"), true);
+
+            Assert.That(view.Shown, Is.EqualTo("月村先生/書庫よ"));
+        }
+
+        private sealed class PlainView : MessageWindowView
+        {
+            public string Shown { get; private set; }
+
+            public override void Show(string speaker, string body, bool waitingForAdvance)
+            {
+                Shown = speaker + "/" + body;
+            }
+
+            public override void Hide()
+            {
+            }
         }
 
         private StoryScriptRunner Bind(params StoryCommand[] commands)

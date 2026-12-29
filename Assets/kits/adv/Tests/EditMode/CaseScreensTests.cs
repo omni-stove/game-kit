@@ -252,6 +252,25 @@ namespace Adv.Tests
         }
 
         [Test]
+        public void AStatementCarriesItsRubyApartFromItsText()
+        {
+            var screen = new ConfrontationScreen(3, 3, false, false, null, "｜水城《みずき》", "｜書庫《しょこ》には入っていません。", 0, 1, null, null, 0);
+
+            Assert.That(screen.Statement, Is.EqualTo("書庫には入っていません。"));
+            Assert.That(screen.RubyStatement.Spans[0].Reading, Is.EqualTo("しょこ"));
+            Assert.That(screen.Speaker, Is.EqualTo("水城"));
+            Assert.That(screen.RubySpeaker.Spans[0].Reading, Is.EqualTo("みずき"));
+        }
+
+        [Test]
+        public void PlacesAndDeductionAnswersShowNamesWithoutTheirRuby()
+        {
+            Assert.That(new InvestigationScreen("｜書庫《しょこ》", null, -1, false).PlaceName, Is.EqualTo("書庫"));
+            Assert.That(new DeductionRow("｜犯人《はんにん》は", "｜水城《みずき》", true).Prompt, Is.EqualTo("犯人は"));
+            Assert.That(new DeductionRow(null, "｜水城《みずき》", true).Answer, Is.EqualTo("水城"));
+        }
+
+        [Test]
         public void TestimonyStepsThroughTheStatementsAndShakingRevealsAnother()
         {
             StartTrial();

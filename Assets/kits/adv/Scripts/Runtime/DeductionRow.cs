@@ -1,3 +1,5 @@
+using GameKit.Core;
+
 namespace Adv.Runtime
 {
     // 推理の空欄の 1 つ。文は TextLookup で引いた後のもの。
@@ -5,8 +7,9 @@ namespace Adv.Runtime
     {
         public DeductionRow(string prompt, string answer, bool filled)
         {
-            Prompt = prompt ?? string.Empty;
-            Answer = answer ?? string.Empty;
+            // 話者名と同じキーの名前も来るので、ルビを出さないここで記法を除く。
+            Prompt = RubyText.BodyOf(prompt);
+            Answer = RubyText.BodyOf(answer);
             Filled = filled;
         }
 

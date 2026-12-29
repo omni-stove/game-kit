@@ -147,7 +147,7 @@ namespace GameKit.Runtime
                 return;
             }
 
-            View.Show(ChoiceView.TextsOf(Runner.Options, _text), Selected);
+            View.ShowRuby(ChoiceView.RubyTextsOf(Runner.Options, _text), Selected);
             _shown = true;
         }
 
