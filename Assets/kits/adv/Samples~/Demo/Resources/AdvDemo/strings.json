@@ -20,9 +20,9 @@
 
     "chapter.atlas": "切り取られたページ",
 
-    "character.reporter": "日向",
-    "character.librarian": "月村先生",
-    "character.student": "水城",
+    "character.reporter": "｜日向《ひなた》",
+    "character.librarian": "｜月村《つきむら》先生",
+    "character.student": "｜水城《みずき》",
 
     "place.library": "図書室",
     "place.library.description": "放課後の図書室。受付の机と返却箱がある。",
@@ -41,7 +41,7 @@
     "topic.yesterday": "昨日のこと",
 
     "line.intro.1": "新聞部の部長・日向のもとに、図書室から一報が入った。",
-    "line.intro.2": "書庫の古い地図帳から、ページが一枚切り取られていたの。",
+    "line.intro.2": "｜書庫《しょこ》の古い地図帳から、ページが一枚切り取られていたの。",
     "line.intro.3": "記事にする前に、まずは取材ですね。",
 
     "line.examine.desk": "受付の机に、鍵の貸出票が挟まっている。",
@@ -50,7 +50,7 @@
     "line.examine.atlas": "地図帳の真ん中のページが、根元から切り取られている。",
     "line.examine.drawer": "引き出しの奥に、刃に紙の粉が付いたカッターがある。",
 
-    "line.talk.librarian.atlas": "あの地図帳は、この町の昔の地図が載っている貴重な本なのよ。",
+    "line.talk.librarian.atlas": "あの地図帳は、この町の昔の地図が載っている｜貴重《きちょう》な本なのよ。",
     "line.talk.librarian.key": "書庫の鍵は受付で貸し出しているわ。書庫も見ていってちょうだい。",
     "line.talk.student.yesterday": "昨日の放課後は、ずっと受付の当番でした。",
 
@@ -71,7 +71,7 @@
     "deduce.tool": "使ったのは",
 
     "line.deduce.clear.1": "鍵を借りて書庫に入り、カッターでページを切り取った。切れ端はゴミ箱に捨てた。",
-    "line.deduce.clear.2": "……郷土研究の発表に、どうしてもあの地図が欲しくて。ごめんなさい。",
+    "line.deduce.clear.2": "……｜郷土《きょうど》研究の発表に、どうしてもあの地図が欲しくて。ごめんなさい。",
 
     "line.ending.perfect.1": "ページはきれいに残っていたわ。元に戻せそう。",
     "line.ending.perfect.2": "一度も外さずに取材できました。いい記事になりそうです。",

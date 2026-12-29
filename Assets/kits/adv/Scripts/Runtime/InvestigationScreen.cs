@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using GameKit.Core;
 
 namespace Adv.Runtime
 {
@@ -8,7 +9,7 @@ namespace Adv.Runtime
     {
         public InvestigationScreen(string placeName, IReadOnlyList<SpotMark> spots, int pointed, bool busy)
         {
-            PlaceName = placeName ?? string.Empty;
+            PlaceName = RubyText.BodyOf(placeName);
             Spots = spots ?? Array.Empty<SpotMark>();
             Pointed = pointed;
             Busy = busy;

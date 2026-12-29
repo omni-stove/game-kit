@@ -341,7 +341,7 @@ namespace Rpg.Runtime
         {
             var content = Game.Content;
             var key = content.FindItem(itemId)?.NameKey ?? content.FindGear(itemId)?.NameKey;
-            return _text.Get(string.IsNullOrEmpty(key) ? itemId : key);
+            return RubyText.BodyOf(_text.Get(string.IsNullOrEmpty(key) ? itemId : key));
         }
 
         private string ItemDescriptionOf(string itemId)
@@ -353,12 +353,12 @@ namespace Rpg.Runtime
 
             var content = Game.Content;
             var key = content.FindItem(itemId)?.DescriptionKey ?? content.FindGear(itemId)?.DescriptionKey;
-            return string.IsNullOrEmpty(key) ? string.Empty : _text.Get(key);
+            return string.IsNullOrEmpty(key) ? string.Empty : RubyText.BodyOf(_text.Get(key));
         }
 
         private string MemberNameOf(PartyMember member)
         {
-            return member == null ? string.Empty : _text.Get(string.IsNullOrEmpty(member.Spec.NameKey) ? member.Id : member.Spec.NameKey);
+            return member == null ? string.Empty : RubyText.BodyOf(_text.Get(string.IsNullOrEmpty(member.Spec.NameKey) ? member.Id : member.Spec.NameKey));
         }
 
         private void Feedback(bool done, string group, Enum result)

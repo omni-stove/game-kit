@@ -1,3 +1,4 @@
+using GameKit.Core;
 using UnityEngine;
 
 namespace GameKit.Runtime
@@ -13,25 +14,34 @@ namespace GameKit.Runtime
         public const float MarkSizePixels = 12f;
         public const float MarkBlinkSeconds = 0.5f;
 
-        private string _speaker = string.Empty;
-        private string _body = string.Empty;
+        private RubyText _speaker = RubyText.Empty;
+        private RubyText _body = RubyText.Empty;
         private bool _waiting;
         private bool _visible;
-        private GUIStyle _speakerStyle;
-        private GUIStyle _bodyStyle;
+        private StandInRubyDrawer _speakerDrawer;
+        private StandInRubyDrawer _bodyDrawer;
 
         public bool IsVisible => _visible;
 
-        public string Speaker => _speaker;
+        public string Speaker => _speaker.Body;
 
-        public string Body => _body;
+        public RubyText RubySpeaker => _speaker;
+
+        public string Body => _body.Body;
+
+        public RubyText RubyBody => _body;
 
         public bool IsWaitingForAdvance => _waiting;
 
         public override void Show(string speaker, string body, bool waitingForAdvance)
         {
-            _speaker = speaker ?? string.Empty;
-            _body = body ?? string.Empty;
+            ShowRuby(RubyText.Plain(speaker), RubyText.Plain(body), waitingForAdvance);
+        }
+
+        public override void ShowRuby(RubyText speaker, RubyText body, bool waitingForAdvance)
+        {
+            _speaker = speaker ?? RubyText.Empty;
+            _body = body ?? RubyText.Empty;
             _waiting = waitingForAdvance;
             _visible = true;
         }
@@ -49,8 +59,8 @@ namespace GameKit.Runtime
             }
 
             // GUI.skin は OnGUI の中でしか読めないので、最初に描くときに作る。
-            _speakerStyle ??= new GUIStyle(GUI.skin.label) { fontStyle = FontStyle.Bold };
-            _bodyStyle ??= new GUIStyle(GUI.skin.label) { wordWrap = true, alignment = TextAnchor.UpperLeft };
+            _speakerDrawer ??= new StandInRubyDrawer(new GUIStyle(GUI.skin.label) { fontStyle = FontStyle.Bold });
+            _bodyDrawer ??= new StandInRubyDrawer(new GUIStyle(GUI.skin.label) { wordWrap = true, alignment = TextAnchor.UpperLeft });
 
             var height = Screen.height * HeightFraction;
             var window = new Rect(MarginPixels, Screen.height - height - MarginPixels, Screen.width - (MarginPixels * 2f), height);
@@ -58,13 +68,13 @@ namespace GameKit.Runtime
 
             var inner = new Rect(window.x + MarginPixels, window.y + MarginPixels, window.width - (MarginPixels * 2f), window.height - (MarginPixels * 2f));
             var bodyTop = inner.y;
-            if (_speaker.Length > 0)
+            if (_speaker.Body.Length > 0)
             {
-                GUI.Label(new Rect(inner.x, inner.y, inner.width, SpeakerHeightPixels), _speaker, _speakerStyle);
+                _speakerDrawer.Draw(new Rect(inner.x, inner.y, inner.width, SpeakerHeightPixels), _speaker);
                 bodyTop += SpeakerHeightPixels;
             }
 
-            GUI.Label(new Rect(inner.x, bodyTop, inner.width, inner.yMax - bodyTop), _body, _bodyStyle);
+            _bodyDrawer.Draw(new Rect(inner.x, bodyTop, inner.width, inner.yMax - bodyTop), _body);
 
             if (_waiting && Mathf.Repeat(Time.unscaledTime, MarkBlinkSeconds * 2f) < MarkBlinkSeconds)
             {

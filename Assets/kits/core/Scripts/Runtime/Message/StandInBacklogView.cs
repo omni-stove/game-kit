@@ -10,7 +10,7 @@ namespace GameKit.Runtime
     public sealed class StandInBacklogView : BacklogView
     {
         public const float MarginPixels = 24f;
-        public const float SpeakerHeightPixels = 22f;
+        public const float SpeakerHeightPixels = 28f;
         public const float BodyHeightPixels = 44f;
         public const float GapPixels = 10f;
         public const int DrawDepth = -10;
@@ -18,8 +18,8 @@ namespace GameKit.Runtime
         private BacklogLine[] _lines = Array.Empty<BacklogLine>();
         private int _selected;
         private bool _visible;
-        private GUIStyle _speakerStyle;
-        private GUIStyle _bodyStyle;
+        private StandInRubyDrawer _speakerDrawer;
+        private StandInRubyDrawer _bodyDrawer;
 
         public bool IsVisible => _visible;
 
@@ -57,8 +57,8 @@ namespace GameKit.Runtime
             }
 
             // GUI.skin は OnGUI の中でしか読めないので、最初に描くときに作る。
-            _speakerStyle ??= new GUIStyle(GUI.skin.label) { fontStyle = FontStyle.Bold };
-            _bodyStyle ??= new GUIStyle(GUI.skin.label) { wordWrap = true, alignment = TextAnchor.UpperLeft };
+            _speakerDrawer ??= new StandInRubyDrawer(new GUIStyle(GUI.skin.label) { fontStyle = FontStyle.Bold });
+            _bodyDrawer ??= new StandInRubyDrawer(new GUIStyle(GUI.skin.label) { wordWrap = true, alignment = TextAnchor.UpperLeft });
 
             // 台詞の窓より手前に描く。重ねて 2 度描くのは、既定の箱が半ば透けていて、後ろの台詞の窓の文と混ざって読めなくなるため。
             GUI.depth = DrawDepth;
@@ -81,11 +81,11 @@ namespace GameKit.Runtime
                 var bodyTop = top;
                 if (line.Speaker.Length > 0)
                 {
-                    GUI.Label(new Rect(inner.x, top, inner.width, SpeakerHeightPixels), line.Speaker, _speakerStyle);
+                    _speakerDrawer.Draw(new Rect(inner.x, top, inner.width, SpeakerHeightPixels), line.RubySpeaker);
                 }
 
                 bodyTop += SpeakerHeightPixels;
-                GUI.Label(new Rect(inner.x, bodyTop, inner.width, BodyHeightPixels), line.Body, _bodyStyle);
+                _bodyDrawer.Draw(new Rect(inner.x, bodyTop, inner.width, BodyHeightPixels), line.RubyBody);
                 bottom = top;
             }
         }

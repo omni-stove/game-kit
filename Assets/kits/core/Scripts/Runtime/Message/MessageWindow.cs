@@ -27,8 +27,8 @@ namespace GameKit.Runtime
 
         // 台詞を 1 つでも見せてから、スクリプトを終えるか外すまで true。選択肢や待ちの間も窓を残すのに使う。
         private bool _shown;
-        private string _speaker = string.Empty;
-        private string _body = string.Empty;
+        private RubyText _speaker = RubyText.Empty;
+        private RubyText _body = RubyText.Empty;
 
         // 毎フレーム同じ文で窓を作り直さないよう、窓に渡した物を覚えておき、変わったときだけ渡す。
         private bool _viewVisible;
@@ -116,8 +116,8 @@ namespace GameKit.Runtime
             if (Flow.HasLine)
             {
                 _speaker = SpeakerOf(Flow.Line);
-                _body = _text.Get(Flow.Line.LineKey);
-                Flow.Typewriter.Begin(_body);
+                _body = RubyText.Parse(_text.Get(Flow.Line.LineKey));
+                Flow.Typewriter.Begin(_body.Body);
                 Flow.Typewriter.Complete();
             }
 
@@ -238,9 +238,9 @@ namespace GameKit.Runtime
         private void OnLineShown(StoryLine line)
         {
             _speaker = SpeakerOf(line);
-            _body = _text.Get(line.LineKey);
+            _body = RubyText.Parse(_text.Get(line.LineKey));
             _viewLength = -1;
-            Flow.Show(_runner.Script.Id, _runner.Index, line, _body);
+            Flow.Show(_runner.Script.Id, _runner.Index, line, _body.Body);
             _shown = true;
             RaiseLineStarted(line);
             Refresh();
@@ -289,7 +289,7 @@ namespace GameKit.Runtime
                 return;
             }
 
-            var length = Flow.HasLine ? Math.Min(Flow.Typewriter.VisibleLength, _body.Length) : _body.Length;
+            var length = Flow.HasLine ? Math.Min(Flow.Typewriter.VisibleLength, _body.Body.Length) : _body.Body.Length;
             var waiting = Flow.IsWaitingForAdvance;
             if (_viewVisible && length == _viewLength && waiting == _viewWaiting)
             {
@@ -299,12 +299,12 @@ namespace GameKit.Runtime
             _viewVisible = true;
             _viewLength = length;
             _viewWaiting = waiting;
-            view.Show(_speaker, _body.Substring(0, length), waiting);
+            view.ShowRuby(_speaker, _body.Prefix(length), waiting);
         }
 
-        private string SpeakerOf(StoryLine line)
+        private RubyText SpeakerOf(StoryLine line)
         {
-            return line.SpeakerKey.Length == 0 ? string.Empty : _text.Get(line.SpeakerKey);
+            return line.SpeakerKey.Length == 0 ? RubyText.Empty : RubyText.Parse(_text.Get(line.SpeakerKey));
         }
 
         private void RaiseLineStarted(StoryLine line)

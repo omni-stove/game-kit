@@ -102,6 +102,25 @@ namespace GameKit.Runtime.Tests
             Assert.Throws<ArgumentNullException>(() => view.Show(null, 0));
         }
 
+        [Test]
+        public void RubyLeavesTheChoiceAndBacklogTextsAndIsKeptApart()
+        {
+            var table = Table(("option.enter", "｜書庫《しょこ》に入る"), ("line.1", "古い｜書庫《しょこ》だ。"), ("character.a", "｜月村《つきむら》先生"));
+            var options = new[] { new StoryOption("option.enter") };
+            var view = _host.AddComponent<StandInChoiceView>();
+
+            view.ShowRuby(ChoiceView.RubyTextsOf(options, table), 0);
+            var line = BacklogLine.Of(new[] { new BacklogEntry("line.1", "character.a") }, table)[0];
+
+            Assert.That(ChoiceView.TextsOf(options, table), Is.EqualTo(new[] { "書庫に入る" }));
+            Assert.That(view.Options, Is.EqualTo(new[] { "書庫に入る" }));
+            Assert.That(view.RubyOptions[0].Spans[0].Reading, Is.EqualTo("しょこ"));
+            Assert.That(line.Body, Is.EqualTo("古い書庫だ。"));
+            Assert.That(line.RubyBody.Spans[0].Start, Is.EqualTo(2));
+            Assert.That(line.Speaker, Is.EqualTo("月村先生"));
+            Assert.That(line.RubySpeaker.Spans[0].Reading, Is.EqualTo("つきむら"));
+        }
+
         private static TextLookup Table(params (string Key, string Text)[] entries)
         {
             var map = new Dictionary<string, string>();

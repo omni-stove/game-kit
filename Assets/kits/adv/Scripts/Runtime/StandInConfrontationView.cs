@@ -1,3 +1,4 @@
+using GameKit.Runtime;
 using UnityEngine;
 
 namespace Adv.Runtime
@@ -12,7 +13,7 @@ namespace Adv.Runtime
         public const float GapPixels = 6f;
         public const float WidthFraction = 0.7f;
         public const float RowHeightPixels = 36f;
-        public const float SpeakerHeightPixels = 22f;
+        public const float SpeakerHeightPixels = 28f;
         public const float StatementHeightPixels = 60f;
         public const float DotPixels = 8f;
         public const float MarkSizePixels = 10f;
@@ -23,6 +24,8 @@ namespace Adv.Runtime
         private ConfrontationScreen _screen;
         private bool _visible;
         private GUIStyle _boxStyle;
+        private StandInRubyDrawer _statementDrawer;
+        private StandInRubyDrawer _speakerDrawer;
         private GUIStyle _speakerStyle;
 
         public bool IsVisible => _visible;
@@ -49,7 +52,9 @@ namespace Adv.Runtime
 
             // GUI.skin は OnGUI の中でしか読めないので、最初に描くときに作る。
             _boxStyle ??= new GUIStyle(GUI.skin.box) { alignment = TextAnchor.MiddleCenter, wordWrap = true };
+            _statementDrawer ??= new StandInRubyDrawer(_boxStyle);
             _speakerStyle ??= new GUIStyle(GUI.skin.label) { fontStyle = FontStyle.Bold };
+            _speakerDrawer ??= new StandInRubyDrawer(_speakerStyle);
 
             DrawGauge();
             var width = Screen.width * WidthFraction;
@@ -97,11 +102,11 @@ namespace Adv.Runtime
         {
             if (_screen.Speaker.Length > 0)
             {
-                GUI.Label(new Rect(x, y, width, SpeakerHeightPixels), _screen.Speaker, _speakerStyle);
+                _speakerDrawer.Draw(new Rect(x, y, width, SpeakerHeightPixels), _screen.RubySpeaker);
             }
 
             var box = new Rect(x, y + SpeakerHeightPixels, width, StatementHeightPixels);
-            GUI.Box(box, _screen.Statement, _boxStyle);
+            _statementDrawer.Draw(box, _screen.RubyStatement);
 
             // 今の文が何番目かを、文の数だけ並べた点のうち大きな 1 つで示す。
             var dotsWidth = (_screen.StatementCount * (DotPixels + GapPixels)) - GapPixels;

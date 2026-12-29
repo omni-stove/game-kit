@@ -24,6 +24,7 @@ namespace GameKit.Runtime.Tests
             typeof(ListMenuView),
             typeof(StandInListMenuView),
             typeof(StandInListDrawer),
+            typeof(StandInRubyDrawer),
             typeof(ListMenuState),
             typeof(ListMenuRow),
         };

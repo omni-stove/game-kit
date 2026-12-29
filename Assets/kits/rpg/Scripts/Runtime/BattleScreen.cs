@@ -248,7 +248,7 @@ namespace Rpg.Runtime
             _stage.Show(battle.TroopBattlers);
             _sounds.BattleMusic.Loop(_music);
             ResetPlayback();
-            Message = _text.Format(_keys.Appeared, _text.Get(NameKeyOr(battle.Troop.NameKey, battle.Troop.Id)));
+            Message = _text.Format(_keys.Appeared, NameOf(battle.Troop.NameKey, battle.Troop.Id));
             NextChooser();
             _dirty = true;
             ShowView();
@@ -392,8 +392,8 @@ namespace Rpg.Runtime
             }
 
             return battler.Member != null
-                ? _text.Get(NameKeyOr(battler.Member.Spec.NameKey, battler.Member.Id))
-                : _text.Get(NameKeyOr(battler.Enemy.NameKey, battler.Enemy.Id));
+                ? NameOf(battler.Member.Spec.NameKey, battler.Member.Id)
+                : NameOf(battler.Enemy.NameKey, battler.Enemy.Id);
         }
 
         // スキル・道具・装備・状態異常の名前を Id で引く。どれでもない Id (属性など) はそのまま返す。
@@ -407,12 +407,13 @@ namespace Rpg.Runtime
             var content = Game.Content;
             var key = content.FindSkill(id)?.NameKey ?? content.FindItem(id)?.NameKey ?? content.FindGear(id)?.NameKey
                 ?? Battle.Spec.FindStatus(id)?.NameKey;
-            return _text.Get(NameKeyOr(key, id));
+            return NameOf(key, id);
         }
 
-        private static string NameKeyOr(string nameKey, string id)
+        // 話者名と同じキーの名前も来るので、ルビを出さないここで記法を除く。
+        private string NameOf(string nameKey, string id)
         {
-            return string.IsNullOrEmpty(nameKey) ? id : nameKey;
+            return RubyText.BodyOf(_text.Get(string.IsNullOrEmpty(nameKey) ? id : nameKey));
         }
 
         private void OnDestroy()
