@@ -14,9 +14,21 @@ namespace GameKit.Runtime
         private readonly GUIStyle _style;
         private readonly GUIStyle _lineStyle;
         private readonly GUIStyle _rubyStyle;
-        private RubyText _text;
-        private float _width;
-        private IReadOnlyList<RubyText> _lines;
+        private const int MaxCached = 256;
+
+        private readonly Dictionary<RubyText, Cached> _cache = new Dictionary<RubyText, Cached>();
+
+        private readonly struct Cached
+        {
+            public readonly float Width;
+            public readonly IReadOnlyList<RubyText> Lines;
+
+            public Cached(float width, IReadOnlyList<RubyText> lines)
+            {
+                Width = width;
+                Lines = lines;
+            }
+        }
 
         // OnGUI の中で作る。揃え方は style の MiddleCenter だけを中央とし、ほかは左上とする。
         public StandInRubyDrawer(GUIStyle style)
@@ -49,18 +61,24 @@ namespace GameKit.Runtime
 
             GUI.Label(rect, GUIContent.none, _style);
             var inner = _style.padding.Remove(rect);
-            if (!ReferenceEquals(text, _text) || !Mathf.Approximately(inner.width, _width))
+            if (!_cache.TryGetValue(text, out var cached) || !Mathf.Approximately(inner.width, cached.Width))
             {
-                _text = text;
-                _width = inner.width;
-                _lines = text.Wrap(inner.width, s => WidthOf(_lineStyle, s));
+                // 描き手 1 つで複数の文を描く画面があるので、文ごとに結果を持つ。無限に増えないよう上限で捨てる。
+                if (_cache.Count >= MaxCached)
+                {
+                    _cache.Clear();
+                }
+
+                cached = new Cached(inner.width, text.Wrap(inner.width, s => WidthOf(_lineStyle, s)));
+                _cache[text] = cached;
             }
 
+            var lines = cached.Lines;
             var centered = _style.alignment == TextAnchor.MiddleCenter;
             var rubyHeight = _rubyStyle.lineHeight;
             var rowHeight = rubyHeight + _lineStyle.lineHeight;
-            var y = centered ? inner.center.y - (_lines.Count * rowHeight / 2f) : inner.y;
-            foreach (var line in _lines)
+            var y = centered ? inner.center.y - (lines.Count * rowHeight / 2f) : inner.y;
+            foreach (var line in lines)
             {
                 var width = WidthOf(_lineStyle, line.Body);
                 var x = centered ? inner.center.x - (width / 2f) : inner.x;
