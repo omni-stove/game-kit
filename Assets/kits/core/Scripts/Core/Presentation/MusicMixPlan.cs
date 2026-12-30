@@ -8,7 +8,7 @@ namespace GameKit.Core
         // 圧縮した音の端に付く余白などで、曲の長さは小節の整数倍から少しずれる。
         public const double GridToleranceSeconds = 0.02;
 
-        private const double RateTolerance = 1e-6;
+        private const double _rateTolerance = 1e-6;
 
         private MusicMixPlan(double rate, double startSeconds, double seconds)
         {
@@ -64,7 +64,7 @@ namespace GameKit.Core
             }
 
             var rate = fromRate * from.Changes[0].Bpm / to.Changes[0].Bpm;
-            if (!(Math.Abs(rate - 1.0) <= maxTempoShift + RateTolerance))
+            if (!(Math.Abs(rate - 1.0) <= maxTempoShift + _rateTolerance))
             {
                 return false;
             }

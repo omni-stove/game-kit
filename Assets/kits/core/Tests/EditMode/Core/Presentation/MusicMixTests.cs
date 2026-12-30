@@ -6,7 +6,7 @@ namespace GameKit.Core.Tests
     // Unity の EditMode テストと dotnet/GameKit.Core.Tests の両方でコンパイルする。どちらの NUnit でも通る書き方に留める
     public sealed class MusicMixTests
     {
-        private const double Shift = 0.06;
+        private const double _shift = 0.06;
 
         [TestCase(-1.0, 1f, 0f, 0f, 1f)]
         [TestCase(0.0, 1f, 0f, 0f, 1f)]
@@ -80,7 +80,7 @@ namespace GameKit.Core.Tests
 
         private static MusicMixPlan Plan(TempoMap from, double seam, TempoMap to, double fromRate = 1.0, int bars = 4, bool fromLoops = true, double fromLength = 32.0)
         {
-            MusicMixPlan.TryCreate(from, fromLength, fromLoops, fromRate, seam, to, 32.0, true, bars, Shift, out var plan);
+            MusicMixPlan.TryCreate(from, fromLength, fromLoops, fromRate, seam, to, 32.0, true, bars, _shift, out var plan);
             return plan;
         }
     }
