@@ -13,6 +13,9 @@ namespace GameKit.Runtime.Tests
             typeof(MusicCatalog),
             typeof(MusicPlayback),
             typeof(MusicPlaybackLog),
+            typeof(MusicTiming),
+            typeof(MusicAreaZone),
+            typeof(MusicAreaFollower),
             typeof(CatalogValidationException),
         };
 
