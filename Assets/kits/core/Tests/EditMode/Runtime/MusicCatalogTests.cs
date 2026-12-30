@@ -130,6 +130,97 @@ namespace GameKit.Runtime.Tests
         }
 
         [Test]
+        public void OnlyTheEndMusicSkipsTheSeamByDefault()
+        {
+            var catalog = Catalog();
+
+            Assert.That(catalog.MaxSeamWaitSeconds, Is.EqualTo(10f));
+            Assert.That(catalog.WaitsForSeam(MusicCue.Menu), Is.True);
+            Assert.That(catalog.WaitsForSeam(MusicCue.Match), Is.True);
+            Assert.That(catalog.WaitsForSeam(MusicCue.Victory), Is.False);
+            Assert.That(catalog.WaitsForSeam(MusicCue.Defeat), Is.False);
+            Assert.That(catalog.WaitsForSeam(MusicCue.MatchEnd), Is.False);
+
+            catalog.WaitAtMatchEnd = true;
+            Assert.That(catalog.WaitsForSeam(MusicCue.Defeat), Is.True);
+        }
+
+        [Test]
+        public void ATimingIsFoundByItsClipAndFillsInTheDefaults()
+        {
+            var catalog = Catalog();
+            var timing = new MusicTiming { Clip = _menu, Bpm = 120f };
+            catalog.Timings = new[] { timing };
+
+            Assert.That(catalog.TimingFor(_menu), Is.SameAs(timing));
+            Assert.That(catalog.TimingFor(_match), Is.Null);
+            Assert.That(catalog.TimingFor(null), Is.Null);
+            Assert.That(timing.TryBuild(out var seams, out _), Is.True);
+            Assert.That(seams.EveryBars, Is.EqualTo(4));
+            Assert.That(seams.Tempo.BeatsPerBarAt(0.0), Is.EqualTo(4));
+        }
+
+        [Test]
+        public void ValidateNamesEveryBrokenTiming()
+        {
+            var catalog = Catalog();
+            catalog.Menu = _menu;
+            catalog.Match = _match;
+            catalog.MatchEnd = _end;
+            catalog.Timings = new[] { new MusicTiming { Clip = _menu, Bpm = 120f }, new MusicTiming { Clip = _match } };
+            Assert.DoesNotThrow(() => catalog.Validate(), "a timing without a BPM only means a fade");
+
+            catalog.Timings = new[]
+            {
+                new MusicTiming { Clip = _menu, Bpm = 120f },
+                new MusicTiming { Clip = _menu, Bpm = 120f },
+                new MusicTiming { Bpm = 120f },
+                new MusicTiming { Clip = _match, Bpm = -1f },
+            };
+            var e = Assert.Throws<CatalogValidationException>(() => catalog.Validate());
+
+            Assert.That(e.Message, Does.Contain("timing 1 repeats").And.Contain("timing 2 has no clip").And.Contain("timing 3").And.Contain("bpm"));
+        }
+
+        [Test]
+        public void AnAreaReplacesOnlyTheMatchMusic()
+        {
+            var catalog = Catalog();
+            catalog.Menu = _menu;
+            catalog.Match = _match;
+            catalog.Areas = new[] { new LookEntry<AudioClip>("area.town", _victory), new LookEntry<AudioClip>("area.quiet", null) };
+
+            Assert.That(catalog.AreaSettleSeconds, Is.EqualTo(2f));
+            Assert.That(catalog.ClipFor(MusicCue.Match, "area.town"), Is.SameAs(_victory));
+            Assert.That(catalog.ClipFor(MusicCue.Match, "area.quiet"), Is.SameAs(_match));
+            Assert.That(catalog.ClipFor(MusicCue.Match, "area.unknown"), Is.SameAs(_match));
+            Assert.That(catalog.ClipFor(MusicCue.Match, string.Empty), Is.SameAs(_match));
+            Assert.That(catalog.ClipFor(MusicCue.Menu, "area.town"), Is.SameAs(_menu));
+        }
+
+        [Test]
+        public void ValidateNamesEveryBrokenArea()
+        {
+            var catalog = Catalog();
+            catalog.Menu = _menu;
+            catalog.Match = _match;
+            catalog.MatchEnd = _end;
+            catalog.Areas = new[] { new LookEntry<AudioClip>("area.town", _match) };
+            Assert.DoesNotThrow(() => catalog.Validate());
+
+            catalog.Areas = new[]
+            {
+                new LookEntry<AudioClip>("area.town", _match),
+                new LookEntry<AudioClip>("area.town", _match),
+                new LookEntry<AudioClip>(" area.cave", _match),
+                new LookEntry<AudioClip>("area.sea", null),
+            };
+            var e = Assert.Throws<CatalogValidationException>(() => catalog.Validate());
+
+            Assert.That(e.Message, Does.Contain("area 1 repeats").And.Contain("area 2 has an empty id or spaces").And.Contain("area 3 ('area.sea') has no clip"));
+        }
+
+        [Test]
         public void ValidateNamesAnUnnamedCatalog()
         {
             var catalog = Catalog();

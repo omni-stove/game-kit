@@ -13,6 +13,8 @@ namespace GameKit.Core.Tests
             typeof(RumbleModel),
             typeof(RumbleLog),
             typeof(MusicCue),
+            typeof(AreaSettler),
+            typeof(MusicSeamSpec),
             typeof(MenuTransition),
             typeof(MenuTransitionKind),
             typeof(MenuFocus),

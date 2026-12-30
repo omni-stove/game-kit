@@ -17,6 +17,14 @@ namespace GameKit.Runtime
 
         public const float MaxFadeSeconds = 10f;
 
+        public const float DefaultMaxSeamWaitSeconds = 10f;
+
+        public const float MaxSeamWaitSecondsLimit = 60f;
+
+        public const float DefaultAreaSettleSeconds = 2f;
+
+        public const float MaxAreaSettleSeconds = 30f;
+
         public static readonly string ResourcePath = CatalogResourcePath.For(CatalogName);
 
         [SerializeField, Tooltip("メインメニューで流す曲")]
@@ -42,6 +50,21 @@ namespace GameKit.Runtime
 
         [SerializeField, Tooltip("試合の終わり (勝ち・負け・終わり) の曲をくり返すか。切れば 1 度だけ鳴らして止める")]
         private bool _loopMatchEnd;
+
+        [SerializeField, Tooltip("曲ごとのテンポ。書いた曲から替わるときは、小節の切れ目を待って次の曲へつなぐ。書いていない曲はすぐフェードで替える")]
+        private List<MusicTiming> _timings = new List<MusicTiming>();
+
+        [SerializeField, Range(0f, MaxSeamWaitSecondsLimit), Tooltip("切れ目を待つ最長の秒数。次の切れ目がこれより先なら、待たずにフェードで替える")]
+        private float _maxSeamWaitSeconds = DefaultMaxSeamWaitSeconds;
+
+        [SerializeField, Tooltip("試合の終わり (勝ち・負け・終わり) の曲へも切れ目を待って替えるか。切れば待たずにフェードで替える")]
+        private bool _waitAtMatchEnd;
+
+        [SerializeField, Tooltip("エリアの Id ごとの、試合中の曲の代わりに流す曲。書いていないエリアと曲が空のエリアでは試合中の曲を流す")]
+        private List<LookEntry<AudioClip>> _areas = new List<LookEntry<AudioClip>>();
+
+        [SerializeField, Range(0f, MaxAreaSettleSeconds), Tooltip("新しいエリアに何秒とどまったら曲を替え始めるか。境目を行き来しても曲が替わり続けないようにする")]
+        private float _areaSettleSeconds = DefaultAreaSettleSeconds;
 
         public AudioClip Menu
         {
@@ -91,6 +114,36 @@ namespace GameKit.Runtime
             set => _loopMatchEnd = value;
         }
 
+        public IReadOnlyList<MusicTiming> Timings
+        {
+            get => _timings;
+            set => _timings = value != null ? new List<MusicTiming>(value) : new List<MusicTiming>();
+        }
+
+        public float MaxSeamWaitSeconds
+        {
+            get => Mathf.Clamp(_maxSeamWaitSeconds, 0f, MaxSeamWaitSecondsLimit);
+            set => _maxSeamWaitSeconds = Mathf.Clamp(value, 0f, MaxSeamWaitSecondsLimit);
+        }
+
+        public bool WaitAtMatchEnd
+        {
+            get => _waitAtMatchEnd;
+            set => _waitAtMatchEnd = value;
+        }
+
+        public IReadOnlyList<LookEntry<AudioClip>> Areas
+        {
+            get => _areas;
+            set => _areas = value != null ? new List<LookEntry<AudioClip>>(value) : new List<LookEntry<AudioClip>>();
+        }
+
+        public float AreaSettleSeconds
+        {
+            get => Mathf.Clamp(_areaSettleSeconds, 0f, MaxAreaSettleSeconds);
+            set => _areaSettleSeconds = Mathf.Clamp(value, 0f, MaxAreaSettleSeconds);
+        }
+
         // ゲームの中身のどこにカタログを入れるかはゲームごとに違うので、引き方を受け取る。中身に無ければ Resources の ResourcePath から読む。
         public static MusicCatalog Load(Func<MusicCatalog> fromContent)
         {
@@ -123,6 +176,13 @@ namespace GameKit.Runtime
             }
         }
 
+        // メニューや勝ち負けの曲はどこにいても同じにするので、エリアで替えるのは試合中の曲だけにする。
+        public AudioClip ClipFor(MusicCue cue, string areaId)
+        {
+            var area = cue == MusicCue.Match ? LookEntries.Find(_areas, areaId) : null;
+            return area != null ? area : ClipFor(cue);
+        }
+
         public bool Loops(MusicCue cue)
         {
             switch (cue)
@@ -134,6 +194,37 @@ namespace GameKit.Runtime
                 default:
                     return true;
             }
+        }
+
+        public bool WaitsForSeam(MusicCue cue)
+        {
+            switch (cue)
+            {
+                case MusicCue.Victory:
+                case MusicCue.Defeat:
+                case MusicCue.MatchEnd:
+                    return _waitAtMatchEnd;
+                default:
+                    return true;
+            }
+        }
+
+        public MusicTiming TimingFor(AudioClip clip)
+        {
+            if (clip == null)
+            {
+                return null;
+            }
+
+            foreach (var timing in _timings)
+            {
+                if (timing != null && timing.Clip == clip)
+                {
+                    return timing;
+                }
+            }
+
+            return null;
         }
 
         public void Validate()
@@ -155,6 +246,49 @@ namespace GameKit.Runtime
             if (ClipFor(MusicCue.Victory) == null || ClipFor(MusicCue.Defeat) == null)
             {
                 problems.Add("match end music is missing (set the match end clip, or both the victory and defeat clips)");
+            }
+
+            var timed = new HashSet<AudioClip>();
+            for (var i = 0; i < _timings.Count; i++)
+            {
+                var timing = _timings[i];
+                if (timing == null || timing.Clip == null)
+                {
+                    problems.Add($"timing {i} has no clip");
+                    continue;
+                }
+
+                if (!timed.Add(timing.Clip))
+                {
+                    problems.Add($"timing {i} repeats the clip '{timing.Clip.name}'");
+                }
+
+                if (!timing.TryBuild(out _, out var problem) && problem.Length > 0)
+                {
+                    problems.Add($"timing {i} ('{timing.Clip.name}'): {problem}");
+                }
+            }
+
+            var areaIds = new HashSet<string>(StringComparer.Ordinal);
+            for (var i = 0; i < _areas.Count; i++)
+            {
+                var area = _areas[i];
+                // 範囲の Id は前後の空白を落として比べるので、空白の付いた Id はどの範囲とも合わない。
+                if (area == null || area.Id.Length == 0 || area.Id != SpecGuard.ReferenceId(area.Id))
+                {
+                    problems.Add($"area {i} has an empty id or spaces around it");
+                    continue;
+                }
+
+                if (!areaIds.Add(area.Id))
+                {
+                    problems.Add($"area {i} repeats the id '{area.Id}'");
+                }
+
+                if (!area.Asset.IsSet)
+                {
+                    problems.Add($"area {i} ('{area.Id}') has no clip");
+                }
             }
 
             if (problems.Count > 0)

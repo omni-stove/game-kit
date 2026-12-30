@@ -107,6 +107,15 @@
 3. 破片の見た目や数を変えるなら、シーンに空の GameObject を置いて `Debris Pool` を足し、Inspector で `Debris Prefab`・`Capacity`・`Lifetime` を決めて、建物の `Debris Pool` に入れる。入れなければ、Play 中に仮の箱の破片を出すものが作られる。破片がものを押す強さは `Density` と `Min Mass` で、破片の大きさと飛ぶ向きは建物の `Min Fragment Size`・`Max Fragment Size`・`Fragment Size Ratio`・`Fragment Upward Bias` で決める。
 4. Play して、ジャンルのキットの武器や爆発で部品を壊す。壊れた部品と崩れた部品が Console に `[Destruction]` の行で出る。
 
+## エリアごとに曲を替える
+
+1. `Assets > Create > GameKit > Music Catalog` で曲の一覧を作り、作られた名前のまま `Assets/Resources/Presentation` に置く。もう置いてあれば、それを使う。
+2. Inspector の上から 2 つ目の曲の欄 (試合中の曲) に、どのエリアでもない場所の曲を入れ、`Areas` にエリアの `Id` と曲を足す。
+3. 小節の切れ目で替えるなら、`Timings` に曲と `Bpm` を足す。足さなければフェードで替わる。
+4. シーンにエリアの範囲になる GameObject を置き、`Add Component` から `Box Collider` などの Collider と `Music Area Zone` を足す。Collider は `Is Trigger` に印を付け、`Area Id` に 2. の `Id` を書く。町が平原の中にあるように範囲を重ねるなら、内側の `Priority` を大きくする。
+5. シーンの GameObject 1 つに `Music Area Follower` を足し、`Target` にプレイヤーを入れる。
+6. Play してエリアを移る。Console の `[Music]` の行に、移ったエリアと曲が出る。境目で曲が替わりすぎるか、替わるのが遅ければ、1. の `Area Settle Seconds` を変える。
+
 ## リズムゲームの譜面を書く
 
 1. 譜面を JSON に書き、`Assets` の下に置く。`tempo` の `changes` に BPM が変わる拍を並べ、`notes` にノーツを 1 つずつ書く。長押しは `holdBeats` に長さ (拍) を書く。同じレーンで重なったノーツと、`laneCount` の外のレーンは、読むときに `notes[2].beat` のような項目の場所付きで断られる。
