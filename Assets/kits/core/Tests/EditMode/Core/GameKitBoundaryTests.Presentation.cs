@@ -17,6 +17,8 @@ namespace GameKit.Core.Tests
                 typeof(RumbleModel),
                 typeof(RumbleLog),
                 typeof(MusicCue),
+                typeof(MusicMixLevels),
+                typeof(MusicMixPlan),
                 typeof(AreaSettler),
                 typeof(MusicSeamSpec),
                 typeof(MenuTransition),
@@ -37,6 +39,8 @@ namespace GameKit.Core.Tests
             },
             new[]
             {
+                typeof(MusicMixLevels),
+                typeof(MusicMixPlan),
                 typeof(AreaSettler),
                 typeof(MusicSeamSpec),
                 typeof(RumbleModel),

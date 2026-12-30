@@ -111,7 +111,7 @@
 
 1. `Assets > Create > GameKit > Music Catalog` で曲の一覧を作り、作られた名前のまま `Assets/Resources/Presentation` に置く。もう置いてあれば、それを使う。
 2. Inspector の上から 2 つ目の曲の欄 (試合中の曲) に、どのエリアでもない場所の曲を入れ、`Areas` にエリアの `Id` と曲を足す。
-3. 小節の切れ目で替えるなら、`Timings` に曲と `Bpm` を足す。足さなければフェードで替わる。
+3. 小節の切れ目で替えるなら、`Timings` に曲と `Bpm` を足す。足さなければフェードで替わる。替わる前と後の両方の曲に足し、テンポが近ければ、小節をそろえて重ね、途中で低音を入れ替えてつなぐ。重ねる長さは `Mix Bars`、切る低音の高さは `Low Cut Hz` で決める。
 4. シーンにエリアの範囲になる GameObject を置き、`Add Component` から `Box Collider` などの Collider と `Music Area Zone` を足す。Collider は `Is Trigger` に印を付け、`Area Id` に 2. の `Id` を書く。町が平原の中にあるように範囲を重ねるなら、内側の `Priority` を大きくする。
 5. シーンの GameObject 1 つに `Music Area Follower` を足し、`Target` にプレイヤーを入れる。
 6. Play してエリアを移る。Console の `[Music]` の行に、移ったエリアと曲が出る。境目で曲が替わりすぎるか、替わるのが遅ければ、1. の `Area Settle Seconds` を変える。

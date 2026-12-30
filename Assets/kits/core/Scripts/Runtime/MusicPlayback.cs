@@ -14,10 +14,16 @@ namespace GameKit.Runtime
         // 予約した終わりを取り消す口が AudioSource に無いので、届かないほど先へ延ばして取り消しに代える。
         private const double NeverEndsSeconds = 1000000.0;
 
+        // AudioHighPassFilter の下限で、聞こえる音を切らない。
+        private const float OpenLowCutHz = 10f;
+
         private AudioSource _source;
         private AudioSource _nextSource;
         private bool _switchScheduled;
         private double _switchDspTime;
+        private double _mixSeconds;
+        private bool _mixing;
+        private float _pitchPerSecond;
         private Func<double> _dspTime = () => AudioSettings.dspTime;
         private Func<AudioSource, double?> _positionOf = PlayingPosition;
         private MusicCatalog _catalog;
@@ -42,6 +48,11 @@ namespace GameKit.Runtime
         public bool IsAttached => _attached;
 
         public bool IsSwitchScheduled => _switchScheduled;
+
+        public bool IsMixing => _mixing;
+
+        // 0 なら、切れ目で重ねずに替える。
+        public double MixSeconds => _mixSeconds;
 
         public double SwitchDspTime => _switchDspTime;
 
@@ -169,9 +180,22 @@ namespace GameKit.Runtime
                 CancelSwitch();
             }
 
-            var source = EnsureSource();
             var fadeSeconds = FadeSeconds();
             var step = fadeSeconds > 0f ? Mathf.Max(0f, deltaSeconds) / fadeSeconds : 1f;
+            if (_mixing)
+            {
+                TickMix(deltaSeconds, step);
+                ApplyVolume();
+                return;
+            }
+
+            var source = EnsureSource();
+            // 切れ目を予約した後に速さを変えると、予約した時刻が切れ目からずれる。
+            if (!_switchScheduled && source.pitch != 1f)
+            {
+                source.pitch = Mathf.MoveTowards(source.pitch, 1f, _pitchPerSecond * Mathf.Max(0f, deltaSeconds));
+            }
+
             if (source.clip != _target && !_switchScheduled)
             {
                 _level = source.clip == null ? 0f : Mathf.Max(0f, _level - step);
@@ -193,10 +217,20 @@ namespace GameKit.Runtime
             var catalog = Catalog;
             var source = EnsureSource();
             var full = catalog != null ? catalog.Volume * AppliedVolumeSettings.LevelFor(source, VolumeChannel.Music) : 0f;
+            if (_mixing)
+            {
+                var levels = MusicMixLevels.At((_dspTime() - _switchDspTime) / _mixSeconds);
+                source.volume = full * _level * levels.OutVolume;
+                _nextSource.volume = full * _level * levels.InVolume;
+                SetLowCut(source, levels.OutLowCut);
+                SetLowCut(_nextSource, levels.InLowCut);
+                return;
+            }
+
             source.volume = full * _level;
             if (_switchScheduled)
             {
-                _nextSource.volume = full;
+                _nextSource.volume = _mixSeconds > 0.0 ? 0f : full;
             }
         }
 
@@ -254,6 +288,18 @@ namespace GameKit.Runtime
             var source = EnsureSource();
             var fadingOut = source.clip != _target && !_switchScheduled;
             _target = catalog != null ? catalog.ClipFor(_cue, _area) : null;
+            if (_mixing)
+            {
+                // 重ねている途中で次の曲を替えると拍が崩れるので、続きは TickMix に任せる。
+                if (_target != null && _nextSource.clip == _target)
+                {
+                    _nextSource.loop = catalog.Loops(_cue);
+                }
+
+                ApplyVolume();
+                return;
+            }
+
             if (_switchScheduled)
             {
                 if (_target != null && _nextSource.clip == _target && catalog.WaitsForSeam(_cue))
@@ -287,39 +333,112 @@ namespace GameKit.Runtime
                 return;
             }
 
-            var timing = catalog.TimingFor(source.clip);
-            if (timing == null)
-            {
-                return;
-            }
-
-            if (!timing.TryBuild(out var seams, out var problem))
-            {
-                if (problem.Length > 0)
-                {
-                    Debug.LogWarning(MusicPlaybackLog.InvalidTiming(source.clip, problem), this);
-                }
-
-                return;
-            }
-
+            var seams = SeamsOf(catalog, source.clip);
             var position = _positionOf(source);
-            if (!position.HasValue
-                || !seams.TryWait(position.Value, ClipSeconds(source.clip), source.loop, SeamLeadSeconds, out var wait)
-                || wait > catalog.MaxSeamWaitSeconds)
+            var rate = (double)source.pitch;
+            if (seams == null
+                || !position.HasValue
+                || !seams.TryWait(position.Value, ClipSeconds(source.clip), source.loop, SeamLeadSeconds * rate, out var clipWait)
+                || clipWait / rate > catalog.MaxSeamWaitSeconds)
             {
                 return;
             }
 
+            var wait = clipWait / rate;
+            var loops = catalog.Loops(_cue);
+            var plan = PlanMix(catalog, source, seams, rate, position.Value + clipWait, loops);
             _switchDspTime = _dspTime() + wait;
+            _mixSeconds = plan != null ? plan.Seconds : 0.0;
             var next = EnsureNextSource(source);
             next.clip = _target;
-            next.loop = catalog.Loops(_cue);
+            next.loop = loops;
+            next.pitch = plan != null ? (float)plan.Rate : 1f;
+            next.time = plan != null ? (float)plan.StartSeconds : 0f;
             next.PlayScheduled(_switchDspTime);
             next.SetScheduledEndTime(_switchDspTime + NeverEndsSeconds);
-            source.SetScheduledEndTime(_switchDspTime);
             _switchScheduled = true;
+            if (plan != null)
+            {
+                SetLowCut(next, 1f);
+                Debug.Log(MusicPlaybackLog.MixScheduled(_target, wait, plan), this);
+                return;
+            }
+
+            source.SetScheduledEndTime(_switchDspTime);
             Debug.Log(MusicPlaybackLog.SwitchScheduled(_target, wait), this);
+        }
+
+        private MusicMixPlan PlanMix(MusicCatalog catalog, AudioSource source, MusicSeamSpec seams, double rate, double seamSeconds, bool loops)
+        {
+            var next = SeamsOf(catalog, _target);
+            if (next == null)
+            {
+                return null;
+            }
+
+            MusicMixPlan.TryCreate(
+                seams.Tempo,
+                ClipSeconds(source.clip),
+                source.loop,
+                rate,
+                seamSeconds,
+                next.Tempo,
+                ClipSeconds(_target),
+                loops,
+                catalog.MixBars,
+                catalog.MaxTempoShiftPercent / 100.0,
+                out var plan);
+            return plan;
+        }
+
+        private MusicSeamSpec SeamsOf(MusicCatalog catalog, AudioClip clip)
+        {
+            var timing = catalog.TimingFor(clip);
+            if (timing == null)
+            {
+                return null;
+            }
+
+            if (!timing.TryBuild(out var seams, out var problem) && problem.Length > 0)
+            {
+                Debug.LogWarning(MusicPlaybackLog.InvalidTiming(clip, problem), this);
+            }
+
+            return seams;
+        }
+
+        private void TickMix(float deltaSeconds, float step)
+        {
+            if (AudioListener.pause)
+            {
+                // ポーズ中は dspTime が止まるのに 2 曲とも流れ続けるので、流れた分だけ始まりをずらして進める。
+                _switchDspTime -= Mathf.Max(0f, deltaSeconds);
+            }
+
+            // 切れ目を待たない場面に替わったら、重ね終わるのを待たずに 2 曲とも下げる。
+            var catalog = Catalog;
+            var leaves = _target != _nextSource.clip && (_target == null || !catalog.WaitsForSeam(_cue));
+            _level = leaves ? Mathf.Max(0f, _level - step) : Mathf.Min(1f, _level + step);
+            if (leaves && _level <= 0f)
+            {
+                _mixing = false;
+                Silence(_nextSource);
+                SwitchClip(_source);
+                return;
+            }
+
+            if (_dspTime() - _switchDspTime < _mixSeconds)
+            {
+                return;
+            }
+
+            _mixing = false;
+            SwapSources();
+            _pitchPerSecond = Mathf.Abs(_source.pitch - 1f) / (float)_mixSeconds;
+            if (_source.clip != _target)
+            {
+                TryScheduleSwitch(catalog, _source);
+            }
         }
 
         private void FinishDueSwitch()
@@ -329,11 +448,23 @@ namespace GameKit.Runtime
                 return;
             }
 
+            _switchScheduled = false;
+            if (_mixSeconds > 0.0)
+            {
+                _mixing = true;
+                return;
+            }
+
+            SwapSources();
+            _level = 1f;
+        }
+
+        private void SwapSources()
+        {
             var previous = _source;
             _source = _nextSource;
             _nextSource = previous;
-            _switchScheduled = false;
-            _level = 1f;
+            SetLowCut(_source, 0f);
             Silence(previous);
         }
 
@@ -344,11 +475,33 @@ namespace GameKit.Runtime
             _source.SetScheduledEndTime(_dspTime() + NeverEndsSeconds);
         }
 
-        private static void Silence(AudioSource source)
+        private void Silence(AudioSource source)
         {
             source.Stop();
             source.clip = null;
             source.volume = 0f;
+            source.pitch = 1f;
+            SetLowCut(source, 0f);
+        }
+
+        private void SetLowCut(AudioSource source, float amount)
+        {
+            var filter = source.GetComponent<AudioHighPassFilter>();
+            if (filter == null)
+            {
+                if (amount <= 0f)
+                {
+                    return;
+                }
+
+                filter = source.gameObject.AddComponent<AudioHighPassFilter>();
+            }
+
+            var catalog = Catalog;
+            var cutHz = catalog != null ? catalog.LowCutHz : MusicCatalog.DefaultLowCutHz;
+            // 音の高さは比で聞こえるので、周波数も比で動かす。
+            filter.cutoffFrequency = OpenLowCutHz * Mathf.Pow(cutHz / OpenLowCutHz, Mathf.Clamp01(amount));
+            filter.enabled = amount > 0f;
         }
 
         // 鳴り始めの dspTime から数えないのは、ポーズ中は dspTime が止まり、流れ続ける曲とずれるため。
@@ -365,6 +518,8 @@ namespace GameKit.Runtime
         private void SwitchClip(AudioSource source)
         {
             source.Stop();
+            source.pitch = 1f;
+            SetLowCut(source, 0f);
             source.clip = _target;
             var catalog = Catalog;
             source.loop = catalog == null || catalog.Loops(_cue);
@@ -405,7 +560,10 @@ namespace GameKit.Runtime
         {
             if (_nextSource == null)
             {
-                _nextSource = gameObject.AddComponent<AudioSource>();
+                // AudioHighPassFilter は同じ GameObject の音源すべてに掛かるので、片方の低音だけを切れるよう分ける。
+                var holder = new GameObject("NextMusic");
+                holder.transform.SetParent(transform, false);
+                _nextSource = holder.AddComponent<AudioSource>();
                 Configure(_nextSource);
             }
 

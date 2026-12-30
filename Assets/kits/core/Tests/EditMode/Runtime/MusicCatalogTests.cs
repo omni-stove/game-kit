@@ -96,6 +96,9 @@ namespace GameKit.Runtime.Tests
 
             Assert.That(catalog.Volume, Is.EqualTo(MusicCatalog.DefaultVolume));
             Assert.That(catalog.FadeSeconds, Is.EqualTo(MusicCatalog.DefaultFadeSeconds));
+            Assert.That(catalog.MixBars, Is.EqualTo(4));
+            Assert.That(catalog.MaxTempoShiftPercent, Is.EqualTo(6f));
+            Assert.That(catalog.LowCutHz, Is.EqualTo(250f));
 
             catalog.Volume = 3f;
             catalog.FadeSeconds = -1f;

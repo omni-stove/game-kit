@@ -202,6 +202,127 @@ namespace GameKit.Runtime.Tests
             AssertFades();
         }
 
+        // 前の曲は 100 + 5 秒の切れ目から 4 小節 (8 秒) 重なり、真ん中は 109 秒に来る。
+        [Test]
+        public void TwoTimedSongsOverlapAndSwapTheirLowsInTheMiddle()
+        {
+            TimeTheMatchMusic(125f);
+            _playback.Play(MusicCue.Match);
+            Assert.That(_playback.IsSwitchScheduled, Is.True);
+            Assert.That(_playback.MixSeconds, Is.EqualTo(8.0).Within(1e-6));
+            var menu = _playback.Source;
+            var match = _playback.NextSource;
+            Assert.That(match.gameObject, Is.Not.SameAs(menu.gameObject), "a filter reaches every source on its object");
+            Assert.That(match.pitch, Is.EqualTo(0.96f).Within(1e-5f), "the match music slows down to the menu tempo");
+
+            _dsp = 107.0;
+            _playback.Tick(0f);
+            Assert.That(_playback.IsMixing, Is.True);
+            Assert.That(menu.volume, Is.EqualTo(0.5f).Within(1e-4f));
+            Assert.That(match.volume, Is.EqualTo(0.5f * 0.70711f).Within(1e-4f));
+            Assert.That(LowCutOf(menu), Is.Zero);
+            Assert.That(LowCutOf(match), Is.EqualTo(250f).Within(0.1f));
+
+            _dsp = 111.0;
+            _playback.Tick(0f);
+            Assert.That(menu.volume, Is.EqualTo(0.5f * 0.70711f).Within(1e-4f));
+            Assert.That(match.volume, Is.EqualTo(0.5f).Within(1e-4f));
+            Assert.That(LowCutOf(menu), Is.EqualTo(250f).Within(0.1f));
+            Assert.That(LowCutOf(match), Is.Zero);
+
+            _dsp = 113.0;
+            _playback.Tick(0f);
+            Assert.That(_playback.IsMixing, Is.False);
+            Assert.That(_playback.Source, Is.SameAs(match));
+            Assert.That(menu.clip, Is.Null);
+            Assert.That(LowCutOf(menu), Is.Zero);
+
+            _playback.Tick(4f);
+            Assert.That(match.pitch, Is.EqualTo(0.98f).Within(1e-4f), "the tempo glides back over the length of the mix");
+            _playback.Tick(4.1f);
+            Assert.That(match.pitch, Is.EqualTo(1f));
+        }
+
+        [Test]
+        public void TemposTooFarApartSwitchAtTheSeamWithoutAnOverlap()
+        {
+            TimeTheMatchMusic(150f);
+
+            _playback.Play(MusicCue.Match);
+
+            Assert.That(_playback.IsSwitchScheduled, Is.True);
+            Assert.That(_playback.MixSeconds, Is.Zero);
+            Assert.That(_playback.NextSource.pitch, Is.EqualTo(1f));
+        }
+
+        [Test]
+        public void ACueDuringTheMixWaitsForItsEnd()
+        {
+            StartMixing();
+
+            _playback.Play(MusicCue.Menu);
+            _playback.Tick(1f);
+            Assert.That(_playback.IsMixing, Is.True);
+
+            _dsp = 113.0;
+            _playback.Tick(0f);
+            Assert.That(_playback.IsMixing, Is.False);
+            Assert.That(_playback.Source.clip, Is.SameAs(_match));
+            Assert.That(_playback.IsSwitchScheduled, Is.True, "the way back is mixed at the next seam");
+            Assert.That(_playback.NextSource.clip, Is.SameAs(_menu));
+        }
+
+        [Test]
+        public void TheEndMusicFadesBothSongsOutOfTheMix()
+        {
+            StartMixing();
+
+            _playback.Play(MusicCue.Defeat);
+            _playback.Tick(0.5f);
+            Assert.That(_playback.IsMixing, Is.True);
+            Assert.That(_playback.Level, Is.EqualTo(0.5f).Within(1e-5f));
+
+            _playback.Tick(0.5f);
+            Assert.That(_playback.IsMixing, Is.False);
+            Assert.That(_playback.Source.clip, Is.SameAs(_end));
+            Assert.That(_playback.NextSource.clip, Is.Null);
+            Assert.That(LowCutOf(_playback.Source), Is.Zero);
+        }
+
+        [Test]
+        public void TheMixGoesOnThroughAPause()
+        {
+            StartMixing();
+            AudioListener.pause = true;
+
+            _playback.Tick(5.9f);
+            Assert.That(_playback.IsMixing, Is.True);
+            _playback.Tick(0.2f);
+
+            Assert.That(_playback.IsMixing, Is.False);
+            Assert.That(_playback.Source.clip, Is.SameAs(_match));
+        }
+
+        private void TimeTheMatchMusic(float bpm)
+        {
+            _catalog.Timings = new[] { new MusicTiming { Clip = _menu, Bpm = 120f }, new MusicTiming { Clip = _match, Bpm = bpm } };
+        }
+
+        private void StartMixing()
+        {
+            TimeTheMatchMusic(120f);
+            _playback.Play(MusicCue.Match);
+            _dsp = 107.0;
+            _playback.Tick(0f);
+            Assert.That(_playback.IsMixing, Is.True);
+        }
+
+        private static float LowCutOf(AudioSource source)
+        {
+            var filter = source.GetComponent<AudioHighPassFilter>();
+            return filter != null && filter.enabled ? filter.cutoffFrequency : 0f;
+        }
+
         private void AssertFades()
         {
             _playback.Tick(0.5f);

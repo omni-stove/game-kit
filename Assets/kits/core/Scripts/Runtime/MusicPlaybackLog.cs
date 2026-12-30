@@ -33,6 +33,13 @@ namespace GameKit.Runtime
             return Tag + " '" + clip.name + "' starts at the next seam in " + waitSeconds.ToString("0.00", CultureInfo.InvariantCulture) + " s";
         }
 
+        public static string MixScheduled(AudioClip clip, double waitSeconds, MusicMixPlan plan)
+        {
+            return Tag + " '" + clip.name + "' is mixed in from the next seam in " + waitSeconds.ToString("0.00", CultureInfo.InvariantCulture)
+                + " s, for " + plan.Seconds.ToString("0.00", CultureInfo.InvariantCulture)
+                + " s at x" + plan.Rate.ToString("0.000", CultureInfo.InvariantCulture) + " speed";
+        }
+
         public static string InvalidTiming(AudioClip clip, string problem)
         {
             return Tag + " the timing of '" + clip.name + "' cannot be used: " + problem + "; fading instead";

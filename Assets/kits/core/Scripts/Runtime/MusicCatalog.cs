@@ -21,6 +21,20 @@ namespace GameKit.Runtime
 
         public const float MaxSeamWaitSecondsLimit = 60f;
 
+        public const int DefaultMixBars = 4;
+
+        public const int MaxMixBars = 32;
+
+        public const float DefaultMaxTempoShiftPercent = 6f;
+
+        public const float MaxTempoShiftPercentLimit = 20f;
+
+        public const float DefaultLowCutHz = 250f;
+
+        public const float MinLowCutHz = 20f;
+
+        public const float MaxLowCutHz = 1000f;
+
         public const float DefaultAreaSettleSeconds = 2f;
 
         public const float MaxAreaSettleSeconds = 30f;
@@ -59,6 +73,15 @@ namespace GameKit.Runtime
 
         [SerializeField, Tooltip("試合の終わり (勝ち・負け・終わり) の曲へも切れ目を待って替えるか。切れば待たずにフェードで替える")]
         private bool _waitAtMatchEnd;
+
+        [SerializeField, Range(0, MaxMixBars), Tooltip("両方の曲のテンポが分かるとき、小節をそろえて重ねる小節数。真ん中で低音を入れ替える。0 なら重ねず、切れ目で次の曲に替える")]
+        private int _mixBars = DefaultMixBars;
+
+        [SerializeField, Range(0f, MaxTempoShiftPercentLimit), Tooltip("重ねる間、次の曲の速さを前の曲に合わせて変えてよい幅 (%)。音の高さも変わる。これより離れた曲は重ねず、切れ目で替える")]
+        private float _maxTempoShiftPercent = DefaultMaxTempoShiftPercent;
+
+        [SerializeField, Range(MinLowCutHz, MaxLowCutHz), Tooltip("重ねる間、片方の曲からこの高さ (Hz) より低い音を切る")]
+        private float _lowCutHz = DefaultLowCutHz;
 
         [SerializeField, Tooltip("エリアの Id ごとの、試合中の曲の代わりに流す曲。書いていないエリアと曲が空のエリアでは試合中の曲を流す")]
         private List<LookEntry<AudioClip>> _areas = new List<LookEntry<AudioClip>>();
@@ -130,6 +153,24 @@ namespace GameKit.Runtime
         {
             get => _waitAtMatchEnd;
             set => _waitAtMatchEnd = value;
+        }
+
+        public int MixBars
+        {
+            get => Mathf.Clamp(_mixBars, 0, MaxMixBars);
+            set => _mixBars = Mathf.Clamp(value, 0, MaxMixBars);
+        }
+
+        public float MaxTempoShiftPercent
+        {
+            get => Mathf.Clamp(_maxTempoShiftPercent, 0f, MaxTempoShiftPercentLimit);
+            set => _maxTempoShiftPercent = Mathf.Clamp(value, 0f, MaxTempoShiftPercentLimit);
+        }
+
+        public float LowCutHz
+        {
+            get => Mathf.Clamp(_lowCutHz, MinLowCutHz, MaxLowCutHz);
+            set => _lowCutHz = Mathf.Clamp(value, MinLowCutHz, MaxLowCutHz);
         }
 
         public IReadOnlyList<LookEntry<AudioClip>> Areas

@@ -13,6 +13,7 @@ namespace GameKit.Runtime
         [SerializeField, Tooltip("曲を鳴らす MusicPlayback。空ならシーンから探し、無ければここに作って試合中の曲から始める")]
         private MusicPlayback _playback;
 
+        private bool _ownsPlayback;
         private AreaSettler _settler = new AreaSettler();
 
         public Transform Target
@@ -54,8 +55,8 @@ namespace GameKit.Runtime
         public void Release()
         {
             _settler = new AreaSettler();
-            // 自分と一緒に消える MusicPlayback には触らない。壊している途中の GameObject には AudioSource を足せないため。
-            if (_playback != null && _playback.gameObject != gameObject)
+            // 自分と一緒に消える MusicPlayback には触らない。壊している途中の GameObject には音源を足せないため。
+            if (_playback != null && !_ownsPlayback && _playback.gameObject != gameObject)
             {
                 _playback.SetArea(string.Empty);
             }
@@ -92,7 +93,11 @@ namespace GameKit.Runtime
 
             if (_playback == null)
             {
-                _playback = gameObject.AddComponent<MusicPlayback>();
+                // 重ねる間の AudioHighPassFilter が、この GameObject のほかの音に掛からないよう分ける。
+                var holder = new GameObject("MusicPlayback");
+                holder.transform.SetParent(transform, false);
+                _playback = holder.AddComponent<MusicPlayback>();
+                _ownsPlayback = true;
                 _playback.Play(MusicCue.Match);
             }
 
