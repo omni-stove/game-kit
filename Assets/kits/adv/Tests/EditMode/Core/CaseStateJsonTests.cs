@@ -26,6 +26,24 @@ namespace Adv.Core.Tests
         }
 
         [Test]
+        public void AStateOfTheCurrentVersionIsWrittenBackToTheSameText()
+        {
+            const string saved = "{\"version\":1,\"chapterId\":\"ch1\",\"stageId\":\"opening\",\"position\":3,"
+                + "\"flags\":{\"alpha\":-1,\"zeta\":2},\"evidence\":[\"letter\",\"knife\"]}";
+
+            Assert.That(CaseStateJson.ToJson(CaseStateJson.FromJson(saved)), Is.EqualTo(saved));
+        }
+
+        [Test]
+        public void ANewerVersionIsRefusedWithTheVersionInTheMessage()
+        {
+            var e = Assert.Throws<FormatException>(() => CaseStateJson.FromJson(
+                "{\"version\":2,\"chapterId\":\"ch1\",\"stageId\":\"opening\",\"position\":0,\"flags\":{},\"evidence\":[]}"));
+
+            Assert.That(e.Message, Is.EqualTo("unsupported case state version: version 2 is newer than the current version 1"));
+        }
+
+        [Test]
         public void WritingTheStateAndReadingItBackGivesTheSameState()
         {
             var progress = new CaseProgress(TestCase.Read());

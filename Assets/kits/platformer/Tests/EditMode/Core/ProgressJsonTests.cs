@@ -31,6 +31,24 @@ namespace Platformer.Core.Tests
             Assert.That(ProgressJson.Write(one), Does.Contain("\"version\": " + ProgressJson.CurrentVersion));
         }
 
+        [Test]
+        public void ASaveOfTheCurrentVersionIsWrittenBackToTheSameText()
+        {
+            var saved = ProgressJson.Write(new Progress(MapSpec.PitId, "pit-save", _abilities, _taken));
+            Assert.That(saved, Does.Contain("\"version\": 1"));
+
+            Assert.That(ProgressJson.Write(ProgressJson.Read(saved, "slot", Content.Default)), Is.EqualTo(saved));
+        }
+
+        [Test]
+        public void ANewerVersionIsRefusedWithTheVersionInTheMessage()
+        {
+            var e = Assert.Throws<FormatException>(() => ProgressJson.Read(
+                "{ \"version\": 2, \"room\": \"pit\", \"savePoint\": \"pit-save\", \"abilities\": [], \"taken\": [] }", "slot", Content.Default));
+
+            Assert.That(e.Message, Is.EqualTo("platformer save JSON 'slot' item 'version' is invalid: version 2 is newer than the current version 1"));
+        }
+
         [TestCase("{ \"version\": 2, \"room\": \"pit\", \"savePoint\": \"pit-save\", \"abilities\": [], \"taken\": [] }", "version")]
         [TestCase("{ \"version\": 1, \"room\": \"attic\", \"savePoint\": \"pit-save\", \"abilities\": [], \"taken\": [] }", "attic")]
         [TestCase("{ \"version\": 1, \"room\": \"pit\", \"savePoint\": \"entry-save\", \"abilities\": [], \"taken\": [] }", "entry-save")]

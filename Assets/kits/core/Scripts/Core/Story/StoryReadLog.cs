@@ -23,6 +23,8 @@ namespace GameKit.Core
         private static readonly string[] _scriptKeys = { IdKey, RangesKey };
         private static readonly string[] _rangeKeys = { FromKey, ToKey };
 
+        private static readonly SaveMigration _migration = new SaveMigration(VersionKey, CurrentVersion, Array.Empty<SaveMigrationStep>());
+
         private readonly Dictionary<string, HashSet<int>> _read = new Dictionary<string, HashSet<int>>(StringComparer.Ordinal);
 
         public event Action Changed;
@@ -129,13 +131,7 @@ namespace GameKit.Core
                 throw new FormatException("invalid save data: the root must be an object");
             }
 
-            var version = CampaignSaveFields.ReadInt(root, VersionKey);
-            if (version != CurrentVersion)
-            {
-                throw new FormatException(
-                    $"unsupported read log version {version.ToString(CultureInfo.InvariantCulture)} (expected {CurrentVersion.ToString(CultureInfo.InvariantCulture)})");
-            }
-
+            root = _migration.Upgrade(root, "read log");
             CampaignSaveFields.RejectUnknownKeys(root, _keys);
             var log = new StoryReadLog();
             var seen = new HashSet<string>(StringComparer.Ordinal);

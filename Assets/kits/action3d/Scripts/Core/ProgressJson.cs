@@ -17,6 +17,8 @@ namespace Action3D.Core
 
         private const string _kind = "action3d save JSON";
 
+        private static readonly SaveMigration _migration = new SaveMigration(VersionItem, CurrentVersion, Array.Empty<SaveMigrationStep>());
+
         public static IReadOnlyList<string> ItemNames { get; } = new[] { VersionItem, StarsItem, BestCoinsItem };
 
         public static IReadOnlyList<string> BestCoinsItemNames { get; } = new[] { StageItem, CoinsItem };
@@ -60,13 +62,8 @@ namespace Action3D.Core
             var source = ServerDataJson.SourceOf(sourceName, _kind);
             try
             {
-                var root = new ServerDataJson.Fields(source, _kind, ServerDataJson.ParseDocument(text, source, _kind), string.Empty, ItemNames);
-                var version = root.ToInt(VersionItem, root.Require(VersionItem));
-                if (version != CurrentVersion)
-                {
-                    throw root.Rejected(VersionItem, "is " + version + ", but only version " + CurrentVersion + " can be read");
-                }
-
+                var document = _migration.Upgrade(ServerDataJson.ParseDocument(text, source, _kind), text, source, _kind);
+                var root = new ServerDataJson.Fields(source, _kind, document, string.Empty, ItemNames);
                 root.Require(StarsItem);
                 var stars = SpecJsonReader.ReadStrings(root, StarsItem);
                 var seen = new HashSet<string>(StringComparer.Ordinal);
