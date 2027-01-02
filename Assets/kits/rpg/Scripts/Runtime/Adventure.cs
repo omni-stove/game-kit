@@ -28,9 +28,6 @@ namespace Rpg.Runtime
         [SerializeField]
         private AdventureKeys _keys = new AdventureKeys();
 
-        [SerializeField]
-        private ScreenSounds _sounds = new ScreenSounds();
-
         [SerializeField, Tooltip("タイトル・セーブとロードの一覧・全滅・クリアの部品の Prefab (ListMenuView を持つ)。空ならキットの仮の部品を OnGUI で描く")]
         private AssetOverride<ListMenuView> _viewPrefab;
 
@@ -44,7 +41,6 @@ namespace Rpg.Runtime
         private int _seed;
 
         private Bootstrap _bootstrap;
-        private AudioSource _audio;
         private TextLookup _text = new TextLookup(null);
 
         // 今つないでいるゲームとフィールド。新しいゲームに替わったら知らせを付け替える。
@@ -68,8 +64,6 @@ namespace Rpg.Runtime
         public ScreenControls Controls { get; private set; }
 
         public AdventureKeys Keys => _keys;
-
-        public ScreenSounds Sounds => _sounds;
 
         public TextLookup Text => _text;
 
@@ -154,8 +148,10 @@ namespace Rpg.Runtime
             }
 
             bootstrap.TicksItself = false;
-            EnsureAudio();
             EnsureScreens();
+            _battle.Use(bootstrap.Sounds, bootstrap.Feedback, bootstrap.Music);
+            _menuScreen.Use(bootstrap.Sounds);
+            _menuScreen.SettingsOpener = bootstrap.CanOpenSettings ? (Func<bool>)bootstrap.OpenSettings : null;
             _battle.Closed -= OnBattleClosed;
             _battle.Closed += OnBattleClosed;
             _menuScreen.Closed -= OnMenuClosed;
@@ -178,6 +174,17 @@ namespace Rpg.Runtime
             if (float.IsNaN(deltaSeconds) || float.IsInfinity(deltaSeconds) || deltaSeconds < 0f)
             {
                 throw new ArgumentOutOfRangeException(nameof(deltaSeconds), deltaSeconds, "deltaSeconds must be finite and not negative");
+            }
+
+            if (Bootstrap.HoldWhilePaused())
+            {
+                return;
+            }
+
+            // ポーズを閉じた押下 (Esc・決定) で、メニューを開いたり一覧を決めたりしない。フィールドの押下はブートストラップが捨てる。
+            if (Bootstrap.IsResuming)
+            {
+                screen = null;
             }
 
             if (Page != SystemPage.Closed)
@@ -439,12 +446,9 @@ namespace Rpg.Runtime
             _menuScreen.Use(_text);
         }
 
-        private void EnsureAudio()
+        private void PlaySound(string key)
         {
-            if (_audio == null)
-            {
-                _audio = ScreenSounds.NewSource(gameObject);
-            }
+            SoundKeys.Play(Bootstrap.Sounds, key);
         }
 
         private T NewChild<T>(string name)

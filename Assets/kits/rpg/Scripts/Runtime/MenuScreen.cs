@@ -15,9 +15,6 @@ namespace Rpg.Runtime
     public sealed partial class MenuScreen : MonoBehaviour
     {
         [SerializeField]
-        private ScreenSounds _sounds = new ScreenSounds();
-
-        [SerializeField]
         private ScreenKeys _keys = new ScreenKeys();
 
         [SerializeField, Tooltip("メニューの画面の部品の Prefab (MenuView を持つ)。空ならキットの仮の部品を OnGUI で描く")]
@@ -25,7 +22,8 @@ namespace Rpg.Runtime
 
         private readonly List<ListMenuRow> _rows = new List<ListMenuRow>();
         private readonly List<string> _rowIds = new List<string>();
-        private AudioSource _audio;
+        private SoundPlayer _sounds;
+        private Func<bool> _settingsOpener;
         private MenuView _view;
         private TextLookup _text = new TextLookup(null);
         private bool _dirty;
@@ -52,7 +50,19 @@ namespace Rpg.Runtime
         // 最後の操作の結果の文
         public string Message { get; private set; } = string.Empty;
 
-        public ScreenSounds Sounds => _sounds;
+        // null なら鳴らさない。
+        public SoundPlayer Sounds => _sounds;
+
+        // 設定の画面を開き、開けたら true を返す。null なら一番上の一覧に「設定」の行を出さない。
+        public Func<bool> SettingsOpener
+        {
+            get => _settingsOpener;
+            set
+            {
+                _settingsOpener = value;
+                Rebuild();
+            }
+        }
 
         public ScreenKeys Keys => _keys;
 
@@ -100,6 +110,12 @@ namespace Rpg.Runtime
             Rebuild();
         }
 
+        // フィールドと戦闘と同じ SoundPlayer を渡す。null なら鳴らさない。
+        public void Use(SoundPlayer sounds)
+        {
+            _sounds = sounds;
+        }
+
         // メニューが開いたら見せ、閉じたら隠す。Begin の時点で開いていれば、そこから見せる。
         public void Begin(Game game, MenuMode mode)
         {
@@ -121,7 +137,6 @@ namespace Rpg.Runtime
             End();
             Game = game;
             Mode = mode;
-            EnsureAudio();
             game.Modes.Changed += OnModeChanged;
             mode.FacilityChanged += OnFacilityChanged;
             if (mode.IsOpen)
@@ -209,7 +224,7 @@ namespace Rpg.Runtime
                 MemberIndex = Selected;
             }
 
-            _sounds.Cursor.Play(_audio);
+            PlaySound(SoundKeys.Cursor);
         }
 
         // ステータス・装備・店の品揃えでは、左右で見ている仲間を替える。
@@ -227,7 +242,7 @@ namespace Rpg.Runtime
             }
 
             MemberIndex = MenuFocus.Move(MemberIndex, step, count);
-            _sounds.Cursor.Play(_audio);
+            PlaySound(SoundKeys.Cursor);
             if (Page == MenuPage.Status)
             {
                 Go(MenuPage.Status, MemberIndex);
@@ -240,7 +255,7 @@ namespace Rpg.Runtime
 
         private void CloseMenu()
         {
-            _sounds.Cancel.Play(_audio);
+            PlaySound(SoundKeys.Cancel);
             if (Mode.Close() != ModeSwitchResult.Switched)
             {
                 // モードの切り替えが断られても画面だけは閉じ、操作を受けられないまま開いて見えることを避ける。
@@ -363,7 +378,7 @@ namespace Rpg.Runtime
 
         private void Feedback(bool done, string group, Enum result)
         {
-            (done ? _sounds.Done : _sounds.Refuse).Play(_audio);
+            PlaySound(done ? SoundKeys.Done : SoundKeys.Refuse);
             Message = _text.Get(_keys.Result(group, result));
             _dirty = true;
         }
@@ -373,12 +388,9 @@ namespace Rpg.Runtime
             End();
         }
 
-        private void EnsureAudio()
+        private void PlaySound(string key)
         {
-            if (_audio == null)
-            {
-                _audio = ScreenSounds.NewSource(gameObject);
-            }
+            SoundKeys.Play(_sounds, key);
         }
 
         private static string Number(long value)

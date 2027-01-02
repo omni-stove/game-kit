@@ -1,0 +1,22 @@
+{
+    "maxVoices": 16,
+    "sounds": [
+        { "key": "footstep", "clips": ["footstep"], "volume": 0.6, "pitchJitter": 0.05, "maxVoices": 2, "minIntervalSeconds": 0.08 },
+        { "key": "bump", "clips": ["bump"], "maxVoices": 1, "minIntervalSeconds": 0.15 },
+        { "key": "advance", "clips": ["advance"], "maxVoices": 1, "minIntervalSeconds": 0.05 },
+        { "key": "choose", "clips": ["choose"], "priority": 1 },
+        { "key": "chest", "clips": ["chest"], "priority": 1 },
+        { "key": "encounter", "clips": ["encounter"], "priority": 2 },
+        { "key": "cursor", "clips": ["cursor"], "maxVoices": 2, "minIntervalSeconds": 0.04 },
+        { "key": "confirm", "clips": ["confirm"], "maxVoices": 2 },
+        { "key": "cancel", "clips": ["cancel"], "maxVoices": 2 },
+        { "key": "refuse", "clips": ["refuse"], "maxVoices": 1, "minIntervalSeconds": 0.1 },
+        { "key": "done", "clips": ["done"], "priority": 1 },
+        { "key": "attack", "clips": ["attack"], "pitchJitter": 0.04, "maxVoices": 2, "minIntervalSeconds": 0.03 },
+        { "key": "hit", "clips": ["hit"], "volumeJitter": 0.1, "pitchJitter": 0.05, "maxVoices": 3, "minIntervalSeconds": 0.03 },
+        { "key": "heal", "clips": ["heal"], "maxVoices": 2, "minIntervalSeconds": 0.03 },
+        { "key": "defeat", "clips": ["defeat"], "maxVoices": 2, "priority": 1 },
+        { "key": "victory", "clips": ["victory"], "priority": 2 },
+        { "key": "levelUp", "clips": ["levelUp"], "priority": 2 }
+    ]
+}

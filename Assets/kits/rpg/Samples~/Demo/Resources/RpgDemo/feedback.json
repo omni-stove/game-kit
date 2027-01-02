@@ -1,0 +1,7 @@
+{
+    "feedbacks": [
+        { "key": "hit", "rumble": { "low": 0.25, "high": 0.45, "seconds": 0.12 } },
+        { "key": "defeat", "rumble": { "low": 0.5, "high": 0.3, "seconds": 0.25 } },
+        { "key": "encounter", "rumble": { "low": 0.7, "high": 0.5, "seconds": 0.4 } }
+    ]
+}
