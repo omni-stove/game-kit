@@ -98,6 +98,17 @@ namespace GameKit.Runtime.Tests
         }
 
         [Test]
+        public void AnAlreadyHeldPushDoesNotMoveTheFirstChoice()
+        {
+            _presenter.Handle(Vector2.down, false, false);
+
+            _dialog.Open(Request(true), _answers.Add);
+
+            Assert.That(_presenter.Handle(Vector2.down, false, false), Is.False);
+            Assert.That(_view.Selected, Is.EqualTo(ConfirmAnswer.No));
+        }
+
+        [Test]
         public void TheBackButtonAnswersNo()
         {
             _dialog.Open(Request(false), _answers.Add);
@@ -172,6 +183,8 @@ namespace GameKit.Runtime.Tests
             var no = StandInConfirmDialogView.AnswerRect(_bounds, ConfirmAnswer.No).center;
 
             Assert.That(_view.Current.AcceptsInput, Is.False);
+            Assert.That(_view.HandlePointer(_bounds, EventType.MouseDown, no), Is.False, "the press reaches the screen above");
+            Assert.That(_view.HandlePointer(_bounds, EventType.MouseUp, no), Is.False, "the release reaches the screen above");
             _view.HandlePointer(_bounds, EventType.MouseDown, no);
             _view.HandlePointer(_bounds, EventType.MouseUp, no);
 

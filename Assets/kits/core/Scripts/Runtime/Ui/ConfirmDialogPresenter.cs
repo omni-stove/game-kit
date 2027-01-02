@@ -16,8 +16,7 @@ namespace GameKit.Runtime
         private readonly Func<ConfirmDialogView> _createView;
         private ConfirmDialogView _view;
         private TextLookup _text = new TextLookup(null);
-        private int _heldStep;
-        private bool _shown;
+        private int _heldStep;        private bool _shown;
         private bool _disposed;
 
         // createView は部品が要るときに 1 度だけ呼ぶ。ダイアログを 1 度も開かなければ部品を作らない。
@@ -167,7 +166,7 @@ namespace GameKit.Runtime
 
         private void OnOpened(ConfirmRequest request)
         {
-            _heldStep = 0;
+            // _heldStep を戻さないのは、開く前から倒していた向きを、ニュートラルに戻るまで新しい入力として扱わないため。
             Show();
         }
 

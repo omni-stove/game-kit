@@ -5,7 +5,9 @@ namespace GameKit.Core
 {
     // 開いている画面を Id で積む。入力を受けるのはいちばん上の画面だけにし、下の画面を見せるかは積んだ画面ごとに決める。
     // 画面の中身 (見た目・文・行) は持たない。どの画面を出し入れするかは Changed を受けたゲームの側が決める。
+#pragma warning disable CA1711 // 積み戻しそのものを表す名前で、System.Collections.Stack の派生ではない
     public sealed class ScreenStack
+#pragma warning restore CA1711
     {
         private readonly List<ScreenStackEntry> _entries = new List<ScreenStackEntry>();
 

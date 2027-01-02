@@ -137,13 +137,24 @@ namespace GameKit.Runtime
 
                     return false;
                 case EventType.MouseDown:
+                    // 上に別の画面が積まれている間は、その画面がクリックできるようイベントを下へ流す。
+                    if (!_state.AcceptsInput)
+                    {
+                        return false;
+                    }
+
                     _pressed = true;
                     return true;
                 case EventType.MouseUp:
-                    // ダイアログを開いた押し下げの離しで、すぐに答えたり閉じたりしないよう、開いてから押したものだけを受ける。
-                    if (!_pressed || !_state.AcceptsInput)
+                    if (!_state.AcceptsInput)
                     {
                         _pressed = false;
+                        return false;
+                    }
+
+                    // ダイアログを開いた押し下げの離しで、すぐに答えたり閉じたりしないよう、開いてから押したものだけを受ける。
+                    if (!_pressed)
+                    {
                         return true;
                     }
 
