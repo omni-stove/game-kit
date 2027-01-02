@@ -18,7 +18,8 @@ namespace GameKit.Core
             ControlValue control = ControlValue.MouseSensitivity,
             AccessibilityValue accessibilityValue = AccessibilityValue.SubtitleSize,
             SettingsMenuToggle toggle = SettingsMenuToggle.InvertLookY,
-            RebindSlot slot = default)
+            RebindSlot slot = default,
+            bool irreversible = false)
         {
             Id = CheckKey(id, nameof(id));
             LabelKey = CheckKey(labelKey, nameof(labelKey));
@@ -30,6 +31,7 @@ namespace GameKit.Core
             AccessibilityValue = accessibilityValue;
             ToggleValue = toggle;
             Slot = slot;
+            Irreversible = irreversible;
         }
 
         public string Id { get; }
@@ -51,6 +53,9 @@ namespace GameKit.Core
         public SettingsMenuToggle ToggleValue { get; }
 
         public RebindSlot Slot { get; }
+
+        // 命令 (Command) の項目だけが true になりうる。タイトルへ戻る・終了のように取り返しがつかない命令で、画面は確かめてから決定する。
+        public bool Irreversible { get; }
 
         public bool IsValue => Kind == SettingsMenuItemKind.Volume || Kind == SettingsMenuItemKind.Control || Kind == SettingsMenuItemKind.Accessibility;
 
@@ -120,6 +125,11 @@ namespace GameKit.Core
         public static SettingsMenuItem Command(string id, string labelKey)
         {
             return new SettingsMenuItem(id, labelKey, SettingsMenuItemKind.Command, 0);
+        }
+
+        public static SettingsMenuItem Command(string id, string labelKey, bool irreversible)
+        {
+            return new SettingsMenuItem(id, labelKey, SettingsMenuItemKind.Command, 0, irreversible: irreversible);
         }
 
         // 機器はキーに入れない。同じ操作のキーボードとゲームパッドの行は同じ名前で出し、機器の違いは UI が Slot.Device から示すため。

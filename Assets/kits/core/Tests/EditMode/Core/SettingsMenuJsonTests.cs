@@ -11,7 +11,7 @@ namespace GameKit.Core.Tests
         private static readonly string[] _hero = { "Hero" };
         private static readonly string[] _heroPause = { "Hero/Pause" };
         private static readonly string[] _go = { "go" };
-        private static readonly string[] _entryItemNames = { "id", "labelKey", "kind", "target", "step" };
+        private static readonly string[] _entryItemNames = { "id", "labelKey", "kind", "target", "step", "irreversible" };
 
         [Test]
         public void ReadsTheOrderStepsAndTargetsOfAPage()
@@ -81,6 +81,34 @@ namespace GameKit.Core.Tests
             Assert.That(items[2].ToggleValue, Is.EqualTo(SettingsMenuToggle.InvertLookY));
             Assert.That(items[3].Page, Is.EqualTo(SettingsMenuPage.Bindings));
             Assert.That(items[4].Kind, Is.EqualTo(SettingsMenuItemKind.Command));
+        }
+
+        [Test]
+        public void OnlyTheCommandsMarkedIrreversibleAskFirst()
+        {
+            var spec = SettingsMenuJson.Parse(Page(
+                "{\"id\": \"toTitle\", \"labelKey\": \"menu.toTitle\", \"kind\": \"Command\", \"irreversible\": true}," +
+                "{\"id\": \"photo\", \"labelKey\": \"menu.photo\", \"kind\": \"Command\", \"irreversible\": false}," +
+                "{\"id\": \"help\", \"labelKey\": \"menu.help\", \"kind\": \"Command\"}"), _source);
+
+            var items = spec.PageOf(SettingsMenuPage.Pause).Items;
+            Assert.That(items[0].Irreversible, Is.True);
+            Assert.That(items[1].Irreversible, Is.False);
+            Assert.That(items[2].Irreversible, Is.False, "leaving the mark out runs the command at once, as before");
+        }
+
+        [Test]
+        public void TheIrreversibleMarkIsOnlyForCommands()
+        {
+            Assert.That(
+                Reject(Page("{\"id\": \"a\", \"labelKey\": \"k\", \"kind\": \"Resume\", \"irreversible\": true}")).Item,
+                Is.EqualTo("pages[0].items[0].irreversible"));
+            Assert.That(
+                Reject(Page("{\"id\": \"a\", \"labelKey\": \"k\", \"kind\": \"Volume\", \"target\": \"Master\", \"irreversible\": false}")).Item,
+                Is.EqualTo("pages[0].items[0].irreversible"));
+            Assert.That(
+                Reject(Page("{\"id\": \"a\", \"labelKey\": \"k\", \"kind\": \"Command\", \"irreversible\": \"yes\"}")).Item,
+                Is.EqualTo("pages[0].items[0].irreversible"));
         }
 
         [Test]

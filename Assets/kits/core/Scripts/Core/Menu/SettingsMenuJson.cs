@@ -18,6 +18,7 @@ namespace GameKit.Core
         public const string KindItem = "kind";
         public const string TargetItem = "target";
         public const string StepItem = "step";
+        public const string IrreversibleItem = "irreversible";
 
         private const string _kind = "settings menu JSON";
 
@@ -26,7 +27,7 @@ namespace GameKit.Core
 
         public static IReadOnlyList<string> PageItemNames { get; } = new[] { PageItem, ItemsItem };
 
-        public static IReadOnlyList<string> EntryItemNames { get; } = new[] { IdItem, LabelKeyItem, KindItem, TargetItem, StepItem };
+        public static IReadOnlyList<string> EntryItemNames { get; } = new[] { IdItem, LabelKeyItem, KindItem, TargetItem, StepItem, IrreversibleItem };
 
         public static SettingsMenuSpec Parse(string text, string sourceName)
         {
@@ -52,6 +53,12 @@ namespace GameKit.Core
             var id = SpecJsonReader.RequireText(fields, IdItem);
             var labelKey = SpecJsonReader.RequireText(fields, LabelKeyItem);
             var kind = fields.ToEnum<SettingsMenuItemKind>(fields.ItemPath(KindItem), fields.Require(KindItem));
+            if (kind != SettingsMenuItemKind.Command && fields.Has(IrreversibleItem))
+            {
+                throw fields.Rejected(
+                    fields.ItemPath(IrreversibleItem), "only a " + nameof(SettingsMenuItemKind.Command) + " item asks before it runs; leave the item out");
+            }
+
             switch (kind)
             {
                 case SettingsMenuItemKind.Open:
@@ -90,7 +97,7 @@ namespace GameKit.Core
                 case SettingsMenuItemKind.Back:
                     return SettingsMenuItem.Back(id, labelKey);
                 default:
-                    return SettingsMenuItem.Command(id, labelKey);
+                    return SettingsMenuItem.Command(id, labelKey, fields.ReadBool(IrreversibleItem, false));
             }
         }
 
