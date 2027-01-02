@@ -40,6 +40,11 @@ namespace Action3D.Tests
             // Edit Mode では AddComponent で Awake が走らないので、読み込みも音の用意もここでは起きない。
             _bootstrap = new GameObject("Action3DBootstrapTest").AddComponent<Bootstrap>();
             _made.Add(_bootstrap.gameObject);
+
+            // 既定の Resources 読み込みに落ちると、他のキットの scene-transition.json を拾って SceneTransitionRunner を作ってしまう。
+            var kitHost = _bootstrap.gameObject.AddComponent<KitHost>();
+            kitHost.ResourceReader = _ => null;
+            kitHost.HasTouchscreen = () => false;
         }
 
         [TearDown]
@@ -57,6 +62,18 @@ namespace Action3D.Tests
                 {
                     Object.DestroyImmediate(_bootstrap.View.gameObject);
                 }
+
+                // Edit Mode では OnDestroy が走らないので、KitHost が全体へ入れたポーズと機器の聞き取りをここで外す。
+                var host = _bootstrap.GetComponent<KitHost>();
+                if (host != null)
+                {
+                    typeof(KitHost).GetMethod("Release", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(host, null);
+                }
+            }
+
+            foreach (var runner in Object.FindObjectsByType<SceneTransitionRunner>(FindObjectsSortMode.None))
+            {
+                Object.DestroyImmediate(runner.gameObject);
             }
 
             foreach (var made in _made)
@@ -79,7 +96,8 @@ namespace Action3D.Tests
         [Test]
         public void EveryPathIsADistinctFileInTheKitFolderAndIsThere()
         {
-            var paths = _contentPaths.Append(ResourcePaths.CameraPath).Append(ResourcePaths.InputActionsPath).Append(ResourcePaths.FeedbackPath).ToArray();
+            var paths = _contentPaths.Append(ResourcePaths.CameraPath).Append(ResourcePaths.InputActionsPath).Append(ResourcePaths.FeedbackPath)
+                .Append(ResourcePaths.SoundsPath).Append(ResourcePaths.TouchControlsPath).ToArray();
 
             Assert.That(paths, Is.Unique);
             foreach (var path in paths)
@@ -239,6 +257,83 @@ namespace Action3D.Tests
         }
 
         [Test]
+        public void WithNoReferenceSetTheSoundsAreTheKitJsonWithEveryKey()
+        {
+            var problems = new List<string>();
+
+            var sounds = _bootstrap.ReadSounds(problems);
+
+            Assert.That(problems, Is.Empty);
+            Assert.That(sounds.Sounds.Select(s => s.Key), Is.EquivalentTo(SoundKeys.All));
+        }
+
+        [Test]
+        public void EveryFeedbackRowThatPlaysASoundNamesAKeyInTheKitSounds()
+        {
+            var problems = new List<string>();
+
+            var feedback = _bootstrap.ReadFeedback(problems);
+            var sounds = _bootstrap.ReadSounds(problems);
+
+            Assert.That(problems, Is.Empty);
+            foreach (var entry in feedback.Feedbacks.Where(f => f.HasSound))
+            {
+                Assert.That(sounds.Find(entry.Sound), Is.Not.Null, entry.Key);
+                Assert.That(SoundKeys.All, Has.Member(entry.Sound), entry.Key);
+            }
+        }
+
+        [Test]
+        public void ASetSoundJsonIsReadInsteadOfResources()
+        {
+            Set("_soundJson", Text("custom-sounds", "{ \"maxVoices\": 4, \"sounds\": [ { \"key\": \"jump\", \"volume\": 0.5 } ] }"));
+            var problems = new List<string>();
+
+            var sounds = _bootstrap.ReadSounds(problems);
+
+            Assert.That(problems, Is.Empty);
+            Assert.That(sounds.MaxVoices, Is.EqualTo(4));
+            Assert.That(sounds.Sounds, Has.Count.EqualTo(1));
+            Assert.That(sounds.Find(SoundKeys.Jump).Volume, Is.EqualTo(0.5f));
+            Assert.That(_bootstrap.Files[ResourcePaths.SoundsFile].name, Is.EqualTo("custom-sounds"));
+        }
+
+        [Test]
+        public void ASoundJsonThatCannotBeReadPlaysOnlyTheCatalogClipsAndIsReported()
+        {
+            Set("_soundJson", Text("broken-sounds", "{ \"sounds\": [ { \"key\": \"coin\", \"volume\": 3 } ] }"));
+            var problems = new List<string>();
+
+            var sounds = _bootstrap.ReadSounds(problems);
+
+            Assert.That(sounds, Is.SameAs(GameKit.Core.SoundSpec.Default));
+            Assert.That(problems, Has.Count.EqualTo(1));
+            Assert.That(problems[0], Does.StartWith(Log.Tag).And.Contain("broken-sounds"));
+        }
+
+        [Test]
+        public void AMissingSoundJsonIsNamedByItsResourcesPath()
+        {
+            var problems = new List<string>();
+
+            var sounds = Bootstrap.LoadSounds((TextAsset)null, problems);
+
+            Assert.That(sounds, Is.SameAs(GameKit.Core.SoundSpec.Default));
+            Assert.That(problems, Is.EqualTo(new[] { "[Action3D] no 'Resources/" + ResourcePaths.SoundsPath + ".json' was found; using the built-in defaults" }));
+            Assert.Throws<ArgumentNullException>(() => Bootstrap.LoadSounds((DataFileSet)null, problems));
+        }
+
+        [Test]
+        public void TheKitTouchControlsUseOnlyActionsOfTheKitControls()
+        {
+            var touch = Resources.Load<TextAsset>(ResourcePaths.TouchControlsPath);
+            var spec = GameKit.Core.TouchControlsJson.Parse(touch.text, touch.name);
+
+            Assert.That(spec.Sticks.Select(s => s.Action), Is.EqualTo(new[] { Controls.MoveAction, Controls.LookAction }));
+            Assert.That(spec.Buttons.Select(b => b.Action), Is.EqualTo(new[] { Controls.JumpAction, Controls.PoundAction, Controls.PauseAction }));
+        }
+
+        [Test]
         public void ANewBootstrapHasNoFilesSet()
         {
             var files = _bootstrap.Files;
@@ -304,6 +399,8 @@ namespace Action3D.Tests
             Assert.That(files[ResourcePaths.CameraFile], Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.CameraPath)));
             Assert.That(files[ResourcePaths.InputActionsFile], Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.InputActionsPath)));
             Assert.That(files[ResourcePaths.FeedbackFile], Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.FeedbackPath)));
+            Assert.That(files[ResourcePaths.SoundsFile], Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.SoundsPath)));
+            Assert.That(files.Contains(ResourcePaths.TouchControlsFile), Is.False, "the kit host holds the touch controls slot");
 
             var missing = ResourcePaths.FilesIn("Action3DNoSuchFolder");
             Assert.That(missing.Names.Select(name => missing[name]), Has.All.Null);
@@ -334,9 +431,11 @@ namespace Action3D.Tests
             Assert.That(look.StageBlocks, Is.Empty);
             Assert.That(look.Enemies, Is.Empty);
 
-            var sounds = _bootstrap.Sounds;
-            Assert.That(sounds.Jump.IsSet || sounds.Pound.IsSet || sounds.Coin.IsSet || sounds.Star.IsSet || sounds.DoorOpened.IsSet
-                || sounds.Stomp.IsSet || sounds.Hurt.IsSet || sounds.Fell.IsSet || sounds.Won.IsSet || sounds.Lost.IsSet, Is.False);
+            Assert.That(_bootstrap.SoundCatalog, Is.Null);
+            Assert.That(_bootstrap.MusicCatalog, Is.Null);
+            Assert.That(_bootstrap.Host, Is.Null, "the kit host is made in Awake");
+            Assert.That(_bootstrap.Sounds, Is.Null);
+            Assert.That(_bootstrap.Music, Is.Null);
         }
 
         [Test]
@@ -355,15 +454,107 @@ namespace Action3D.Tests
         }
 
         [Test]
-        public void AClipSetOnTheBootstrapIsKeptForItsCueOnly()
+        public void CatalogsSetOnTheBootstrapAreKeptWithTheScene()
         {
-            var clip = AudioClip.Create("CustomJump", 1, 1, 44100, false);
-            _made.Add(clip);
-            Set("_sounds._jump", clip);
+            var sounds = ScriptableObject.CreateInstance<SoundCatalog>();
+            var music = ScriptableObject.CreateInstance<MusicCatalog>();
+            _made.Add(sounds);
+            _made.Add(music);
 
-            Assert.That(_bootstrap.Sounds.Jump.Asset, Is.SameAs(clip));
-            Assert.That(_bootstrap.Sounds.Pound.IsSet, Is.False);
-            Assert.That(_bootstrap.Sounds.Won.IsSet, Is.False);
+            _bootstrap.UseSoundCatalog(sounds);
+            _bootstrap.UseMusicCatalog(music);
+
+            var serialized = new SerializedObject(_bootstrap);
+            Assert.That(serialized.FindProperty("_soundCatalog").objectReferenceValue, Is.SameAs(sounds));
+            Assert.That(serialized.FindProperty("_musicCatalog").objectReferenceValue, Is.SameAs(music));
+            Assert.That(_bootstrap.SoundCatalog, Is.SameAs(sounds));
+            Assert.That(_bootstrap.MusicCatalog, Is.SameAs(music));
+
+            _bootstrap.UseSoundCatalog(null);
+            Assert.That(_bootstrap.SoundCatalog, Is.Null);
+        }
+
+        [Test]
+        public void AwakeHandsTheSoundCatalogAndTheSoundJsonToTheSoundPlayer()
+        {
+            var catalog = ScriptableObject.CreateInstance<SoundCatalog>();
+            _made.Add(catalog);
+            _bootstrap.UseSoundCatalog(catalog);
+            PrepareToPlay();
+
+            Call("Awake");
+
+            Assert.That(_bootstrap.Host, Is.SameAs(_bootstrap.GetComponent<KitHost>()));
+            Assert.That(_bootstrap.Host.IsPrepared, Is.True);
+            Assert.That(_bootstrap.Host.Options.KeyPrefix, Is.EqualTo(Bootstrap.SettingsKeyPrefix));
+            Assert.That(_bootstrap.Sounds, Is.SameAs(_bootstrap.GetComponent<SoundPlayer>()));
+            Assert.That(_bootstrap.Sounds.Catalog, Is.SameAs(catalog));
+            Assert.That(_bootstrap.Sounds.Spec, Is.SameAs(_bootstrap.SoundSpec));
+            Assert.That(_bootstrap.Feedback.Sounds, Is.SameAs(_bootstrap.Sounds), "a feedback row's sound plays on the same player");
+            Assert.That(_bootstrap.Feedback.Spec, Is.SameAs(_bootstrap.FeedbackSpec));
+        }
+
+        [Test]
+        public void AwakeHandsTheMusicCatalogToTheMusicPlayback()
+        {
+            var catalog = ScriptableObject.CreateInstance<MusicCatalog>();
+            _made.Add(catalog);
+            _bootstrap.UseMusicCatalog(catalog);
+            PrepareToPlay();
+
+            Call("Awake");
+
+            Assert.That(_bootstrap.Music, Is.Not.Null);
+            Assert.That(_bootstrap.Music.Catalog, Is.SameAs(catalog));
+        }
+
+        [Test]
+        public void TheGameIsPlayedToTheMatchMusicAndEndsOnTheOutcomeMusic()
+        {
+            PrepareToPlay();
+            Call("Awake");
+            Call("Start");
+
+            Assert.That(_bootstrap.Music.Cue, Is.EqualTo(GameKit.Core.MusicCue.Match));
+            Assert.That(_bootstrap.Music.Area, Is.EqualTo(_bootstrap.Game.Current.Id), "a stage can have its own music");
+
+            Handler("OnEnded", Outcome.Lost);
+            Assert.That(_bootstrap.Music.Cue, Is.EqualTo(GameKit.Core.MusicCue.Defeat));
+
+            _bootstrap.NewGame();
+            Assert.That(_bootstrap.Music.Cue, Is.EqualTo(GameKit.Core.MusicCue.Match));
+
+            Handler("OnEnded", Outcome.Won);
+            Assert.That(_bootstrap.Music.Cue, Is.EqualTo(GameKit.Core.MusicCue.Victory));
+        }
+
+        [Test]
+        public void TouchControlsFollowTheKitLayoutWithTheKitActions()
+        {
+            var host = _bootstrap.GetComponent<KitHost>();
+            host.HasTouchscreen = () => true;
+            PrepareToPlay();
+
+            Call("Awake");
+
+            Assert.That(host.TouchControls, Is.Not.Null);
+            var sticks = host.TouchControls.GetComponentsInChildren<TouchStick>(true);
+            var buttons = host.TouchControls.GetComponentsInChildren<TouchButton>(true);
+            Assert.That(sticks.Select(s => s.ControlId), Is.EqualTo(new[] { "move", "look" }));
+            Assert.That(buttons.Select(b => b.ControlId), Is.EqualTo(new[] { "jump", "pound", "pause" }));
+            Assert.That(sticks.Concat<OnScreenTouchControl>(buttons).Select(c => c.Actions), Has.All.SameAs(_bootstrap.Controls.Actions));
+        }
+
+        [Test]
+        public void WithoutATouchscreenNoTouchControlsAreMade()
+        {
+            var host = _bootstrap.GetComponent<KitHost>();
+            PrepareToPlay();
+
+            Call("Awake");
+
+            Assert.That(host.TouchControls, Is.Null);
+            Assert.That(_bootstrap.GetComponentsInChildren<OnScreenTouchControl>(true), Is.Empty);
         }
 
         [Test]
@@ -447,6 +638,22 @@ namespace Action3D.Tests
         private void Call(string message)
         {
             typeof(Bootstrap).GetMethod(message, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(_bootstrap, null);
+        }
+
+        // Game の出来事を起こすには場面を組む手間が掛かるので、Bootstrap の受け手を直に呼ぶ。
+        private void Handler(string name, params object[] arguments)
+        {
+            var method = typeof(Bootstrap).GetMethod(name, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            Assert.That(method, Is.Not.Null, name);
+            method.Invoke(_bootstrap, arguments);
+        }
+
+        private void PrepareToPlay()
+        {
+            var camera = new GameObject("Action3DBootstrapTestCamera").AddComponent<Camera>();
+            _made.Add(camera.gameObject);
+            _bootstrap.Wire(camera);
+            _bootstrap.UseSaves(new EmptyStorage());
         }
 
         private TextAsset Text(string name, string text)

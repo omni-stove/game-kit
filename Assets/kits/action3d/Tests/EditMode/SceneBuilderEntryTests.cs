@@ -32,11 +32,47 @@ namespace Action3D.Tests
         [Test]
         public void TheKitFilesExist()
         {
-            foreach (var path in new[] { ResourcePaths.TuningPath, ResourcePaths.EnemiesPath, ResourcePaths.StagesPath, ResourcePaths.CameraPath, ResourcePaths.InputActionsPath })
+            foreach (var path in new[]
+            {
+                ResourcePaths.TuningPath, ResourcePaths.EnemiesPath, ResourcePaths.StagesPath, ResourcePaths.CameraPath, ResourcePaths.InputActionsPath,
+                ResourcePaths.FeedbackPath, ResourcePaths.SoundsPath, ResourcePaths.TouchControlsPath,
+            })
             {
                 var file = "Resources/" + path + ".json";
                 Assert.That(File.Exists(Path.Combine(KitFolder(), file)), Is.True, file);
             }
+        }
+
+        [Test]
+        public void TheReadmeNamesTheSoundAndTouchFilesAndMenusThatExist()
+        {
+            var readme = Read("README.md");
+
+            foreach (var path in new[] { ResourcePaths.SoundsPath, ResourcePaths.FeedbackPath, ResourcePaths.TouchControlsPath })
+            {
+                Assert.That(readme, Does.Contain("`Resources/" + path + ".json`"), path);
+            }
+
+            Assert.That(readme, Does.Contain("`Create > GameKit > Sound Catalog`"));
+            Assert.That(readme, Does.Contain("`Create > GameKit > Music Catalog`"));
+            Assert.That(readme, Does.Contain("`Add Component > GameKit > Kit Host`"));
+            Assert.That(MenuOf<GameKit.Runtime.SoundCatalog>(), Is.EqualTo("GameKit/Sound Catalog"));
+            Assert.That(MenuOf<GameKit.Runtime.MusicCatalog>(), Is.EqualTo("GameKit/Music Catalog"));
+            var hostMenu = (UnityEngine.AddComponentMenu)System.Attribute.GetCustomAttribute(typeof(GameKit.Runtime.KitHost), typeof(UnityEngine.AddComponentMenu));
+            Assert.That(hostMenu.componentMenu, Is.EqualTo("GameKit/Kit Host"));
+
+            foreach (var field in new[] { "_soundCatalog", "_soundJson", "_musicCatalog", "_feedback" })
+            {
+                Assert.That(typeof(Bootstrap).GetField(field, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic), Is.Not.Null, field);
+            }
+
+            Assert.That(typeof(GameKit.Runtime.KitHost).GetField("_touchControls", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic), Is.Not.Null);
+        }
+
+        private static string MenuOf<T>()
+        {
+            var menu = (UnityEngine.CreateAssetMenuAttribute)System.Attribute.GetCustomAttribute(typeof(T), typeof(UnityEngine.CreateAssetMenuAttribute));
+            return menu?.menuName;
         }
 
         [Test]
