@@ -338,8 +338,8 @@ namespace RailShooter.Runtime
             }
 
             // 作り手やほかの部品が先に用意した KitHost や、先に置いた部品の JSON は、その設定のまま使う。
-            var soundsPlaced = host.IsPrepared || GetComponent<SoundPlayer>() != null;
-            var feedbackPlaced = host.IsPrepared || GetComponent<FeedbackPlayer>() != null;
+            var soundsPlaced = host.IsPrepared || GetComponent<SoundPlayer>() != null || FindAnyObjectByType<SoundPlayer>() != null;
+            var feedbackPlaced = host.IsPrepared || GetComponent<FeedbackPlayer>() != null || FindAnyObjectByType<FeedbackPlayer>() != null;
             if (!host.IsPrepared)
             {
                 if (hasTouchscreen != null)
