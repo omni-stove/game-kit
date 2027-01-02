@@ -128,6 +128,9 @@ namespace TopDown.Editor
 
             var camera = new GameObject(CameraName).AddComponent<Camera>();
             camera.gameObject.tag = MainCameraTag;
+
+            // 聞き手が無いと、カタログにクリップを入れても効果音と曲が聞こえないので、映すカメラに付ける。
+            camera.gameObject.AddComponent<AudioListener>();
             var spawn = game.Player.Position.ToUnity();
             camera.transform.position = spawn + content.Spec.CameraOffset.ToUnity();
             camera.transform.LookAt(spawn + (Vector3.up * (content.Spec.PlayerHeight * 0.5f)), Vector3.up);
