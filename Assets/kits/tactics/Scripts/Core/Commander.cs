@@ -50,6 +50,9 @@ namespace Tactics.Core
 
         public bool IsAccepting => _game.IsRunning && _game.Phase == Phase.Player;
 
+        // 取り消しの操作で戻せるものがあるか。同じキーを別の操作 (ポーズなど) にも割り当てたとき、どちらにするかを先に決められるようにする。
+        public bool CanCancel => IsAccepting && Mode != CommanderMode.Browse;
+
         public bool InRange(Cell cell)
         {
             return _rangeCells.Contains(cell);

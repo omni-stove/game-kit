@@ -27,6 +27,19 @@ namespace Tactics.Tests
                 Assert.That(controls.Actions.FindControlScheme("Gamepad"), Is.Not.Null, "Gamepad");
                 Assert.That(controls.Read(0.1f), Is.Null, "nothing is pressed while the map is off");
                 Assert.That(controls.ReadRestart(), Is.False);
+                Assert.That(controls.ReadPause(), Is.False);
+            }
+        }
+
+        [Test]
+        public void PauseIsTheActionTheKitHostLooksFor()
+        {
+            Assert.That(Controls.PauseAction, Is.EqualTo(GameKit.Runtime.KitHostOptions.DefaultPauseActionName));
+            Assert.That(Controls.ActionNames, Does.Contain(Controls.PauseAction));
+
+            using (var controls = Controls.Load(ShippedInput(), ShippedRules()))
+            {
+                Assert.That(controls.Pause, Is.SameAs(controls.Actions.FindAction(Controls.MapName + "/" + Controls.PauseAction, true)));
             }
         }
 
@@ -40,7 +53,22 @@ namespace Tactics.Tests
                 AssertBound(controls, Controls.CancelAction, "<Keyboard>/escape", "<Gamepad>/buttonEast");
                 AssertBound(controls, Controls.EndTurnAction, "<Keyboard>/e", "<Gamepad>/buttonNorth");
                 AssertBound(controls, Controls.RestartAction, "<Keyboard>/enter", "<Gamepad>/start");
+
+                // Escape は取り消しと、Start はやり直しと同じキー。どちらにするかはブートストラップが盤と決着を見て決める。
+                AssertBound(controls, Controls.PauseAction, "<Keyboard>/escape", "<Gamepad>/start");
             }
+        }
+
+        [Test]
+        public void RefusesAMapWithoutPause()
+        {
+            var json = ShippedInput()
+                .Replace("\"name\": \"Pause\"", "\"name\": \"Menu\"")
+                .Replace("\"action\": \"Pause\"", "\"action\": \"Menu\"");
+
+            var error = Assert.Throws<ArgumentException>(() => Controls.Load(json, RulesSpec.Default));
+
+            Assert.That(error.Message, Does.Contain(Controls.PauseAction));
         }
 
         [Test]

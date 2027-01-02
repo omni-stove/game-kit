@@ -1,0 +1,13 @@
+{
+  "sticks": [
+    { "id": "move", "action": "Brawler/Move", "x": 0.16, "y": 0.26, "radius": 0.13 }
+  ],
+  "buttons": [
+    { "id": "attack", "action": "Brawler/Attack", "x": 0.78, "y": 0.2, "radius": 0.08 },
+    { "id": "jump", "action": "Brawler/Jump", "x": 0.9, "y": 0.32, "radius": 0.07 },
+    { "id": "grab", "action": "Brawler/Grab", "x": 0.66, "y": 0.28, "radius": 0.06 },
+    { "id": "special", "action": "Brawler/Special", "x": 0.8, "y": 0.44, "radius": 0.06 },
+    { "id": "run", "action": "Brawler/Run", "x": 0.92, "y": 0.12, "radius": 0.05 },
+    { "id": "start", "action": "Brawler/Pause", "x": 0.93, "y": 0.9, "radius": 0.045 }
+  ]
+}

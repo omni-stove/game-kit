@@ -1,0 +1,15 @@
+{
+  "maxVoices": 16,
+  "sounds": [
+    { "key": "confirm", "volume": 0.7 },
+    { "key": "cancel", "volume": 0.7 },
+    { "key": "cursor", "volume": 0.4, "maxVoices": 1, "minIntervalSeconds": 0.06 },
+    { "key": "move", "volume": 0.7, "maxVoices": 2 },
+    { "key": "attack", "volumeJitter": 0.1, "maxVoices": 2, "minIntervalSeconds": 0.05 },
+    { "key": "hit", "pitchJitter": 0.08, "maxVoices": 2, "minIntervalSeconds": 0.05 },
+    { "key": "killed", "maxVoices": 2 },
+    { "key": "turnStarted", "volume": 0.9, "maxVoices": 1 },
+    { "key": "won", "priority": 10 },
+    { "key": "lost", "priority": 10 }
+  ]
+}

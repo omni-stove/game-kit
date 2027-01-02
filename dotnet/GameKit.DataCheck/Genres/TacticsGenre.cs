@@ -5,7 +5,11 @@ namespace GameKit.DataCheck
 {
     public sealed class TacticsGenre : Genre
     {
-        private static readonly string[] _files = { "rules", "terrain", "units", "ai", "map" };
+        private static readonly string[] _files =
+        {
+            "rules", "terrain", "units", "ai", "map", KitReaders.SoundsFile, KitReaders.FeedbackFile, KitReaders.TouchControlsFile,
+        };
+
         private static readonly string[] _unchecked = { KitReaders.InputActionsFile };
 
         public TacticsGenre()
@@ -17,6 +21,13 @@ namespace GameKit.DataCheck
         {
             _ = TacticsKit.ContentJson.Read(
                 folder.Source("rules"), folder.Source("terrain"), folder.Source("units"), folder.Source("ai"), folder.Source("map"), problems);
+
+            var feedbackSource = folder.Source(KitReaders.FeedbackFile);
+            var soundsSource = folder.Source(KitReaders.SoundsFile);
+            var feedback = KitReaders.Feedback(feedbackSource, Tag, problems);
+            var sounds = KitReaders.Sounds(soundsSource, Tag, problems);
+            KitReaders.FeedbackSounds(feedback, feedbackSource, sounds, soundsSource, Tag, problems);
+            KitReaders.TouchControls(folder.Source(KitReaders.TouchControlsFile), Tag, problems);
         }
     }
 }
