@@ -109,7 +109,11 @@ namespace Rpg.Samples.Demo.Tests
                 Assert.That(wired.Get(file), Is.SameAs(data.Get(file)), file.ToString());
             }
 
-            Assert.That(wired[DataFiles.InputActionsFile], Is.SameAs(data[DataFiles.InputActionsFile]));
+            foreach (var name in new[] { DataFiles.InputActionsFile, DataFiles.SoundsFile, DataFiles.FeedbackFile, DataFiles.TouchControlsFile })
+            {
+                Assert.That(wired[name], Is.SameAs(data[name]), name);
+            }
+
             foreach (var name in new[] { DataFiles.ScreenInputFile, DataFiles.MenuFile, DataFiles.StringsFile, DataFiles.SaveSlotsFile })
             {
                 Assert.That(adventure.Data[name], Is.SameAs(data[name]), name);

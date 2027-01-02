@@ -16,9 +16,6 @@ namespace Rpg.Runtime
         private BattleLook _look = new BattleLook();
 
         [SerializeField]
-        private ScreenSounds _sounds = new ScreenSounds();
-
-        [SerializeField]
         private ScreenKeys _keys = new ScreenKeys();
 
         [SerializeField, Tooltip("戦闘の画面の部品の Prefab (BattleView を持つ)。空ならキットの仮の部品を OnGUI で描く")]
@@ -27,8 +24,9 @@ namespace Rpg.Runtime
         [SerializeField, Tooltip("敵を映すカメラ。空なら Main Camera を使い、それも無ければ作る")]
         private Camera _camera;
 
-        private AudioSource _audio;
-        private AudioSource _music;
+        private SoundPlayer _sounds;
+        private FeedbackPlayer _feedback;
+        private MusicPlayback _music;
         private BattleView _view;
         private BattleStage _stage;
         private TextLookup _text = new TextLookup(null);
@@ -49,7 +47,12 @@ namespace Rpg.Runtime
 
         public BattleLook Look => _look;
 
-        public ScreenSounds Sounds => _sounds;
+        // どれも null なら鳴らさず揺らさない。
+        public SoundPlayer Sounds => _sounds;
+
+        public FeedbackPlayer Feedback => _feedback;
+
+        public MusicPlayback Music => _music;
 
         public ScreenKeys Keys => _keys;
 
@@ -104,6 +107,14 @@ namespace Rpg.Runtime
             _camera = camera;
         }
 
+        // フィールドとメニューと同じ SoundPlayer と、被弾・撃破の振動と、勝ったときの曲を鳴らす部品を渡す。戦闘の間の曲はブートストラップが替える。
+        public void Use(SoundPlayer sounds, FeedbackPlayer feedback, MusicPlayback music)
+        {
+            _sounds = sounds;
+            _feedback = feedback;
+            _music = music;
+        }
+
         // モードが戦闘を始めたら見せ、終えたら隠す。Begin の時点で戦闘の途中なら、その戦闘から見せる。
         public void Begin(Game game, BattleMode mode)
         {
@@ -120,7 +131,6 @@ namespace Rpg.Runtime
             End();
             Game = game;
             Mode = mode;
-            EnsureAudio();
             EnsureCamera();
             EnsureStage();
             mode.Started += OnStarted;
@@ -208,7 +218,7 @@ namespace Rpg.Runtime
         private void Close()
         {
             var battle = Battle;
-            _sounds.Confirm.Play(_audio);
+            PlaySound(SoundKeys.Confirm);
             if (Game.Modes.Current == ModeKind.Battle)
             {
                 Game.EndBattle();
@@ -246,7 +256,6 @@ namespace Rpg.Runtime
             EnsureStage();
             _stage.Aim(_camera);
             _stage.Show(battle.TroopBattlers);
-            _sounds.BattleMusic.Loop(_music);
             ResetPlayback();
             Message = _text.Format(_keys.Appeared, NameOf(battle.Troop.NameKey, battle.Troop.Id));
             NextChooser();
@@ -272,11 +281,6 @@ namespace Rpg.Runtime
             if (_stage != null)
             {
                 _stage.Clear();
-            }
-
-            if (_music != null)
-            {
-                _music.Stop();
             }
 
             if (_view != null)
@@ -447,18 +451,9 @@ namespace Rpg.Runtime
             }
         }
 
-        // 効果音と BGM を分けるのは、BGM の止めや差し替えで鳴っている効果音を切らないため。
-        private void EnsureAudio()
+        private void PlaySound(string key)
         {
-            if (_audio == null)
-            {
-                _audio = ScreenSounds.NewSource(gameObject);
-            }
-
-            if (_music == null)
-            {
-                _music = ScreenSounds.NewSource(gameObject);
-            }
+            SoundKeys.Play(_sounds, key);
         }
     }
 }

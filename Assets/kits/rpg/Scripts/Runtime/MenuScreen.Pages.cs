@@ -13,6 +13,7 @@ namespace Rpg.Runtime
         public const string ShopRow = "shop";
         public const string InnRow = "inn";
         public const string CloseRow = "close";
+        public const string SettingsRow = "settings";
         public const string BuyRow = "buy";
         public const string SellRow = "sell";
         public const string StayRow = "stay";
@@ -43,6 +44,11 @@ namespace Rpg.Runtime
                     if (Mode.Inn != null)
                     {
                         AddRow(InnRow, _text.Get(_keys.Inn));
+                    }
+
+                    if (SettingsOpener != null)
+                    {
+                        AddRow(SettingsRow, _text.Get(_keys.Settings));
                     }
 
                     AddRow(CloseRow, _text.Get(_keys.Close));
@@ -166,7 +172,7 @@ namespace Rpg.Runtime
 
             if (!_rows[Selected].Enabled)
             {
-                _sounds.Refuse.Play(_audio);
+                PlaySound(SoundKeys.Refuse);
                 return;
             }
 
@@ -178,7 +184,7 @@ namespace Rpg.Runtime
                     break;
                 case MenuPage.Gear:
                     SlotId = id;
-                    _sounds.Confirm.Play(_audio);
+                    PlaySound(SoundKeys.Confirm);
                     Go(MenuPage.GearPick, 0);
                     break;
                 case MenuPage.GearPick:
@@ -192,7 +198,7 @@ namespace Rpg.Runtime
                     }
                     else
                     {
-                        _sounds.Confirm.Play(_audio);
+                        PlaySound(SoundKeys.Confirm);
                         Go(MenuPage.ItemTarget, MemberIndex);
                     }
 
@@ -201,7 +207,7 @@ namespace Rpg.Runtime
                     UseItem(id);
                     break;
                 case MenuPage.Shop:
-                    _sounds.Confirm.Play(_audio);
+                    PlaySound(SoundKeys.Confirm);
                     Go(id == BuyRow ? MenuPage.Buy : MenuPage.Sell, 0);
                     break;
                 case MenuPage.Buy:
@@ -224,7 +230,13 @@ namespace Rpg.Runtime
                 return;
             }
 
-            _sounds.Confirm.Play(_audio);
+            if (id == SettingsRow)
+            {
+                OpenSettings();
+                return;
+            }
+
+            PlaySound(SoundKeys.Confirm);
             switch (id)
             {
                 case StatusRow:
@@ -338,7 +350,15 @@ namespace Rpg.Runtime
                     return;
             }
 
-            _sounds.Cancel.Play(_audio);
+            PlaySound(SoundKeys.Cancel);
+        }
+
+        // メニューを閉じずに設定の画面を重ねるのは、設定を閉じたときに同じ行から続けられるようにするため。
+        private void OpenSettings()
+        {
+            var opened = SettingsOpener != null && SettingsOpener();
+            PlaySound(opened ? SoundKeys.Confirm : SoundKeys.Refuse);
+            Debug.Log(Log.Tag + " settings " + (opened ? "opened" : "could not be opened") + " from the menu", this);
         }
 
         private MenuScreenState StateNow()

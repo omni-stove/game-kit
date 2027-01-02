@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using GameKit.Core;
 using GameKit.Runtime;
 using Rpg.Core;
 
@@ -121,7 +122,7 @@ namespace Rpg.Runtime
                         _stage.Lunge(happened.ActorId);
                     }
 
-                    _sounds.Attack.Play(_audio);
+                    PlaySound(SoundKeys.Attack);
                     break;
                 case BattleEventKind.Damaged:
                 case BattleEventKind.StatusDamaged:
@@ -132,12 +133,13 @@ namespace Rpg.Runtime
                         _stage.Shake(happened.TargetId);
                     }
 
-                    _sounds.Hit.Play(_audio);
+                    PlaySound(SoundKeys.Hit);
+                    FeedbackKeys.Play(_feedback, FeedbackKeys.Hit);
                     break;
                 case BattleEventKind.Healed:
                     ShiftPoints(happened.TargetId, happened.Amount, 0);
                     AddPopup(happened.TargetId, happened.Amount, true, false);
-                    _sounds.Heal.Play(_audio);
+                    PlaySound(SoundKeys.Heal);
                     break;
                 case BattleEventKind.Defeated:
                     if (IsEnemy(happened.TargetId))
@@ -145,18 +147,19 @@ namespace Rpg.Runtime
                         _stage.Fall(happened.TargetId);
                     }
 
-                    _sounds.Defeat.Play(_audio);
+                    PlaySound(SoundKeys.Defeat);
+                    FeedbackKeys.Play(_feedback, FeedbackKeys.Defeat);
                     break;
                 case BattleEventKind.Won:
                     if (_music != null)
                     {
-                        _music.Stop();
+                        _music.Play(MusicCue.Victory);
                     }
 
-                    _sounds.Victory.Play(_audio);
+                    PlaySound(SoundKeys.Victory);
                     break;
                 case BattleEventKind.LeveledUp:
-                    _sounds.LevelUp.Play(_audio);
+                    PlaySound(SoundKeys.LevelUp);
                     break;
             }
         }

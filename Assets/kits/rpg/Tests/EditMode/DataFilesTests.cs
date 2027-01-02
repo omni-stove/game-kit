@@ -12,7 +12,7 @@ namespace Rpg.Tests
         private static readonly string[] _expectedNames =
         {
             "stats", "level-curve", "members", "enemies", "skills", "items", "gear", "maps", "troops", "rules",
-            "field", "field-scripts", "input", "screen-input", "menu", "strings", "save-slots",
+            "field", "field-scripts", "input", "screen-input", "menu", "strings", "save-slots", "sounds", "feedback", "touch-controls",
         };
 
         [Test]
@@ -29,6 +29,9 @@ namespace Rpg.Tests
             Assert.That(DataFiles.ResourcePathOf(FieldFile.Scripts), Is.EqualTo("Rpg/field-scripts"));
             Assert.That(DataFiles.ResourcePathOf(DataFiles.InputActionsFile), Is.EqualTo("Rpg/input"));
             Assert.That(ScreenResources.InputPath, Is.EqualTo("Rpg/screen-input"));
+            Assert.That(DataFiles.ResourcePathOf(DataFiles.SoundsFile), Is.EqualTo("Rpg/sounds"));
+            Assert.That(DataFiles.ResourcePathOf(DataFiles.FeedbackFile), Is.EqualTo("Rpg/feedback"));
+            Assert.That(DataFiles.ResourcePathOf(DataFiles.TouchControlsFile), Is.EqualTo("Rpg/touch-controls"));
         }
 
         [Test]

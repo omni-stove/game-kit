@@ -11,6 +11,13 @@ namespace Rpg.Runtime
     // キットが見せるのはフィールドで、台詞は core のメッセージ窓に出す。画面の文はキーで引き、進行 (Rpg.Core) には表示の文と UI の型を持たせない。
     public sealed class Bootstrap : MonoBehaviour
     {
+        public const string DefaultBattleMusicArea = "rpg.battle";
+
+        public const string DefaultSettingsKeyPrefix = "Rpg";
+
+        // ヒットストップは使わない。コマンドを選んで進める戦闘で時間を遅くしても、当たりの重さにならないため。
+        public const KitHostParts HostParts = KitHostParts.All & ~KitHostParts.HitStop;
+
         [SerializeField]
         private AssetOverride<TextAsset> _stats;
 
@@ -50,11 +57,29 @@ namespace Rpg.Runtime
         [SerializeField]
         private AssetOverride<TextAsset> _inputActions;
 
-        [SerializeField]
-        private Look _look = new Look();
+        [SerializeField, Tooltip("効果音のキーごとのクリップ・音量・間引きの JSON。空なら Resources/" + DataFiles.Folder + "/" + DataFiles.SoundsFile + " を読む")]
+        private AssetOverride<TextAsset> _soundsData;
+
+        [SerializeField, Tooltip("戦闘の被弾・撃破とエンカウントの振動の JSON。空なら Resources/" + DataFiles.Folder + "/" + DataFiles.FeedbackFile + " を読む")]
+        private AssetOverride<TextAsset> _feedbackData;
+
+        [SerializeField, Tooltip("Touchscreen のある機器で出すタッチ操作の並べ方の JSON。空なら Resources/" + DataFiles.Folder + "/" + DataFiles.TouchControlsFile + " を読む")]
+        private AssetOverride<TextAsset> _touchControls;
+
+        [SerializeField, Tooltip("クリップの Id (sounds.json の clips に書く値) ごとの効果音。空なら Resources のカタログを使い、それも無ければ効果音を鳴らさない")]
+        private SoundCatalog _soundCatalog;
+
+        [SerializeField, Tooltip("タイトル・遊んでいる間・勝ち・負け・クリアの曲と、マップの visualId をエリアの Id にした曲。空なら Resources のカタログを使い、それも無ければ無音")]
+        private MusicCatalog _musicCatalog;
+
+        [SerializeField, Tooltip("戦闘の間に流す曲の、MusicCatalog のエリアの Id。マップの visualId と重ならない Id にする")]
+        private string _battleMusicArea = DefaultBattleMusicArea;
+
+        [SerializeField, Tooltip("音量・操作・キーの割り当ての設定を保存するキーの頭")]
+        private string _settingsKeyPrefix = DefaultSettingsKeyPrefix;
 
         [SerializeField]
-        private Sounds _sounds = new Sounds();
+        private Look _look = new Look();
 
         [SerializeField]
         private MessageWindow _window;
@@ -71,8 +96,14 @@ namespace Rpg.Runtime
         [SerializeField, Tooltip("出会いの乱数の種。同じ種なら同じ歩き方で同じ歩数に出会う")]
         private int _seed;
 
-        private AudioSource _audio;
-        private AudioSource _music;
+        private SoundPlayer _soundPlayer;
+        private FeedbackPlayer _feedback;
+        private MusicPlayback _music;
+        private KitHost _host;
+        private SettingsMenuHost _pauseMenu;
+
+        // ポーズの間に Tick を受けたか。閉じた後の最初の Tick では押下を捨て、ポーズを閉じた押下を遊びに持ち込まない。
+        private bool _pausedLastTick;
         private CameraRig _rig;
         private TextLookup _text = new TextLookup(null);
         private StoryScriptRunner _event;
@@ -111,7 +142,36 @@ namespace Rpg.Runtime
 
         public Look Look => _look;
 
-        public Sounds Sounds => _sounds;
+        // フィールド・メニュー・戦闘で 1 つを使う。Begin の前は null。
+        public SoundPlayer Sounds => _soundPlayer;
+
+        public FeedbackPlayer Feedback => _feedback;
+
+        public MusicPlayback Music => _music;
+
+        // Play の Awake で用意する。EditMode では Use(KitHost) で渡すまで null。
+        public KitHost Host => _host;
+
+        public bool IsPaused => _host != null && _host.IsPaused;
+
+        public bool CanOpenSettings => _pauseMenu != null && _pauseMenu.IsConfigured;
+
+        public string BattleMusicArea => string.IsNullOrWhiteSpace(_battleMusicArea) ? DefaultBattleMusicArea : _battleMusicArea.Trim();
+
+        public string SettingsKeyPrefix => string.IsNullOrWhiteSpace(_settingsKeyPrefix) ? DefaultSettingsKeyPrefix : _settingsKeyPrefix.Trim();
+
+        // Begin より前に入れる。後から入れると、作った SoundPlayer と MusicPlayback には入らない。
+        public SoundCatalog SoundCatalog
+        {
+            get => _soundCatalog;
+            set => _soundCatalog = value;
+        }
+
+        public MusicCatalog MusicCatalog
+        {
+            get => _musicCatalog;
+            set => _musicCatalog = value;
+        }
 
         public TextLookup Text => _text;
 
@@ -150,7 +210,11 @@ namespace Rpg.Runtime
         {
             get
             {
-                var files = DataFiles.Create().Set(DataFiles.InputActionsFile, _inputActions.Asset);
+                var files = DataFiles.Create()
+                    .Set(DataFiles.InputActionsFile, _inputActions.Asset)
+                    .Set(DataFiles.SoundsFile, _soundsData.Asset)
+                    .Set(DataFiles.FeedbackFile, _feedbackData.Asset)
+                    .Set(DataFiles.TouchControlsFile, _touchControls.Asset);
                 foreach (var file in ContentFiles.All)
                 {
                     files.Set(file, Slot(file).Asset);
@@ -191,6 +255,9 @@ namespace Rpg.Runtime
             }
 
             _inputActions = data[DataFiles.InputActionsFile];
+            _soundsData = data[DataFiles.SoundsFile];
+            _feedbackData = data[DataFiles.FeedbackFile];
+            _touchControls = data[DataFiles.TouchControlsFile];
         }
 
         // 台詞・話者・選択肢の文をこれで引く。渡さなければキーをそのまま見せる。
@@ -225,9 +292,35 @@ namespace Rpg.Runtime
             }
         }
 
-        public void Use(Sounds sounds)
+        // Prepare した KitHost を渡す。ポーズの間は Tick で進めず、メニューの「設定」からその設定の画面を開く。
+        public void Use(KitHost host)
         {
-            _sounds = sounds ?? throw new ArgumentNullException(nameof(sounds));
+            if (host == null)
+            {
+                throw new ArgumentNullException(nameof(host));
+            }
+
+            if (!host.IsPrepared)
+            {
+                throw new ArgumentException("prepare the kit host before handing it to the bootstrap", nameof(host));
+            }
+
+            ReleaseHost();
+            _host = host;
+            _pauseMenu = host.PauseMenu;
+            if (_pauseMenu != null)
+            {
+                _pauseMenu.Opened += OnPauseOpened;
+                _pauseMenu.Closed += OnPauseClosed;
+            }
+
+            ShowPauseScreen(host.IsPaused);
+        }
+
+        // メニューの「設定」から呼ぶ。設定の画面が無いか、もう開いていれば false。
+        public bool OpenSettings()
+        {
+            return CanOpenSettings && !_pauseMenu.IsOpen && _pauseMenu.Open();
         }
 
         // 読めなければ TuningJsonException か ArgumentException で断る。
@@ -266,7 +359,7 @@ namespace Rpg.Runtime
                 Controls.MoveDeadZone = field.Field.MoveDeadZone;
             }
 
-            EnsureAudio();
+            EnsurePresentation(Data.WithResources());
             EnsureCamera();
             EnsureWindow();
             EnsureView();
@@ -313,6 +406,14 @@ namespace Rpg.Runtime
 
             ReleaseEvent();
             _bumpedToward = null;
+            _pausedLastTick = false;
+
+            // 前の遊びのポーズで止めた時間・振動・下げた BGM を、新しい遊びに持ち越さない。
+            if (_host != null)
+            {
+                _host.Settle();
+            }
+
             Game = game;
             Field = new Field(Game, FieldContent, _seed);
             Game.Modes.Register(Field);
@@ -333,6 +434,18 @@ namespace Rpg.Runtime
             if (float.IsNaN(deltaSeconds) || float.IsInfinity(deltaSeconds) || deltaSeconds < 0f)
             {
                 throw new ArgumentOutOfRangeException(nameof(deltaSeconds), deltaSeconds, "deltaSeconds must be finite and not negative");
+            }
+
+            if (HoldWhilePaused())
+            {
+                return;
+            }
+
+            if (_pausedLastTick)
+            {
+                _pausedLastTick = false;
+                _heldInEvent = input.Move;
+                input = new FieldInput(input.Move, false);
             }
 
             _view.Animate(deltaSeconds);
@@ -357,6 +470,21 @@ namespace Rpg.Runtime
                 WalkInput(input);
             }
         }
+
+        // ポーズの間 (設定の画面と、ウィンドウを離れたときの自動のポーズ) は true を返し、フィールドも戦闘もメニューも進めない。
+        internal bool HoldWhilePaused()
+        {
+            if (!IsPaused)
+            {
+                return false;
+            }
+
+            _pausedLastTick = true;
+            return true;
+        }
+
+        // ポーズを閉じた後の最初の Tick の前なら true。その Tick の押下は捨てる。
+        internal bool IsResuming => _pausedLastTick;
 
         private static CameraFeelInput Still()
         {
@@ -453,6 +581,70 @@ namespace Rpg.Runtime
                 Controls.Dispose();
                 Controls = null;
                 enabled = false;
+                return;
+            }
+
+            PrepareHost(data);
+        }
+
+        // Begin の後に呼ぶのは、Begin が作った SoundPlayer・FeedbackPlayer・MusicPlayback を KitHost に作り直させず、そのまま使わせるため。
+        private void PrepareHost(DataFileSet data)
+        {
+            var host = GetComponent<KitHost>();
+            if (host == null)
+            {
+                host = gameObject.AddComponent<KitHost>();
+            }
+
+            if (!host.IsPrepared)
+            {
+                // タッチ操作の並べ方だけは core の Tuning でなくキットのフォルダのものを読ませる。ほかは Resources のまま読む。
+                var touch = data[DataFiles.TouchControlsFile];
+                host.ResourceReader = path => path == TouchControlsJson.ResourcePath && touch != null ? touch : Resources.Load<TextAsset>(path);
+                try
+                {
+                    host.Prepare(new KitHostOptions(SettingsKeyPrefix, Controls.Actions, Controls.MapName, parts: HostParts));
+                }
+                catch (ArgumentException e)
+                {
+                    // 保存先の頭の誤りなど。設定の画面が無くても遊べるので、止めずにログに残す。
+                    Debug.LogError(Log.Tag + " the settings menu and touch controls could not be prepared (" + e.Message + "); playing without them", this);
+                    return;
+                }
+            }
+
+            Use(host);
+        }
+
+        private void ReleaseHost()
+        {
+            if (_pauseMenu != null)
+            {
+                _pauseMenu.Opened -= OnPauseOpened;
+                _pauseMenu.Closed -= OnPauseClosed;
+            }
+
+            _pauseMenu = null;
+            _host = null;
+        }
+
+        private void OnPauseOpened()
+        {
+            ShowPauseScreen(true);
+        }
+
+        private void OnPauseClosed()
+        {
+            ShowPauseScreen(false);
+        }
+
+        // 閉じている間は設定の画面を止めておく。設定の画面は Esc で開くが、このキットの Esc は一覧の戻るとメニューを開くのに使うため。
+        private void ShowPauseScreen(bool open)
+        {
+            var screen = _host != null ? _host.PauseScreen : null;
+            if (screen != null)
+            {
+                screen.enabled = open;
             }
         }
 
@@ -472,6 +664,8 @@ namespace Rpg.Runtime
             {
                 Unsubscribe();
             }
+
+            ReleaseHost();
 
             // 窓を Unbind しないのは、子の窓も一緒に壊れている最中で、Unbind が窓の部品を作り直してしまうため。
             _choices?.Forget();
@@ -522,7 +716,7 @@ namespace Rpg.Runtime
                 case FieldActionResult.Blocked:
                     if (_bumpedToward != direction)
                     {
-                        _sounds.Bump.Play(_audio);
+                        SoundKeys.Play(_soundPlayer, SoundKeys.Bump);
                     }
 
                     _bumpedToward = direction;
@@ -532,7 +726,7 @@ namespace Rpg.Runtime
                 case FieldActionResult.Transferred:
                 case FieldActionResult.Encounter:
                     _bumpedToward = null;
-                    _sounds.Footstep.Play(_audio);
+                    SoundKeys.Play(_soundPlayer, SoundKeys.Footstep);
                     break;
             }
         }
@@ -590,19 +784,19 @@ namespace Rpg.Runtime
 
             if (_window.Press() == MessagePress.Advance)
             {
-                _sounds.Advance.Play(_audio);
+                SoundKeys.Play(_soundPlayer, SoundKeys.Advance);
             }
         }
 
         private void OnChoiceMoved()
         {
-            _sounds.Cursor.Play(_audio);
+            SoundKeys.Play(_soundPlayer, SoundKeys.Cursor);
         }
 
         private void OnChoosing(int index, StoryOption option)
         {
             var runner = ChoicePresenter.Runner;
-            _sounds.Choose.Play(_audio);
+            SoundKeys.Play(_soundPlayer, SoundKeys.Choose);
             Debug.Log(Log.Chose(runner != null ? runner.Script.Id : string.Empty, index, option.LineKey), this);
         }
 
@@ -621,9 +815,30 @@ namespace Rpg.Runtime
                 Debug.Log(Log.MapEntered(map.Id, Game.X, Game.Y), this);
             }
 
-            var spec = Game.Map;
-            _sounds.MusicFor(spec != null ? spec.VisualId : string.Empty).Loop(_music);
+            PlayMapMusic();
             _rig.Snap();
+        }
+
+        // マップの Id でなく visualId をエリアの Id にするのは、町どうしのように同じ曲を流すマップへ 1 つのエリアで当てられるようにするため。
+        // visualId の無いマップと、カタログにエリアの無いマップでは、遊んでいる間の曲を流す。
+        public void PlayMapMusic()
+        {
+            if (_music == null || Game == null)
+            {
+                return;
+            }
+
+            var spec = Game.Map;
+            _music.SetArea(spec != null ? spec.VisualId : string.Empty);
+            _music.Play(MusicCue.Match);
+        }
+
+        public void PlayMusic(MusicCue cue)
+        {
+            if (_music != null)
+            {
+                _music.Play(cue);
+            }
         }
 
         private void EnsureWindow()
@@ -684,26 +899,57 @@ namespace Rpg.Runtime
             _rig.Follow(PlayerFocus, Still);
         }
 
-        // 効果音と BGM を分けるのは、BGM の止めや差し替えで鳴っている効果音を切らないため。
-        private void EnsureAudio()
+        // KitHost より先に作り、KitHost には置いてある部品として使わせる。EditMode のテストでも Begin だけで鳴らせるようにするため。
+        // 置いてあった部品の欄は作り手が決めたものなので、JSON とカタログは作った部品にだけ入れる。
+        private void EnsurePresentation(DataFileSet data)
         {
-            if (_audio == null)
+            if (_soundPlayer == null)
             {
-                _audio = NewSource();
+                _soundPlayer = Ensure<SoundPlayer>(out var created);
+                if (created)
+                {
+                    var sounds = data[DataFiles.SoundsFile];
+                    if (sounds != null)
+                    {
+                        _soundPlayer.Use(SoundPlayer.ReadSpec(sounds.text, sounds.name));
+                    }
+
+                    if (_soundCatalog != null)
+                    {
+                        _soundPlayer.Catalog = _soundCatalog;
+                    }
+                }
+            }
+
+            if (_feedback == null)
+            {
+                _feedback = Ensure<FeedbackPlayer>(out var created);
+                if (created)
+                {
+                    var feedback = data[DataFiles.FeedbackFile];
+                    if (feedback != null)
+                    {
+                        _feedback.Use(FeedbackPlayer.ReadSpec(feedback.text, feedback.name));
+                    }
+                }
             }
 
             if (_music == null)
             {
-                _music = NewSource();
+                _music = Ensure<MusicPlayback>(out var created);
+                if (created)
+                {
+                    _music.CatalogSource = () => MusicCatalog.Load(() => _musicCatalog);
+                }
             }
         }
 
-        private AudioSource NewSource()
+        private T Ensure<T>(out bool created)
+            where T : Component
         {
-            var source = gameObject.AddComponent<AudioSource>();
-            source.playOnAwake = false;
-            source.spatialBlend = 0f;
-            return source;
+            var found = GetComponent<T>();
+            created = found == null;
+            return created ? gameObject.AddComponent<T>() : found;
         }
 
         private NumericsVector3 PlayerFocus()
@@ -777,10 +1023,9 @@ namespace Rpg.Runtime
             Debug.Log(Log.ModeChanged(from, to), this);
             if (to != ModeKind.Battle)
             {
-                // 止めずに一時停止にしたのは、戦闘を終えたときにマップの曲を止めたところから続けるため。
-                if (from == ModeKind.Battle && _music != null)
+                if (from == ModeKind.Battle)
                 {
-                    _music.UnPause();
+                    PlayMapMusic();
                 }
 
                 return;
@@ -788,12 +1033,14 @@ namespace Rpg.Runtime
 
             if (_music != null)
             {
-                _music.Pause();
+                _music.SetArea(BattleMusicArea);
+                _music.Play(MusicCue.Match);
             }
 
             var troopId = Game.Encounter != null ? Game.Encounter.Id : string.Empty;
             Debug.Log(Log.Encounter(Game.MapId, Game.X, Game.Y, troopId, Field.StepsSinceEncounter), this);
-            _sounds.Encounter.Play(_audio);
+            SoundKeys.Play(_soundPlayer, SoundKeys.Encounter);
+            FeedbackKeys.Play(_feedback, FeedbackKeys.Encounter);
         }
 
         // 最初の台詞より先に窓へつなぐので、Field は走らせる前にこれを呼ぶ。
@@ -847,7 +1094,7 @@ namespace Rpg.Runtime
         private void OnChestOpened(FieldChestSpec chest)
         {
             _view.ShowChest(chest, true);
-            _sounds.Chest.Play(_audio);
+            SoundKeys.Play(_soundPlayer, SoundKeys.Chest);
             Debug.Log(Log.ChestOpened(Game.MapId, chest.Id, chest.Money), this);
         }
     }
