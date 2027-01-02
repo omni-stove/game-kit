@@ -35,6 +35,7 @@ namespace Action3D.Tests
         private AppliedControlSettingsOptions _controlOptionsBefore;
         private ControlSettings _controlsBefore;
         private Bootstrap _bootstrap;
+        private double _now;
 
         [SetUp]
         public void SetUp()
@@ -64,9 +65,14 @@ namespace Action3D.Tests
             serialized.ApplyModifiedPropertiesWithoutUndo();
             _bootstrap.Wire(camera);
             _bootstrap.UseSaves(new EmptyStorage());
+            _bootstrap.UseSoundCatalog(Catalog());
 
             Call("Awake");
             Call("Start");
+
+            // 鳴った音が鳴り終わらないよう、音の時計をテストが進める。
+            _now = 0.0;
+            _bootstrap.Sounds.Clock = () => _now;
 
             // 保存された設定に頼らないよう、Awake が読んだ設定を既定へ戻す。
             AppliedControlSettings.Apply(ControlSettings.Default);
@@ -86,6 +92,11 @@ namespace Action3D.Tests
                 if (_bootstrap.View != null)
                 {
                     Object.DestroyImmediate(_bootstrap.View.gameObject);
+                }
+
+                if (_bootstrap.Host != null)
+                {
+                    Release(_bootstrap.Host);
                 }
             }
 
@@ -261,7 +272,9 @@ namespace Action3D.Tests
             Arbiter("Tick", 0f, false);
             _bootstrap.TogglePause();
 
+            // Play では同じ GameObject の KitHost の OnDestroy も走る。
             Call("OnDestroy");
+            Release(_bootstrap.Host);
             Arbiter("Tick", 0f, false);
 
             Assert.That(settings.IsOpen, Is.False);
@@ -269,6 +282,167 @@ namespace Action3D.Tests
             Assert.That(TimeScaleArbiter.Pause, Is.Null);
             Assert.That(Time.timeScale, Is.EqualTo(1f));
             Assert.That(_bootstrap.Controls, Is.Null);
+        }
+
+        [Test]
+        public void TheFeedbackAndSoundsAreTheKitHostsPartsSavedUnderTheKitName()
+        {
+            var host = _bootstrap.Host;
+
+            Assert.That(host, Is.Not.Null);
+            Assert.That(host.IsPrepared, Is.True);
+            Assert.That(host.Options.KeyPrefix, Is.EqualTo(Bootstrap.SettingsKeyPrefix));
+            Assert.That(host.PauseAction, Is.SameAs(_bootstrap.Controls.Pause));
+            Assert.That(_bootstrap.Feedback, Is.SameAs(host.Feedback));
+            Assert.That(_bootstrap.Settings, Is.SameAs(host.PauseMenu));
+            Assert.That(_bootstrap.Sounds, Is.SameAs(host.Sounds));
+            Assert.That(_bootstrap.Feedback.Sounds, Is.SameAs(_bootstrap.Sounds));
+            Assert.That(_bootstrap.GetComponents<FeedbackPlayer>(), Has.Length.EqualTo(1));
+            Assert.That(_bootstrap.GetComponents<SettingsMenuHost>(), Has.Length.EqualTo(1));
+            Assert.That(TimeScaleArbiter.Rule, Is.EqualTo(SlowMotion.On), "a single-player kit lets the hit stop slow time");
+        }
+
+        [TestCaseSource(nameof(EventSounds))]
+        public void EachEventPlaysItsOwnSoundKey(string handler, object[] arguments, string[] keys)
+        {
+            var played = Played(() => Handler(handler, arguments));
+
+            Assert.That(played, Is.EquivalentTo(keys));
+        }
+
+        [Test]
+        public void FallingPlaysTheFellAndTheHurtSoundsButOnlyTheFellRumble()
+        {
+            var played = Played(() =>
+            {
+                Handler("OnFell", null, null);
+                Handler("OnPlayerHurt", _bootstrap.Content.Spec.FallDamage, Game.FallSourceId);
+            });
+
+            Assert.That(played, Is.EquivalentTo(new[] { SoundKeys.Fell, SoundKeys.Hurt }));
+            Assert.That(TimeScaleArbiter.Requests, Is.Empty, "the playerHurt hit stop is not added to a fall");
+        }
+
+        [Test]
+        public void StompingAnEnemyPlaysTheStompSoundAndTheHitStopFromOneFeedbackRow()
+        {
+            Assert.That(_bootstrap.FeedbackSpec.Find(FeedbackKeys.EnemyStomped).Sound, Is.EqualTo(SoundKeys.Stomp));
+
+            var played = Played(Stomp);
+
+            Assert.That(played, Is.EquivalentTo(new[] { SoundKeys.Stomp }));
+            Assert.That(TimeScaleArbiter.Requests.Select(r => r.Reason), Is.EqualTo(new[] { _bootstrap.Feedback.HitStopSpec.Reason }));
+        }
+
+        [Test]
+        public void AJumpPressedInTheGamePlaysTheJumpSound()
+        {
+            var jumps = Land();
+
+            var played = Played(() => _bootstrap.Advance(Vector2.Zero, Vector2.Zero, new InputFrame(Vector2.Zero, 0f, true, true), (float)_bootstrap.Content.Spec.StepSeconds * 2f));
+
+            Assert.That(jumps, Has.Count.EqualTo(1));
+            Assert.That(played, Is.EquivalentTo(new[] { SoundKeys.Jump }));
+        }
+
+        [Test]
+        public void WithNoClipsEveryKeyIsKnownSoNoSoundWarnsAndNothingPlays()
+        {
+            _bootstrap.Sounds.Catalog = Track(ScriptableObject.CreateInstance<SoundCatalog>());
+
+            foreach (var key in SoundKeys.All)
+            {
+                _now += 10.0;
+                Assert.That(_bootstrap.Sounds.Play(key), Is.False, key);
+                Assert.That(_bootstrap.Sounds.LastPlay.Outcome, Is.EqualTo(SoundOutcome.NoClip), key + " is in sounds.json, so it is not warned about as unknown");
+            }
+
+            Assert.That(_bootstrap.Sounds.ActiveVoices, Is.Zero);
+        }
+
+        [Test]
+        public void EveryFeedbackRowThatPlaysASoundIsInTheSoundJson()
+        {
+            foreach (var entry in _bootstrap.FeedbackSpec.Feedbacks.Where(f => f.HasSound))
+            {
+                Assert.That(_bootstrap.SoundSpec.Find(entry.Sound), Is.Not.Null, entry.Key);
+            }
+        }
+
+        [Test]
+        public void ARestartPressedAtTheEndStartsOverWithThePauseItOpenedClosed()
+        {
+            var game = _bootstrap.Game;
+
+            // 終わった後の Start は Restart と Pause の両方に当たり、Update で遊び直しを預けた後に KitHost がポーズを開く。
+            typeof(Bootstrap).GetField("_restartPending", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(_bootstrap, true);
+            _bootstrap.TogglePause();
+            Call("LateUpdate");
+
+            Assert.That(_bootstrap.IsPaused, Is.False);
+            Assert.That(Time.timeScale, Is.EqualTo(1f));
+            Assert.That(_bootstrap.Game, Is.SameAs(game));
+            Assert.That(game.ElapsedSeconds, Is.Zero);
+
+            Call("LateUpdate");
+            Assert.That(_bootstrap.Game, Is.SameAs(game), "the restart is taken only once");
+        }
+
+        private static IEnumerable<TestCaseData> EventSounds()
+        {
+            yield return new TestCaseData("OnStarTaken", new object[] { null, null, true }, new[] { SoundKeys.Star });
+            yield return new TestCaseData("OnCoinTaken", new object[] { null, null }, new[] { SoundKeys.Coin });
+            yield return new TestCaseData("OnDoorOpened", new object[] { null, null }, new[] { SoundKeys.DoorOpened });
+            yield return new TestCaseData("OnEnemyStomped", new object[] { null }, new[] { SoundKeys.Stomp });
+            yield return new TestCaseData("OnFell", new object[] { null, null }, new[] { SoundKeys.Fell });
+            yield return new TestCaseData("OnPlayerHurt", new object[] { 1, "only.walker" }, new[] { SoundKeys.Hurt });
+            yield return new TestCaseData("OnPlayerHurt", new object[] { 1, Game.FallSourceId }, new[] { SoundKeys.Hurt });
+            yield return new TestCaseData("OnLifeLost", new object[] { 2 }, new string[0]);
+            yield return new TestCaseData("OnEnded", new object[] { Outcome.Won }, new[] { SoundKeys.Won });
+            yield return new TestCaseData("OnEnded", new object[] { Outcome.Lost }, new[] { SoundKeys.Lost });
+            yield return new TestCaseData("OnPlayerMoved", new object[] { PlayerEvent.Jumped }, new[] { SoundKeys.Jump });
+            yield return new TestCaseData("OnPlayerMoved", new object[] { PlayerEvent.DoubleJumped }, new[] { SoundKeys.Jump });
+            yield return new TestCaseData("OnPlayerMoved", new object[] { PlayerEvent.WallJumped }, new[] { SoundKeys.Jump });
+            yield return new TestCaseData("OnPlayerMoved", new object[] { PlayerEvent.PoundStarted }, new[] { SoundKeys.Pound });
+            yield return new TestCaseData("OnPlayerMoved", new object[] { PlayerEvent.PoundLanded }, new string[0]);
+        }
+
+        // Edit Mode では OnDestroy が走らないので、KitHost が全体へ入れたポーズと機器の聞き取りを外す口を反射で呼ぶ。
+        private static void Release(KitHost host)
+        {
+            typeof(KitHost).GetMethod("Release", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(host, null);
+        }
+
+        // 鳴っている音源のクリップの名前。カタログのクリップはキーと同じ名前にしてある。
+        private string[] Played(Action act)
+        {
+            var sounds = _bootstrap.Sounds;
+            sounds.StopAll();
+            _now += 10.0;
+            act();
+            return sounds.GetComponentsInChildren<AudioSource>(true).Where(s => s.clip != null).Select(s => s.clip.name).ToArray();
+        }
+
+        // Game の出来事を 1 つずつ起こすには場面を組む手間が掛かるので、Bootstrap の受け手を直に呼ぶ。
+        private void Handler(string name, params object[] arguments)
+        {
+            var method = typeof(Bootstrap).GetMethod(name, BindingFlags.Instance | BindingFlags.NonPublic);
+            Assert.That(method, Is.Not.Null, name);
+            method.Invoke(_bootstrap, arguments);
+        }
+
+        private SoundCatalog Catalog()
+        {
+            var catalog = Track(ScriptableObject.CreateInstance<SoundCatalog>());
+            catalog.Clips = SoundKeys.All.Select(key => new LookEntry<AudioClip>(key, Track(AudioClip.Create(key, 44100, 1, 44100, false)))).ToList();
+            return catalog;
+        }
+
+        private T Track<T>(T made)
+            where T : Object
+        {
+            _made.Add(made);
+            return made;
         }
 
         // TimeScaleArbiter の Tick と ResetState は core のテストにしか見せていないので、Edit Mode で常駐の Update の代わりに呼ぶため反射で呼ぶ。

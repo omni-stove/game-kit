@@ -26,7 +26,7 @@ namespace Action3D.Samples.Demo.Tests
             var files = DemoSceneBuilder.LoadFiles();
 
             var assets = ResourcePaths.DataFiles.Select(name => files[name]).ToArray();
-            Assert.That(assets, Has.Length.EqualTo(6));
+            Assert.That(assets, Has.Length.EqualTo(7));
             Assert.That(assets, Has.All.Not.Null);
             Assert.That(assets, Is.Unique);
             Assert.That(files[ResourcePaths.StagesFile], Is.Not.SameAs(Resources.Load<TextAsset>(ResourcePaths.StagesPath)), "the kit files stay where they are");
@@ -43,12 +43,33 @@ namespace Action3D.Samples.Demo.Tests
             var orbit = Bootstrap.LoadOrbit(files, problems);
 
             var feedback = Bootstrap.LoadFeedback(files, problems);
+            var sounds = Bootstrap.LoadSounds(files, problems);
 
             Assert.That(problems, Is.Empty);
             Assert.That(content, Is.Not.SameAs(Content.Default), "the files were read, not replaced by the defaults");
             Assert.That(orbit, Is.Not.SameAs(OrbitSpec.Default));
             Assert.That(feedback.Feedbacks.Select(f => f.Key), Is.EquivalentTo(FeedbackKeys.All));
+            Assert.That(sounds.Sounds.Select(s => s.Key), Is.EquivalentTo(SoundKeys.All));
+            foreach (var entry in feedback.Feedbacks.Where(f => f.HasSound))
+            {
+                Assert.That(sounds.Find(entry.Sound), Is.Not.Null, entry.Key + " plays a sound the sample sounds.json has");
+            }
+
             Assert.DoesNotThrow(() => new Game(content));
+        }
+
+        [Test]
+        public void TheSampleSoundsAreNotTheKits()
+        {
+            var problems = new List<string>();
+
+            var demo = Bootstrap.LoadSounds(DemoSceneBuilder.LoadFiles(), problems);
+            var kit = Bootstrap.LoadSounds(ResourcePaths.NewFiles(), problems);
+
+            Assert.That(problems, Is.Empty);
+            Assert.That(demo.MaxVoices, Is.EqualTo(12).And.Not.EqualTo(kit.MaxVoices));
+            Assert.That(demo.Find(SoundKeys.Coin).PitchJitter, Is.EqualTo(0.1f).And.Not.EqualTo(kit.Find(SoundKeys.Coin).PitchJitter));
+            Assert.That(demo.Find(SoundKeys.Coin).Volume, Is.EqualTo(0.8f));
         }
 
         [Test]
