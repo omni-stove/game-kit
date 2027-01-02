@@ -9,7 +9,7 @@ namespace GameKit.Core.Tests
         private const string _source = "feedback.json";
 
         private static readonly string[] _expectedItemNames = { "feedbacks" };
-        private static readonly string[] _expectedFeedbackItemNames = { "key", "hitStop", "rumble", "screenEffect" };
+        private static readonly string[] _expectedFeedbackItemNames = { "key", "hitStop", "rumble", "screenEffect", "sound" };
         private static readonly string[] _expectedRumbleItemNames = { "low", "high", "seconds" };
 
         [Test]
@@ -17,7 +17,7 @@ namespace GameKit.Core.Tests
         {
             var spec = FeedbackJson.Parse(
                 "{\"feedbacks\": [{\"key\": \" hit.heavy \", \"hitStop\": \" heavy \","
-                + " \"rumble\": {\"low\": 0.5, \"high\": 0.25, \"seconds\": 0.2}, \"screenEffect\": \" hit \"}]}",
+                + " \"rumble\": {\"low\": 0.5, \"high\": 0.25, \"seconds\": 0.2}, \"screenEffect\": \" hit \", \"sound\": \" hit.heavy \"}]}",
                 _source);
 
             Assert.That(spec.Feedbacks.Count, Is.EqualTo(1));
@@ -29,6 +29,8 @@ namespace GameKit.Core.Tests
             Assert.That(heavy.Rumble.Value, Is.EqualTo(new RumblePulse(0.5f, 0.25f, 0.2f)));
             Assert.That(heavy.ScreenEffect, Is.EqualTo("hit"));
             Assert.That(heavy.HasScreenEffect, Is.True);
+            Assert.That(heavy.Sound, Is.EqualTo("hit.heavy"));
+            Assert.That(heavy.HasSound, Is.True);
 
             Assert.That(spec.Find("hit.heavy"), Is.SameAs(heavy));
             Assert.That(spec.Find("missing"), Is.Null);
@@ -43,16 +45,19 @@ namespace GameKit.Core.Tests
                 + "{\"key\": \"step\"},"
                 + " {\"key\": \"land\", \"rumble\": {\"low\": 0, \"high\": 0.4, \"seconds\": 0.1}},"
                 + " {\"key\": \"pickup\", \"screenEffect\": \"flash\"},"
-                + " {\"key\": \"parry\", \"hitStop\": \"light\"}]}",
+                + " {\"key\": \"parry\", \"hitStop\": \"light\"},"
+                + " {\"key\": \"coin\", \"sound\": \"coin\"}]}",
                 _source);
 
             var step = spec.Find("step");
             Assert.That(step.HitStop, Is.Null);
             Assert.That(step.Rumble, Is.Null);
             Assert.That(step.ScreenEffect, Is.Null);
+            Assert.That(step.Sound, Is.Null);
             Assert.That(step.HasHitStop, Is.False);
             Assert.That(step.HasRumble, Is.False);
             Assert.That(step.HasScreenEffect, Is.False);
+            Assert.That(step.HasSound, Is.False);
 
             var land = spec.Find("land");
             Assert.That(land.HasHitStop, Is.False);
@@ -68,6 +73,12 @@ namespace GameKit.Core.Tests
             Assert.That(parry.HitStop, Is.EqualTo("light"));
             Assert.That(parry.HasRumble, Is.False);
             Assert.That(parry.HasScreenEffect, Is.False);
+
+            var coin = spec.Find("coin");
+            Assert.That(coin.Sound, Is.EqualTo("coin"));
+            Assert.That(coin.HasHitStop, Is.False);
+            Assert.That(coin.HasRumble, Is.False);
+            Assert.That(coin.HasScreenEffect, Is.False);
         }
 
         [Test]
@@ -129,7 +140,9 @@ namespace GameKit.Core.Tests
             var noLow = Reject(RumbleRow("\"high\": 0.2, \"seconds\": 0.1"));
             var textHigh = Reject(RumbleRow("\"low\": 0.2, \"high\": \"strong\", \"seconds\": 0.1"));
             var unknownRumble = Reject(RumbleRow("\"low\": 0.2, \"high\": 0.2, \"seconds\": 0.1, \"mid\": 0.3"));
-            var unknownRow = Reject("{\"feedbacks\": [{\"key\": \"hit\", \"sound\": \"hit\"}]}");
+            var blankSound = Reject("{\"feedbacks\": [{\"key\": \"hit\", \"sound\": \" \"}]}");
+            var numberSound = Reject("{\"feedbacks\": [{\"key\": \"hit\", \"sound\": 2}]}");
+            var unknownRow = Reject("{\"feedbacks\": [{\"key\": \"hit\", \"music\": \"hit\"}]}");
             var notAList = Reject("{\"feedbacks\": {}}");
             var unknownTop = Reject("{\"feedback\": []}");
 
@@ -145,7 +158,9 @@ namespace GameKit.Core.Tests
             Assert.That(noLow.Item, Is.EqualTo("feedbacks[0].rumble.low"));
             Assert.That(textHigh.Item, Is.EqualTo("feedbacks[0].rumble.high"));
             Assert.That(unknownRumble.Item, Is.EqualTo("feedbacks[0].rumble.mid"));
-            Assert.That(unknownRow.Item, Is.EqualTo("feedbacks[0].sound"));
+            Assert.That(blankSound.Item, Is.EqualTo("feedbacks[0].sound"));
+            Assert.That(numberSound.Item, Is.EqualTo("feedbacks[0].sound"));
+            Assert.That(unknownRow.Item, Is.EqualTo("feedbacks[0].music"));
             Assert.That(notAList.Item, Is.EqualTo("feedbacks"));
             Assert.That(unknownTop.Item, Is.EqualTo("feedback"));
         }
@@ -165,6 +180,7 @@ namespace GameKit.Core.Tests
             Assert.Throws<ArgumentException>(() => new FeedbackEntry(" "));
             Assert.Throws<ArgumentException>(() => new FeedbackEntry("hit", hitStop: " "));
             Assert.Throws<ArgumentException>(() => new FeedbackEntry("hit", screenEffect: string.Empty));
+            Assert.Throws<ArgumentException>(() => new FeedbackEntry("hit", sound: " "));
             Assert.Throws<ArgumentException>(() => new FeedbackSpec(new FeedbackEntry[] { null }));
             Assert.Throws<ArgumentException>(() => new FeedbackSpec(new[]
             {
