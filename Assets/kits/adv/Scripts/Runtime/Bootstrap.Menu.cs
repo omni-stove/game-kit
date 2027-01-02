@@ -52,12 +52,12 @@ namespace Adv.Runtime
         public MenuKind? Menu => SaveMenu.IsOpen ? KindOf(SaveMenu.Page.Value) : _menus.Count > 0 ? Top.Kind : (MenuKind?)null;
 
         // 一番手前の一覧の Id の並び。場所・人物・話題・証拠品の Id、移動などの項目は move・talk・evidence、候補はその番号、
-        // タイトルは continue・load・newGame、セーブの一覧は save・load・toTitle、スロットはその番号
-        public IReadOnlyList<string> MenuIds => SaveMenu.IsOpen ? SaveMenu.RowIds
+        // タイトルは continue・load・newGame、セーブの一覧は save・load・settings・toTitle (settings は設定の画面があるときだけ)、スロットはその番号
+        public IReadOnlyList<string> MenuIds => SaveMenu.IsOpen ? SaveMenuRowIds()
             : _menus.Count > 0 ? Top.Ids.AsReadOnly()
             : (IReadOnlyList<string>)System.Array.Empty<string>();
 
-        public int MenuSelected => SaveMenu.IsOpen ? SaveMenu.Selected : _menus.Count > 0 ? Top.Selected : -1;
+        public int MenuSelected => SaveMenu.IsOpen ? SaveMenuSelected : _menus.Count > 0 ? Top.Selected : -1;
 
         public ListMenuView MenuView
         {
@@ -85,13 +85,14 @@ namespace Adv.Runtime
             }
 
             _menus.Add(new MenuFrame(kind, ids, characterId, blank));
-            _sounds.Choose.Play(_audio);
+            Cue(SoundKeys.Choose);
             _screensDirty = true;
         }
 
         // 調査と対決の一覧も、タイトルとセーブの一覧も閉じる。
         private void CloseMenus()
         {
+            _settingsRowSelected = false;
             if (_menus.Count == 0 && !SaveMenu.IsOpen)
             {
                 return;
@@ -116,12 +117,12 @@ namespace Adv.Runtime
                 case NovelCommand.Up:
                 case NovelCommand.Left:
                     top.Selected = MenuFocus.Move(top.Selected, -1, top.Ids.Count);
-                    _sounds.Cursor.Play(_audio);
+                    Cue(SoundKeys.Cursor);
                     break;
                 case NovelCommand.Down:
                 case NovelCommand.Right:
                     top.Selected = MenuFocus.Move(top.Selected, 1, top.Ids.Count);
-                    _sounds.Cursor.Play(_audio);
+                    Cue(SoundKeys.Cursor);
                     break;
                 case NovelCommand.Cancel:
                     _menus.RemoveAt(_menus.Count - 1);
@@ -164,7 +165,7 @@ namespace Adv.Runtime
                         _deduction[frame.Blank] = frame.Selected;
                     }
 
-                    _sounds.Choose.Play(_audio);
+                    Cue(SoundKeys.Choose);
                     _menus.RemoveAt(_menus.Count - 1);
                     break;
             }

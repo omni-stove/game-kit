@@ -28,6 +28,9 @@ namespace Adv.Core.Tests
                 Log.Deduced("trial", "culprit", false, 0, 2),
                 Log.GameOver("trial"),
                 Log.Retried("trial"),
+                Log.HostRejected("bad prefix"),
+                Log.SettingsOpened(),
+                Log.SettingsNotOpened(),
             };
 
             foreach (var line in lines)

@@ -35,7 +35,7 @@ namespace Adv.Runtime
         // 指せる所があれば true を返す。調べるのは、続けて Tick に Advance を渡したとき。
         public bool PointAt(float x, float y)
         {
-            if (Investigation == null || Script != null || IsMenuOpen)
+            if (Investigation == null || Script != null || IsMenuOpen || IsPaused)
             {
                 return false;
             }
@@ -48,7 +48,7 @@ namespace Adv.Runtime
                     if (i != PointedSpot)
                     {
                         PointedSpot = i;
-                        _sounds.Cursor.Play(_audio);
+                        Cue(SoundKeys.Cursor);
                         _screensDirty = true;
                         ShowScreens();
                     }
@@ -64,6 +64,13 @@ namespace Adv.Runtime
         // 調べる所を選べる間は押した所を指して調べ、どの所でもない所を押したら、指していた所も調べない。ほかの間は送りと同じ。
         public void TickPressAt(float x, float y, float deltaSeconds)
         {
+            // ポーズの間とポーズを閉じたフレームは、押した所を指すのも Tick と同じく受けない。
+            if (IsPaused || _pauseHeld)
+            {
+                Tick(null, deltaSeconds);
+                return;
+            }
+
             var choosingSpot = Investigation != null && Script == null && !IsMenuOpen && !IsBacklogOpen;
             Tick(!choosingSpot || PointAt(x, y) ? NovelCommand.Advance : (NovelCommand?)null, deltaSeconds);
         }
@@ -124,7 +131,7 @@ namespace Adv.Runtime
             }
 
             PointedSpot = MenuFocus.Move(PointedSpot, step, count);
-            _sounds.Cursor.Play(_audio);
+            Cue(SoundKeys.Cursor);
         }
 
         private void ExaminePointed()
@@ -138,7 +145,7 @@ namespace Adv.Runtime
 
             // 調べたスクリプトがすぐに終わって段階まで終えても順に読めるよう、調べる前にログを出す。
             var spot = spots[PointedSpot];
-            _sounds.Choose.Play(_audio);
+            Cue(SoundKeys.Choose);
             Debug.Log(Log.Examined(run.Stage.Id, run.Place.PlaceId, spot.Id), this);
             run.Examine(spot.Id);
         }
@@ -151,7 +158,7 @@ namespace Adv.Runtime
                 return;
             }
 
-            _sounds.Choose.Play(_audio);
+            Cue(SoundKeys.Choose);
             run.MoveTo(placeId);
         }
 
@@ -163,7 +170,7 @@ namespace Adv.Runtime
                 return;
             }
 
-            _sounds.Choose.Play(_audio);
+            Cue(SoundKeys.Choose);
             Debug.Log(Log.Asked(run.Stage.Id, characterId, topicId), this);
             run.Ask(characterId, topicId);
         }

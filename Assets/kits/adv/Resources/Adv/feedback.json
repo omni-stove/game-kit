@@ -1,0 +1,7 @@
+{
+    "feedbacks": [
+        { "key": "present", "rumble": { "low": 0.1, "high": 0.15, "seconds": 0.08 } },
+        { "key": "correct", "rumble": { "low": 0.15, "high": 0.25, "seconds": 0.15 }, "screenEffect": "special" },
+        { "key": "wrong", "rumble": { "low": 0.3, "high": 0.1, "seconds": 0.2 }, "screenEffect": "hit" }
+    ]
+}

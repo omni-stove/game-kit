@@ -12,6 +12,7 @@
     "adv.system": "メニュー",
     "adv.system.save": "セーブする",
     "adv.system.load": "ロードする",
+    "adv.system.settings": "設定",
     "adv.system.toTitle": "タイトルへ戻る",
     "adv.slot": "{0}. {1}　{2:g}",
     "adv.slot.empty": "{0}. ──────",

@@ -108,6 +108,21 @@ namespace Adv.Core
             return Tag + " back at the title";
         }
 
+        public static string HostRejected(string message)
+        {
+            return Tag + " the sounds, settings and touch controls could not be prepared (" + message + "); the case is played without them";
+        }
+
+        public static string SettingsOpened()
+        {
+            return Tag + " opened the settings from the system menu";
+        }
+
+        public static string SettingsNotOpened()
+        {
+            return Tag + " the settings could not be opened from the system menu; the system menu stays open";
+        }
+
         // chapterId が空なら事件を終えた後の保存
         public static string Saved(int slot, string chapterId, string stageId)
         {
