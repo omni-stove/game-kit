@@ -1,0 +1,18 @@
+{
+    "sticks": [],
+    "buttons": [
+        { "id": "up", "action": "Up", "x": 0.1, "y": 0.42, "radius": 0.045 },
+        { "id": "down", "action": "Down", "x": 0.1, "y": 0.22, "radius": 0.045 },
+        { "id": "left", "action": "Left", "x": 0.04, "y": 0.32, "radius": 0.045 },
+        { "id": "right", "action": "Right", "x": 0.16, "y": 0.32, "radius": 0.045 },
+        { "id": "advance", "action": "Advance", "x": 0.9, "y": 0.26, "radius": 0.07 },
+        { "id": "cancel", "action": "Cancel", "x": 0.78, "y": 0.2, "radius": 0.05 },
+        { "id": "present", "action": "Present", "x": 0.78, "y": 0.36, "radius": 0.05 },
+        { "id": "shake", "action": "Shake", "x": 0.9, "y": 0.44, "radius": 0.05 },
+        { "id": "menu", "action": "Menu", "x": 0.58, "y": 0.92, "radius": 0.04 },
+        { "id": "backlog", "action": "Backlog", "x": 0.68, "y": 0.92, "radius": 0.04 },
+        { "id": "auto", "action": "Auto", "x": 0.78, "y": 0.92, "radius": 0.04 },
+        { "id": "skip", "action": "Skip", "x": 0.88, "y": 0.92, "radius": 0.04 },
+        { "id": "system", "action": "System", "x": 0.06, "y": 0.92, "radius": 0.04 }
+    ]
+}

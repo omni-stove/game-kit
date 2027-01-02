@@ -107,7 +107,8 @@ namespace Adv.Runtime
             {
                 if (command == NovelCommand.Advance && run.Retry() == ConfrontationRefusal.None)
                 {
-                    _sounds.Choose.Play(_audio);
+                    Cue(SoundKeys.Choose);
+                    PlayMusic(MusicCue.Match);
                     Debug.Log(Log.Retried(run.Stage.Id), this);
                 }
 
@@ -160,12 +161,12 @@ namespace Adv.Runtime
                 case NovelCommand.Up:
                 case NovelCommand.Left:
                     SelectedRow = MenuFocus.Move(SelectedRow, -1, rows);
-                    _sounds.Cursor.Play(_audio);
+                    Cue(SoundKeys.Cursor);
                     break;
                 case NovelCommand.Down:
                 case NovelCommand.Right:
                     SelectedRow = MenuFocus.Move(SelectedRow, 1, rows);
-                    _sounds.Cursor.Play(_audio);
+                    Cue(SoundKeys.Cursor);
                     break;
                 case NovelCommand.Advance:
                     if (SelectedRow < _deduction.Length)
@@ -191,7 +192,7 @@ namespace Adv.Runtime
             }
 
             _statementId = statements[MenuFocus.Move(StatementIndex, step, statements.Count)].Id;
-            _sounds.Advance.Play(_audio);
+            Cue(SoundKeys.Advance);
         }
 
         private void Shake()
@@ -222,6 +223,9 @@ namespace Adv.Runtime
             _statementId = statement.Id;
             _presentedStatement = statement.Id;
             _presentedEvidence = evidenceId;
+
+            // Present の中で正誤が知らされることがあるので、正誤の音より先に鳴るよう突き付ける前に鳴らす。
+            Cue(SoundKeys.Present, FeedbackKeys.Present);
             run.Present(statement.Id, evidenceId);
         }
 
@@ -233,7 +237,7 @@ namespace Adv.Runtime
                 {
                     // 埋めていない空欄があれば、答えを出さずにその空欄を指す。
                     SelectedRow = Array.IndexOf(_deduction, choice);
-                    _sounds.Cursor.Play(_audio);
+                    Cue(SoundKeys.Cursor);
                     return;
                 }
             }
@@ -267,20 +271,21 @@ namespace Adv.Runtime
         private void OnPartCleared(ConfrontationPart part)
         {
             LogVerdict(part, true);
-            _sounds.Correct.Play(_audio);
+            Cue(SoundKeys.Correct, FeedbackKeys.Correct);
             _screensDirty = true;
         }
 
         private void OnMissed(ConfrontationPart part)
         {
             LogVerdict(part, false);
-            _sounds.Wrong.Play(_audio);
+            Cue(SoundKeys.Wrong, FeedbackKeys.Wrong);
             _screensDirty = true;
         }
 
         private void OnGameOver()
         {
             CloseMenus();
+            PlayMusic(MusicCue.Defeat);
             Debug.Log(Log.GameOver(Confrontation.Stage.Id), this);
             _screensDirty = true;
         }

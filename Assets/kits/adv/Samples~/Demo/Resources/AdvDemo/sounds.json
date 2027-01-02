@@ -1,0 +1,12 @@
+{
+    "maxVoices": 8,
+    "sounds": [
+        { "key": "advance", "maxVoices": 2, "minIntervalSeconds": 0.05 },
+        { "key": "cursor", "maxVoices": 2, "minIntervalSeconds": 0.04 },
+        { "key": "choose", "maxVoices": 2, "minIntervalSeconds": 0.05 },
+        { "key": "evidence", "maxVoices": 1 },
+        { "key": "present", "maxVoices": 1, "priority": 1 },
+        { "key": "correct", "maxVoices": 1, "priority": 2 },
+        { "key": "wrong", "maxVoices": 1, "priority": 2, "volume": 0.8 }
+    ]
+}

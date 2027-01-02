@@ -35,11 +35,17 @@ namespace Adv.Runtime
         [SerializeField, Tooltip("セーブスロットの数と名前の前置きの JSON。空なら Resources/" + ResourcePaths.SaveSlotsPath + " を読む")]
         private AssetOverride<TextAsset> _saveSlots;
 
-        [SerializeField]
-        private Look _look = new Look();
+        [SerializeField, Tooltip("効果音のキーごとのクリップ・音量・間引き・上限の JSON。空なら Resources/" + ResourcePaths.SoundsPath + " を読む")]
+        private AssetOverride<TextAsset> _soundTuning;
+
+        [SerializeField, Tooltip("突き付け・正解・間違いの振動と画面効果の JSON。空なら Resources/" + ResourcePaths.FeedbackPath + " を読む")]
+        private AssetOverride<TextAsset> _feedback;
+
+        [SerializeField, Tooltip("タッチ操作のボタンの並べ方の JSON。空なら Resources/" + ResourcePaths.TouchControlsPath + " を読む。Touchscreen の無い機器では出さない")]
+        private AssetOverride<TextAsset> _touchControls;
 
         [SerializeField]
-        private Sounds _sounds = new Sounds();
+        private Look _look = new Look();
 
         [SerializeField]
         private ScreenKeys _keys = new ScreenKeys();
@@ -68,8 +74,6 @@ namespace Adv.Runtime
         [SerializeField]
         private Camera _camera;
 
-        private AudioSource _audio;
-        private AudioSource _music;
         private StoryChoicePresenter _choices;
         private BacklogView _backlog;
         private TextLookup _text = new TextLookup(null);
@@ -110,8 +114,6 @@ namespace Adv.Runtime
         public Camera Camera => _camera;
 
         public Look Look => _look;
-
-        public Sounds Sounds => _sounds;
 
         public ScreenKeys Keys => _keys;
 
@@ -171,7 +173,10 @@ namespace Adv.Runtime
             .Set(CaseFiles.ChaptersFile, _chapters.Asset)
             .Set(ResourcePaths.InputActionsFile, _inputActions.Asset)
             .Set(ResourcePaths.StringsFile, _strings.Asset)
-            .Set(ResourcePaths.SaveSlotsFile, _saveSlots.Asset);
+            .Set(ResourcePaths.SaveSlotsFile, _saveSlots.Asset)
+            .Set(ResourcePaths.SoundsFile, _soundTuning.Asset)
+            .Set(ResourcePaths.FeedbackFile, _feedback.Asset)
+            .Set(ResourcePaths.TouchControlsFile, _touchControls.Asset);
 
         public void Wire(MessageWindow window, NovelStageView stage, Camera camera)
         {
@@ -192,6 +197,9 @@ namespace Adv.Runtime
             _inputActions = FileIn(data, ResourcePaths.InputActionsFile);
             _strings = FileIn(data, ResourcePaths.StringsFile);
             _saveSlots = FileIn(data, ResourcePaths.SaveSlotsFile);
+            _soundTuning = FileIn(data, ResourcePaths.SoundsFile);
+            _feedback = FileIn(data, ResourcePaths.FeedbackFile);
+            _touchControls = FileIn(data, ResourcePaths.TouchControlsFile);
         }
 
         // 台詞・話者・選択肢・バックログ・調査と対決の画面の文をこれで引く。渡さなければキーをそのまま見せる。
@@ -263,12 +271,10 @@ namespace Adv.Runtime
         private void Prepare(CaseContent content)
         {
             Content = content ?? throw new ArgumentNullException(nameof(content));
-            EnsureAudio();
             EnsureCamera();
             EnsureWindow();
             EnsureStage();
             _stage.Aim(_camera);
-            _sounds.Music.Loop(_music);
         }
 
         // 前の事件を外して progress に替え、begin で最初の段階に入れる。
@@ -281,9 +287,11 @@ namespace Adv.Runtime
 
             LeaveStage();
             CloseBacklog();
+            SettlePresentation();
             Progress = progress;
             Cast = new NovelCast(Content.Catalog);
             Subscribe(Progress);
+            PlayMusic(MusicCue.Match);
 
             // 始める前に渡すのは、ゲームの UI が最初の段階の StageStarted から受け取れるようにするため。
             GameStarted?.Invoke(Progress);
@@ -308,6 +316,17 @@ namespace Adv.Runtime
             if (_camera != null)
             {
                 _stage.Fit(_camera.aspect);
+            }
+
+            // ポーズの間は進めず、その間の押下も溜めない。閉じたフレームの押下は閉じるのに押したものなので、それも捨てる。
+            if (HeldByPause())
+            {
+                if (IsPaused)
+                {
+                    return;
+                }
+
+                command = null;
             }
 
             if (command.HasValue)
@@ -386,7 +405,7 @@ namespace Adv.Runtime
                     }
                     else if (Script != null && _window.Press() == MessagePress.Advance)
                     {
-                        _sounds.Advance.Play(_audio);
+                        Cue(SoundKeys.Advance);
                     }
 
                     break;
@@ -412,13 +431,13 @@ namespace Adv.Runtime
 
         private void OnChoiceMoved()
         {
-            _sounds.Cursor.Play(_audio);
+            Cue(SoundKeys.Cursor);
         }
 
         private void OnChoosing(int index, StoryOption option)
         {
             var stageId = _run != null ? _run.Stage.Id : string.Empty;
-            _sounds.Choose.Play(_audio);
+            Cue(SoundKeys.Choose);
             Debug.Log(Log.Chose(stageId, index, option.LineKey), this);
         }
 
@@ -455,12 +474,12 @@ namespace Adv.Runtime
             HoldWindow();
         }
 
-        // バックログやセーブの一覧を開いている間は、台詞が先へ進まないよう窓の文字送り・オートを止める。
+        // バックログやセーブの一覧を開いている間と、ポーズ (ウィンドウを離れた自動のポーズも) の間は、台詞が先へ進まないよう窓の文字送り・オートを止める。
         private void HoldWindow()
         {
             if (_window != null)
             {
-                _window.enabled = !IsBacklogOpen && !IsSystemMenuOpen;
+                _window.enabled = !IsBacklogOpen && !IsSystemMenuOpen && !IsPaused;
             }
         }
 
@@ -473,7 +492,7 @@ namespace Adv.Runtime
             }
 
             BacklogSelected = next;
-            _sounds.Cursor.Play(_audio);
+            Cue(SoundKeys.Cursor);
             _backlogShown = false;
             ShowBacklog();
         }
@@ -551,17 +570,20 @@ namespace Adv.Runtime
                 UseSaves(StorySaveSlotFiles.CreateDefault(data.Get(ResourcePaths.SaveSlotsFile)));
             }
 
+            PrepareHost(data);
             Open(content);
         }
 
         private void OnEnable()
         {
             Controls?.Enable();
+            EnableSettingsInput(true);
         }
 
         private void OnDisable()
         {
             Controls?.Disable();
+            EnableSettingsInput(false);
         }
 
         private void OnDestroy()
@@ -581,14 +603,23 @@ namespace Adv.Runtime
                 _window.LineStarted -= OnLineStarted;
             }
 
+            ReleaseSettings();
+            DisposeSettingsInput();
             Controls?.Dispose();
             Controls = null;
         }
 
         private void Update()
         {
+            HandleSettingsInput();
             if (!IsReady)
             {
+                return;
+            }
+
+            if (IsPaused || _pauseHeld)
+            {
+                Tick(null, Time.deltaTime);
                 return;
             }
 
@@ -621,6 +652,12 @@ namespace Adv.Runtime
             _window.Use(_text);
             _window.LineStarted -= OnLineStarted;
             _window.LineStarted += OnLineStarted;
+
+            // 窓を後から作ったときも、保存した見やすさの設定 (台詞の文字の大きさ) を渡す。
+            if (_host != null && _host.IsPrepared)
+            {
+                _host.RefreshAccessibility();
+            }
         }
 
         private void EnsureStage()
@@ -646,28 +683,6 @@ namespace Adv.Runtime
             {
                 _camera = new GameObject("Camera").AddComponent<Camera>();
             }
-        }
-
-        // 効果音と BGM を分けるのは、BGM の止めや差し替えで鳴っている効果音を切らないため。
-        private void EnsureAudio()
-        {
-            if (_audio == null)
-            {
-                _audio = NewSource();
-            }
-
-            if (_music == null)
-            {
-                _music = NewSource();
-            }
-        }
-
-        private AudioSource NewSource()
-        {
-            var source = gameObject.AddComponent<AudioSource>();
-            source.playOnAwake = false;
-            source.spatialBlend = 0f;
-            return source;
         }
 
         private static TextAsset FileIn(DataFileSet data, string name)
@@ -759,6 +774,7 @@ namespace Adv.Runtime
             _stage.ShowPlace(Cast.PlaceId);
             _stage.HidePortrait();
             _run = run;
+            PlayMusic(run is EndingStageRun ? MusicCue.MatchEnd : MusicCue.Match);
             switch (run)
             {
                 case NovelStageRun novel:
@@ -837,7 +853,7 @@ namespace Adv.Runtime
         private void OnEvidenceAdded(string evidenceId)
         {
             Debug.Log(Log.EvidenceAdded(evidenceId), this);
-            _sounds.Evidence.Play(_audio);
+            Cue(SoundKeys.Evidence);
             _stage.ShowEvidence(evidenceId);
             _screensDirty = true;
         }
