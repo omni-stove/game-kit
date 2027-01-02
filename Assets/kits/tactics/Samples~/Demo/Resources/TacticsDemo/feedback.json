@@ -1,0 +1,7 @@
+{
+  "feedbacks": [
+    { "key": "killed", "hitStop": "light", "rumble": { "low": 0.2, "high": 0.25, "seconds": 0.12 }, "sound": "killed" },
+    { "key": "won", "rumble": { "low": 0.25, "high": 0.25, "seconds": 0.35 }, "sound": "won" },
+    { "key": "lost", "hitStop": "light", "rumble": { "low": 0.35, "high": 0.1, "seconds": 0.35 }, "sound": "lost" }
+  ]
+}

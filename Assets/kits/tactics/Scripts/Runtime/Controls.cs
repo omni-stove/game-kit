@@ -16,8 +16,9 @@ namespace Tactics.Runtime
         public const string CancelAction = "Cancel";
         public const string EndTurnAction = "EndTurn";
         public const string RestartAction = "Restart";
+        public const string PauseAction = KitHostOptions.DefaultPauseActionName;
 
-        public static readonly IReadOnlyList<string> ActionNames = new[] { CursorAction, ConfirmAction, CancelAction, EndTurnAction, RestartAction };
+        public static readonly IReadOnlyList<string> ActionNames = new[] { CursorAction, ConfirmAction, CancelAction, EndTurnAction, RestartAction, PauseAction };
 
         private readonly KitControls _controls;
 
@@ -51,6 +52,8 @@ namespace Tactics.Runtime
         public InputAction EndTurn => _controls[EndTurnAction];
 
         public InputAction Restart => _controls[RestartAction];
+
+        public InputAction Pause => _controls[PauseAction];
 
         public static InputActionAsset Parse(string json)
         {
@@ -136,6 +139,12 @@ namespace Tactics.Runtime
         public bool ReadRestart()
         {
             return Restart.WasPressedThisFrame();
+        }
+
+        // Command に含めないのは、Escape は取り消しと、パッドの Start はやり直しと同じキーで、どちらにするかを盤と決着を見るブートストラップが決めるため。
+        public bool ReadPause()
+        {
+            return Pause.WasPressedThisFrame();
         }
 
         public void Dispose()
