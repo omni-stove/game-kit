@@ -29,6 +29,11 @@ namespace Brawler.Tests
             // Edit Mode では AddComponent で Awake が走らないので、読み込みも音の用意もここでは起きない。
             _bootstrap = new GameObject("BrawlerBootstrapTest").AddComponent<Bootstrap>();
             _made.Add(_bootstrap.gameObject);
+
+            // KitHost の部品は Edit Mode では消しても OnDestroy が走らず後に残るので、部品を確かめる BootstrapPlayTests の外では用意させない。
+            var serialized = new SerializedObject(_bootstrap);
+            serialized.FindProperty("_hostParts").intValue = (int)KitHostParts.None;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
         [TearDown]
@@ -250,6 +255,8 @@ namespace Brawler.Tests
             Assert.That(files[ResourcePaths.StagesFile], Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.StagesPath)));
             Assert.That(files[ResourcePaths.ViewFile], Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.ViewPath)));
             Assert.That(files[ResourcePaths.InputActionsFile], Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.InputActionsPath)));
+            Assert.That(files[ResourcePaths.SoundsFile], Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.SoundsPath)));
+            Assert.That(files[ResourcePaths.FeedbackFile], Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.FeedbackPath)));
 
             var missing = ResourcePaths.FilesIn("BrawlerNoSuchFolder");
             Assert.That(missing.Names.Select(name => missing[name]), Has.All.Null);
@@ -272,14 +279,16 @@ namespace Brawler.Tests
         }
 
         [Test]
-        public void ANewBootstrapHasNoLookOrSoundsToSwapIn()
+        public void ANewBootstrapHasNoLookOrCatalogsToSwapIn()
         {
             var look = _bootstrap.Look;
             Assert.That(look.Ground.IsSet || look.Backdrop.IsSet || look.Player.IsSet || look.Enemy.IsSet || look.Prop.IsSet || look.Item.IsSet
                 || look.HealthBar.IsSet || look.Material.IsSet, Is.False);
             Assert.That(look.Enemies, Is.Empty);
             Assert.That(look.Items, Is.Empty);
-            Assert.That(_bootstrap.Sounds.AnySet, Is.False);
+            Assert.That(_bootstrap.SoundCatalog, Is.Null);
+            Assert.That(_bootstrap.MusicCatalog, Is.Null);
+            Assert.That(_bootstrap.Sounds, Is.Null, "the sound player is prepared in Awake");
 
             _stage = Stage.Create(MakeGame(), _bootstrap.Look);
             Assert.That(_stage.Player.Find(Stage.BodyName).GetComponent<StandInTint>(), Is.Not.Null, "the player is the stand-in capsule");
@@ -300,16 +309,67 @@ namespace Brawler.Tests
         }
 
         [Test]
-        public void AClipSetOnTheBootstrapIsKeptForItsCueOnly()
+        public void WithNoSoundsSetTheKitSoundsNameEveryKey()
         {
-            var clip = AudioClip.Create("CustomHit", 1, 1, 44100, false);
-            _made.Add(clip);
-            Set("_sounds._hit", clip);
+            var spec = _bootstrap.ReadSounds();
 
-            Assert.That(_bootstrap.Sounds.Hit.Asset, Is.SameAs(clip));
-            Assert.That(_bootstrap.Sounds.AnySet, Is.True);
-            Assert.That(_bootstrap.Sounds.PlayerHurt.IsSet, Is.False);
-            Assert.That(_bootstrap.Sounds.Won.IsSet, Is.False);
+            Assert.That(spec.Sounds.Select(s => s.Key), Is.EquivalentTo(SoundKeys.All));
+        }
+
+        [Test]
+        public void SetSoundsAreReadAndBrokenOnesPlayNothingExtra()
+        {
+            Set("_sounds", Text("custom-sounds", "{ \"sounds\": [ { \"key\": \"hit\", \"clips\": [ \"punch\" ] } ] }"));
+            var spec = _bootstrap.ReadSounds();
+            Assert.That(spec.Sounds, Has.Count.EqualTo(1));
+            Assert.That(spec.Find(SoundKeys.Hit).Clips, Is.EqualTo(new[] { "punch" }));
+
+            UnityEngine.TestTools.LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("broken-sounds"));
+            Set("_sounds", Text("broken-sounds", "{ not json"));
+            Assert.That(_bootstrap.ReadSounds().Sounds, Is.Empty);
+        }
+
+        [Test]
+        public void WithNoFeedbackSetOnlyTheBigEventsRumbleAndPlayTheirOwnSound()
+        {
+            var spec = _bootstrap.ReadFeedback();
+
+            Assert.That(spec.Feedbacks.Select(f => f.Key), Is.EquivalentTo(new[] { SoundKeys.Special, SoundKeys.LifeLost, SoundKeys.Won, SoundKeys.Lost }));
+            foreach (var entry in spec.Feedbacks)
+            {
+                Assert.That(entry.Sound, Is.EqualTo(entry.Key), entry.Key);
+                Assert.That(entry.HasRumble, Is.True, entry.Key);
+                Assert.That(entry.HasHitStop, Is.False, entry.Key + ": the game's own hit stop slows the time");
+            }
+        }
+
+        [Test]
+        public void SetFeedbackIsReadAndABrokenOneRumblesNothing()
+        {
+            Set("_feedback", Text("custom-feedback", "{ \"feedbacks\": [ { \"key\": \"won\", \"sound\": \"won\" } ] }"));
+            Assert.That(_bootstrap.ReadFeedback().Feedbacks, Has.Count.EqualTo(1));
+
+            UnityEngine.TestTools.LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("broken-feedback"));
+            Set("_feedback", Text("broken-feedback", "{ not json"));
+            Assert.That(_bootstrap.ReadFeedback().Feedbacks, Is.Empty);
+        }
+
+        [Test]
+        public void WithNoTouchControlsSetTheKitLayoutIsUsed()
+        {
+            Assert.That(_bootstrap.ResolveTouchControls(), Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.TouchControlsPath)));
+
+            var touch = Text("custom-touch", "{ \"sticks\": [], \"buttons\": [] }");
+            Set("_touchControls", touch);
+            Assert.That(_bootstrap.ResolveTouchControls(), Is.SameAs(touch));
+        }
+
+        [TestCase(Outcome.None, MusicCue.Match)]
+        [TestCase(Outcome.Won, MusicCue.Victory)]
+        [TestCase(Outcome.Lost, MusicCue.Defeat)]
+        public void EachOutcomeHasItsOwnMusic(Outcome outcome, MusicCue cue)
+        {
+            Assert.That(Bootstrap.MusicCueFor(outcome), Is.EqualTo(cue));
         }
 
         [Test]

@@ -1,0 +1,15 @@
+{
+  "maxVoices": 16,
+  "sounds": [
+    { "key": "attack", "volume": 0.8, "pitchJitter": 0.05, "maxVoices": 2, "minIntervalSeconds": 0.05 },
+    { "key": "playerHurt", "maxVoices": 1, "minIntervalSeconds": 0.1, "priority": 2 },
+    { "key": "enemyHit", "volume": 0.9, "pitchJitter": 0.05, "maxVoices": 3, "minIntervalSeconds": 0.04 },
+    { "key": "enemyDown", "maxVoices": 3, "minIntervalSeconds": 0.04, "priority": 1 },
+    { "key": "enemyShot", "volume": 0.7, "pitchJitter": 0.05, "maxVoices": 3, "minIntervalSeconds": 0.08 },
+    { "key": "abilityGained", "priority": 2 },
+    { "key": "saved", "priority": 1 },
+    { "key": "roomEntered", "volume": 0.6 },
+    { "key": "won", "priority": 3 },
+    { "key": "lost", "priority": 3 }
+  ]
+}
