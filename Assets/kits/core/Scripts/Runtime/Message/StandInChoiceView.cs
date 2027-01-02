@@ -72,6 +72,15 @@ namespace GameKit.Runtime
             _visible = false;
         }
 
+        // bounds は OnGUI の座標でのセーフエリア。
+        public static Rect RowRect(Rect bounds, int index)
+        {
+            var width = bounds.width * WidthFraction;
+            var x = bounds.x + ((bounds.width - width) / 2f);
+            var y = bounds.y + (bounds.height * TopFraction);
+            return new Rect(x, y + (index * (RowHeightPixels + GapPixels)), width, RowHeightPixels);
+        }
+
         private void OnGUI()
         {
             if (!_visible)
@@ -82,12 +91,10 @@ namespace GameKit.Runtime
             // GUI.skin は OnGUI の中でしか読めないので、最初に描くときに作る。
             _drawer ??= new StandInRubyDrawer(new GUIStyle(GUI.skin.button) { alignment = TextAnchor.MiddleCenter, wordWrap = true });
 
-            var width = Screen.width * WidthFraction;
-            var x = (Screen.width - width) / 2f;
-            var y = Screen.height * TopFraction;
+            var bounds = SafeAreaScreen.GuiRect();
             for (var i = 0; i < _options.Length; i++)
             {
-                var row = new Rect(x, y + (i * (RowHeightPixels + GapPixels)), width, RowHeightPixels);
+                var row = RowRect(bounds, i);
                 _drawer.Draw(row, _rubyOptions[i]);
                 if (i == _selected)
                 {

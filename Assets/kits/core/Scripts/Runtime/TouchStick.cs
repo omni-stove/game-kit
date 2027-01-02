@@ -52,12 +52,12 @@ namespace GameKit.Runtime
             return _stick != null;
         }
 
-        protected override void Track(Touchscreen screen, float width, float height)
+        protected override void Track(Touchscreen screen, ScreenSafeArea safeArea)
         {
             var area = _stick.Area;
-            var center = area.CenterPixels(width, height);
-            var radius = area.RadiusPixels(width, height);
-            var held = Finger.Update(screen, point => area.Contains(point.ToNumerics(), width, height));
+            var center = CenterPixels(area, safeArea).ToNumerics();
+            var radius = RadiusPixels(area, safeArea);
+            var held = Finger.Update(screen, point => Contains(area, safeArea, point));
             var offset = held ? Finger.Position.ToNumerics() - center : System.Numerics.Vector2.Zero;
 
             _knobOffset = TouchStickSpec.KnobOffset(offset, radius).ToUnity();
@@ -115,11 +115,12 @@ namespace GameKit.Runtime
             }
         }
 
-        protected override void Draw(float width, float height)
+        protected override void Draw(ScreenSafeArea safeArea)
         {
             var area = _stick.Area;
-            var center = area.CenterPixels(width, height).ToUnity();
-            var radius = area.RadiusPixels(width, height);
+            var center = CenterPixels(area, safeArea);
+            var radius = RadiusPixels(area, safeArea);
+            var height = safeArea.ScreenHeight;
 
             var baseImage = _baseImage.Resolve(BuiltBase);
             DrawImage(baseImage, GuiRect(center, radius, height), _baseImage.IsSet ? Color.white : _builtBaseTint);

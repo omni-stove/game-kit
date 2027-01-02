@@ -39,10 +39,10 @@ namespace GameKit.Runtime
         }
 
         // 指を領域の外へ滑らせても離すまでは押したままにする。押し続けの操作 (ダッシュなど) が指のぶれで切れないようにするため。
-        protected override void Track(Touchscreen screen, float width, float height)
+        protected override void Track(Touchscreen screen, ScreenSafeArea safeArea)
         {
             var area = _button.Area;
-            var held = Finger.Update(screen, point => area.Contains(point.ToNumerics(), width, height));
+            var held = Finger.Update(screen, point => Contains(area, safeArea, point));
             if (held == IsPressed)
             {
                 return;
@@ -52,10 +52,10 @@ namespace GameKit.Runtime
             Send(held ? 1f : 0f);
         }
 
-        protected override void Draw(float width, float height)
+        protected override void Draw(ScreenSafeArea safeArea)
         {
             var area = _button.Area;
-            var rect = GuiRect(area.CenterPixels(width, height).ToUnity(), area.RadiusPixels(width, height), height);
+            var rect = GuiRect(CenterPixels(area, safeArea), RadiusPixels(area, safeArea), safeArea.ScreenHeight);
             if (IsPressed && _pressedImage.IsSet)
             {
                 DrawImage(_pressedImage.Asset, rect, Color.white);

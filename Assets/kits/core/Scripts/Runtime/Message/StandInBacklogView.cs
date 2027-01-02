@@ -49,6 +49,12 @@ namespace GameKit.Runtime
             _visible = false;
         }
 
+        // bounds は OnGUI の座標でのセーフエリア。
+        public static Rect WindowRect(Rect bounds)
+        {
+            return new Rect(bounds.x + MarginPixels, bounds.y + MarginPixels, bounds.width - (MarginPixels * 2f), bounds.height - (MarginPixels * 2f));
+        }
+
         private void OnGUI()
         {
             if (!_visible)
@@ -62,7 +68,7 @@ namespace GameKit.Runtime
 
             // 台詞の窓より手前に描く。重ねて 2 度描くのは、既定の箱が半ば透けていて、後ろの台詞の窓の文と混ざって読めなくなるため。
             GUI.depth = DrawDepth;
-            var window = new Rect(MarginPixels, MarginPixels, Screen.width - (MarginPixels * 2f), Screen.height - (MarginPixels * 2f));
+            var window = WindowRect(SafeAreaScreen.GuiRect());
             GUI.Box(window, GUIContent.none);
             GUI.Box(window, GUIContent.none);
 

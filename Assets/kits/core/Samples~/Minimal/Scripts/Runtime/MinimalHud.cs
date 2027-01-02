@@ -494,16 +494,17 @@ namespace GameKit.Samples.Minimal
                 text += "\n\n" + NoticeLine(_bootstrap.Texts.Table, _noticeKey, _noticeNameKey);
             }
 
-            GUILayout.BeginArea(new Rect(_margin, _margin, _width, Screen.height - (_margin * 2f)));
+            var bounds = GameKit.Runtime.SafeAreaScreen.GuiRect();
+            GUILayout.BeginArea(new Rect(bounds.x + _margin, bounds.y + _margin, _width, bounds.height - (_margin * 2f)));
             GUILayout.Label(text);
             GUILayout.EndArea();
 
-            DrawChoices();
+            DrawChoices(bounds);
         }
 
         // 送り待ちの窓 (MessageWindow) は下に出るので、選択肢は画面の真ん中に出し、問いの台詞を読みながら選べるようにする。
         // 上下と決定のほかにタッチやマウスでも選べるよう、文字でなくボタンで出す。
-        private void DrawChoices()
+        private void DrawChoices(Rect bounds)
         {
             var opening = _bootstrap.Opening;
             if (opening == null || !opening.IsChoosing || _bootstrap.Texts == null || _bootstrap.IsHeld)
@@ -512,12 +513,12 @@ namespace GameKit.Samples.Minimal
             }
 
             var lines = ChoiceLines(_bootstrap.Texts.Table, opening.Options, opening.Selected);
-            var width = Mathf.Min(_choiceWidth, Screen.width - (_margin * 2f));
+            var width = Mathf.Min(_choiceWidth, bounds.width - (_margin * 2f));
             var height = (_choiceHeight + _margin) * lines.Count;
-            var top = (Screen.height - height) * 0.5f;
+            var top = bounds.y + ((bounds.height - height) * 0.5f);
             for (var i = 0; i < lines.Count; i++)
             {
-                var rect = new Rect((Screen.width - width) * 0.5f, top + ((_choiceHeight + _margin) * i), width, _choiceHeight);
+                var rect = new Rect(bounds.x + ((bounds.width - width) * 0.5f), top + ((_choiceHeight + _margin) * i), width, _choiceHeight);
                 if (GUI.Button(rect, lines[i]))
                 {
                     opening.Choose(i);

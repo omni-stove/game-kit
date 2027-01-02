@@ -97,7 +97,15 @@ namespace GameKit.Runtime
 
         public static Rect HintRect(float screenWidth, float screenHeight)
         {
-            return new Rect(BarMargin, screenHeight * HintTop, Mathf.Max(0f, screenWidth - (BarMargin * 2f)), screenHeight * HintHeight);
+            return HintRect(ScreenSafeArea.Full(screenWidth, screenHeight));
+        }
+
+        // 暗転は画面いっぱいのまま、文だけをセーフエリアの内に書く。
+        public static Rect HintRect(ScreenSafeArea area)
+        {
+            var width = area.InnerWidth;
+            var height = area.InnerHeight;
+            return new Rect(area.Left + BarMargin, area.Top + (height * HintTop), Mathf.Max(0f, width - (BarMargin * 2f)), height * HintHeight);
         }
 
         public void Use(TextLookup text)
@@ -142,7 +150,7 @@ namespace GameKit.Runtime
                 // GUI.skin は OnGUI の中でしか読めないので、ここで 1 度だけ作る。
                 _hintStyle ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, wordWrap = true };
                 GUI.color = new Color(HintColor.r, HintColor.g, HintColor.b, HintColor.a * Darkness);
-                GUI.Label(HintRect(width, height), hint, _hintStyle);
+                GUI.Label(HintRect(SafeAreaScreen.Current), hint, _hintStyle);
             }
 
             GUI.color = color;

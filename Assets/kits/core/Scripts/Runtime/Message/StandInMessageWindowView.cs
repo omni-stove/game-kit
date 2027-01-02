@@ -51,6 +51,13 @@ namespace GameKit.Runtime
             _visible = false;
         }
 
+        // bounds は OnGUI の座標でのセーフエリア。窓はその下の縁に沿わせる。
+        public static Rect WindowRect(Rect bounds)
+        {
+            var height = bounds.height * HeightFraction;
+            return new Rect(bounds.x + MarginPixels, bounds.yMax - height - MarginPixels, bounds.width - (MarginPixels * 2f), height);
+        }
+
         private void OnGUI()
         {
             if (!_visible)
@@ -62,8 +69,7 @@ namespace GameKit.Runtime
             _speakerDrawer ??= new StandInRubyDrawer(new GUIStyle(GUI.skin.label) { fontStyle = FontStyle.Bold });
             _bodyDrawer ??= new StandInRubyDrawer(new GUIStyle(GUI.skin.label) { wordWrap = true, alignment = TextAnchor.UpperLeft });
 
-            var height = Screen.height * HeightFraction;
-            var window = new Rect(MarginPixels, Screen.height - height - MarginPixels, Screen.width - (MarginPixels * 2f), height);
+            var window = WindowRect(SafeAreaScreen.GuiRect());
             GUI.Box(window, GUIContent.none);
 
             var inner = new Rect(window.x + MarginPixels, window.y + MarginPixels, window.width - (MarginPixels * 2f), window.height - (MarginPixels * 2f));
