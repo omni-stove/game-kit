@@ -17,5 +17,10 @@ namespace GameKit.Runtime
         }
 
         public abstract void Hide();
+
+        // 文字の大きさなど、保存した見やすさの設定。abstract にしないのは、設定を映さない窓が今のまま何もしなくて済むようにするため。
+        public virtual void Use(AccessibilitySettings accessibility)
+        {
+        }
     }
 }

@@ -13,6 +13,7 @@ namespace GameKit.DataCheck
         public const string SaveSlotsFile = "save-slots";
         public const string InputActionsFile = "input";
         public const string SoundsFile = "sounds";
+        public const string TouchControlsFile = "touch-controls";
 
         public static FeedbackSpec Feedback(ContentSource source, string tag, ICollection<string> problems)
         {
@@ -31,6 +32,20 @@ namespace GameKit.DataCheck
             }
 
             return ContentSourceReader.ReadOr(source, SoundJson.Parse, null, tag, problems);
+        }
+
+        // キットが自分のフォルダに置くタッチ操作の並べ方。無ければ KitHost は core の既定の並べ方で出すので、無いことは誤りにしない。
+        // 無いときと読めなかったときは null を返す。
+        public static TouchControlsSpec TouchControls(ContentSource source, string tag, ICollection<string> problems)
+        {
+            ArgumentNullException.ThrowIfNull(problems);
+
+            if (!source.Found)
+            {
+                return null;
+            }
+
+            return ContentSourceReader.ReadOr(source, TouchControlsJson.Parse, null, tag, problems);
         }
 
         // Play では sounds.json に無いキーもカタログに同じ Id があれば鳴るが、カタログはアセットで JSON からは見えないので、

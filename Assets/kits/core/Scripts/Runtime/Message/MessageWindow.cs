@@ -23,6 +23,7 @@ namespace GameKit.Runtime
         private MessageFlow _flow;
         private MessageWindowView _view;
         private TextLookup _text = new TextLookup(null);
+        private AccessibilitySettings _accessibility = AccessibilitySettings.Default;
         private StoryScriptRunner _runner;
 
         // 台詞を 1 つでも見せてから、スクリプトを終えるか外すまで true。選択肢や待ちの間も窓を残すのに使う。
@@ -77,10 +78,25 @@ namespace GameKit.Runtime
                 if (_view == null)
                 {
                     _view = _windowPrefab.Instantiate(transform, CreateStandIn);
+                    _view.Use(_accessibility);
                     _view.Hide();
                 }
 
                 return _view;
+            }
+        }
+
+        // 設定の保存はゲームが持つので、今の設定はゲームが渡す。窓をまだ作っていなければ、作るときに渡す。
+        public AccessibilitySettings Accessibility
+        {
+            get => _accessibility;
+            set
+            {
+                _accessibility = value ?? throw new ArgumentNullException(nameof(value));
+                if (_view != null)
+                {
+                    _view.Use(_accessibility);
+                }
             }
         }
 

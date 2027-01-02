@@ -81,6 +81,48 @@ namespace GameKit.DataCheck.Tests
             Assert.That(problems, Is.Empty);
         }
 
+        [Test]
+        public void TouchControlsReadsTheSticksAndButtonsOfTheKitJson()
+        {
+            var problems = new List<string>();
+            var source = new ContentSource(
+                "{\"sticks\": [{\"id\": \"move\", \"action\": \"Move\", \"x\": 0.2, \"y\": 0.3}], \"buttons\": [{\"id\": \"fire\", \"action\": \"Fire\", \"x\": 0.8, \"y\": 0.25}, {\"id\": \"bomb\", \"action\": \"Bomb\", \"x\": 0.9, \"y\": 0.4}]}",
+                "Resources/Shmup/touch-controls.json");
+
+            var touch = KitReaders.TouchControls(source, _tag, problems);
+
+            Assert.That(problems, Is.Empty);
+            Assert.That(touch.Sticks, Has.Count.EqualTo(1));
+            Assert.That(touch.FindStick("move").Action, Is.EqualTo("Move"));
+            Assert.That(touch.Buttons, Has.Count.EqualTo(2));
+            Assert.That(touch.FindButton("bomb").Action, Is.EqualTo("Bomb"));
+        }
+
+        [Test]
+        public void AMissingTouchControlsJsonIsNoError()
+        {
+            var problems = new List<string>();
+
+            var touch = KitReaders.TouchControls(new ContentSource(null, "Resources/Shmup/touch-controls.json"), _tag, problems);
+
+            Assert.That(touch, Is.Null);
+            Assert.That(problems, Is.Empty);
+        }
+
+        [Test]
+        public void ABrokenTouchControlsJsonNamesTheItem()
+        {
+            var problems = new List<string>();
+            var source = new ContentSource("{\"sticks\": [{\"id\": \"move\", \"action\": \"Move\", \"y\": 0.3}]}", "Resources/Shmup/touch-controls.json");
+
+            var touch = KitReaders.TouchControls(source, _tag, problems);
+
+            Assert.That(touch, Is.Null);
+            Assert.That(problems, Has.Count.EqualTo(1));
+            Assert.That(problems[0], Does.StartWith(_tag));
+            Assert.That(problems[0], Does.Contain("sticks[0].x"));
+        }
+
         private static ContentSource Sounds(string text)
         {
             return new ContentSource(text, "Resources/Tuning/sounds.json");
