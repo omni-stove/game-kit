@@ -12,6 +12,7 @@ namespace GameKit.Core
         public const string HitStopItem = "hitStop";
         public const string RumbleItem = "rumble";
         public const string ScreenEffectItem = "screenEffect";
+        public const string SoundItem = "sound";
 
         public const string LowItem = "low";
         public const string HighItem = "high";
@@ -22,7 +23,7 @@ namespace GameKit.Core
         // 項目名はコンストラクターの引数名にそろえ、値の検査で断られた項目を ParamName から示せるようにする。
         public static IReadOnlyList<string> ItemNames { get; } = new[] { FeedbacksItem };
 
-        public static IReadOnlyList<string> FeedbackItemNames { get; } = new[] { KeyItem, HitStopItem, RumbleItem, ScreenEffectItem };
+        public static IReadOnlyList<string> FeedbackItemNames { get; } = new[] { KeyItem, HitStopItem, RumbleItem, ScreenEffectItem, SoundItem };
 
         public static IReadOnlyList<string> RumbleItemNames { get; } = new[] { LowItem, HighItem, SecondsItem };
 
@@ -42,7 +43,8 @@ namespace GameKit.Core
             var hitStop = entry.Has(HitStopItem) ? SpecJsonReader.RequireText(entry, HitStopItem) : null;
             var rumble = ReadRumble(entry);
             var screenEffect = entry.Has(ScreenEffectItem) ? SpecJsonReader.RequireText(entry, ScreenEffectItem) : null;
-            return new FeedbackEntry(key, hitStop, rumble, screenEffect);
+            var sound = entry.Has(SoundItem) ? SpecJsonReader.RequireText(entry, SoundItem) : null;
+            return new FeedbackEntry(key, hitStop, rumble, screenEffect, sound);
         }
 
         // low と high の釣り合いと長さは 1 つの振動として決めるので、片方だけの既定を混ぜないよう 3 つとも書かせる。
