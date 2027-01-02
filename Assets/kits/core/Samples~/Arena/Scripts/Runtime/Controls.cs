@@ -18,6 +18,9 @@ namespace GameKit.Samples.Arena.Runtime
         public const string PodAction = "Pod";
         public const string RestartAction = "Restart";
 
+        // ActionNames に入れないのは、Pause を持たない前の版の input.json を差し替えに入れていても遊べるようにするため。無ければ設定の画面の既定のキーだけで開く。
+        public const string PauseAction = "Pause";
+
         public static readonly IReadOnlyList<string> ActionNames = new[]
         {
             MoveAction, JumpAction, DashAction, GunAction, BombAction, PodAction, RestartAction,
@@ -53,6 +56,9 @@ namespace GameKit.Samples.Arena.Runtime
         public InputAction Pod => _controls[PodAction];
 
         public InputAction Restart => _controls[RestartAction];
+
+        // map に無ければ null。
+        public InputAction Pause => _controls.Map.FindAction(PauseAction, false);
 
         public static InputActionAsset Parse(string json)
         {

@@ -17,6 +17,8 @@ namespace GameKit.Samples.Arena.Runtime
         public const string InputActionsFile = "input";
         public const string BehaviorsFile = "behaviors";
         public const string TournamentFile = "tournament";
+        public const string SoundsFile = "sounds";
+        public const string FeedbackFile = "feedback";
         public const string TuningPath = Folder + "/" + TuningFile;
         public const string PartsPath = Folder + "/" + PartsFile;
         public const string RobotsPath = Folder + "/" + RobotsFile;
@@ -25,11 +27,13 @@ namespace GameKit.Samples.Arena.Runtime
         public const string InputActionsPath = Folder + "/" + InputActionsFile;
         public const string BehaviorsPath = Folder + "/" + BehaviorsFile;
         public const string TournamentPath = Folder + "/" + TournamentFile;
+        public const string SoundsPath = Folder + "/" + SoundsFile;
+        public const string FeedbackPath = Folder + "/" + FeedbackFile;
 
         // ブートストラップの差し替えの欄に入れる JSON の名前。
         public static IReadOnlyList<string> DataFiles { get; } = new[]
         {
-            TuningFile, PartsFile, RobotsFile, StagesFile, BehaviorsFile, StarterFile, TournamentFile, InputActionsFile,
+            TuningFile, PartsFile, RobotsFile, StagesFile, BehaviorsFile, StarterFile, TournamentFile, InputActionsFile, SoundsFile, FeedbackFile,
         };
 
         // どの欄も空の組。空の欄は Play でサンプルの Resources/GameKitArena のファイルを読む。

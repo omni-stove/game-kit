@@ -144,7 +144,8 @@ namespace GameKit.Samples.Arena.Editor
 
             Debug.Log($"{Log.Tag} built '{path}'; press Play, pick the parts with the arrow keys and press Enter to fight the next opponent, "
                 + "move with WASD or the left stick, jump with Space, air dash with Shift, shoot the gun, bomb and pod with J, K and L, "
-                + "and press Enter to go back to the parts once the match ends");
+                + "press Enter to go back to the parts once the match ends, and press Esc or the gamepad Start for the pause and settings menu; "
+                + "put clips named after the keys of sounds.json into a sound catalog on the Arena object to hear them");
             return scene;
         }
 

@@ -42,7 +42,9 @@ namespace GameKit.Samples.Arena.Tests
         [TestCase(Controls.PodAction, "<Keyboard>/l")]
         [TestCase(Controls.PodAction, "<Gamepad>/rightShoulder")]
         [TestCase(Controls.RestartAction, "<Keyboard>/enter")]
-        [TestCase(Controls.RestartAction, "<Gamepad>/start")]
+        [TestCase(Controls.RestartAction, "<Gamepad>/buttonSouth")]
+        [TestCase(Controls.PauseAction, "<Keyboard>/escape")]
+        [TestCase(Controls.PauseAction, "<Gamepad>/start")]
         public void EachActionIsBoundToItsKeyAndGamepadButton(string action, string path)
         {
             using (var controls = Controls.Load(Resources.Load<TextAsset>(ResourcePaths.InputActionsPath).text))
@@ -54,6 +56,39 @@ namespace GameKit.Samples.Arena.Tests
                 }
 
                 Assert.That(found, Is.True, action + " is bound to " + path);
+            }
+        }
+
+        [Test]
+        public void ThePauseIsInTheMapButNotRequired()
+        {
+            using (var controls = Controls.Load(Resources.Load<TextAsset>(ResourcePaths.InputActionsPath).text))
+            {
+                Assert.That(controls.Pause, Is.SameAs(controls.Actions.FindAction(Controls.MapName + "/" + Controls.PauseAction, true)));
+                Assert.That(Controls.ActionNames, Has.No.Member(Controls.PauseAction));
+            }
+
+            var json = Resources.Load<TextAsset>(ResourcePaths.InputActionsPath).text;
+            var withoutPause = json.Replace("\"name\": \"Pause\"", "\"name\": \"Menu\"").Replace("\"action\": \"Pause\"", "\"action\": \"Menu\"");
+            Assert.That(withoutPause, Is.Not.EqualTo(json));
+            using (var controls = Controls.Load(withoutPause))
+            {
+                Assert.That(controls.Pause, Is.Null, "input actions made before the pause still load");
+            }
+        }
+
+        [Test]
+        public void ThePauseAndTheReturnToTheLoadoutShareNoButton()
+        {
+            using (var controls = Controls.Load(Resources.Load<TextAsset>(ResourcePaths.InputActionsPath).text))
+            {
+                foreach (var pause in controls.Pause.bindings)
+                {
+                    foreach (var restart in controls.Restart.bindings)
+                    {
+                        Assert.That(restart.path, Is.Not.EqualTo(pause.path), "one press would both open the pause and leave the result");
+                    }
+                }
             }
         }
 

@@ -22,7 +22,7 @@ namespace GameKit.Samples.Arena.Tests
             var paths = new[]
             {
                 ResourcePaths.TuningPath, ResourcePaths.PartsPath, ResourcePaths.RobotsPath, ResourcePaths.StarterPath, ResourcePaths.StagesPath,
-                ResourcePaths.InputActionsPath, ResourcePaths.BehaviorsPath, ResourcePaths.TournamentPath,
+                ResourcePaths.InputActionsPath, ResourcePaths.BehaviorsPath, ResourcePaths.TournamentPath, ResourcePaths.SoundsPath, ResourcePaths.FeedbackPath,
             };
 
             Assert.That(paths, Is.Unique);
@@ -39,7 +39,7 @@ namespace GameKit.Samples.Arena.Tests
             var expected = new[]
             {
                 ResourcePaths.TuningPath, ResourcePaths.PartsPath, ResourcePaths.RobotsPath, ResourcePaths.StagesPath, ResourcePaths.BehaviorsPath,
-                ResourcePaths.StarterPath, ResourcePaths.TournamentPath, ResourcePaths.InputActionsPath,
+                ResourcePaths.StarterPath, ResourcePaths.TournamentPath, ResourcePaths.InputActionsPath, ResourcePaths.SoundsPath, ResourcePaths.FeedbackPath,
             };
 
             Assert.That(ResourcePaths.DataFiles.Select(name => KitDataPaths.PathIn(ResourcePaths.Folder, name)), Is.EqualTo(expected));
@@ -74,6 +74,12 @@ namespace GameKit.Samples.Arena.Tests
             var tournament = Resources.Load<TextAsset>(ResourcePaths.TournamentPath);
             Assert.That(tournament, Is.Not.Null);
             Assert.That(ArenaTournamentJson.Parse(tournament.text, tournament.name, Content.Default).Rounds[0].OpponentIds[0], Is.EqualTo(RobotCatalog.BastionId));
+            var sounds = Resources.Load<TextAsset>(ResourcePaths.SoundsPath);
+            Assert.That(sounds, Is.Not.Null);
+            Assert.That(GameKit.Core.SoundJson.Parse(sounds.text, sounds.name).Find(ArenaCues.Fire), Is.Not.Null);
+            var feedback = Resources.Load<TextAsset>(ResourcePaths.FeedbackPath);
+            Assert.That(feedback, Is.Not.Null);
+            Assert.That(GameKit.Core.FeedbackJson.Parse(feedback.text, feedback.name).Find(ArenaCues.KnockedDown), Is.Not.Null);
         }
     }
 }

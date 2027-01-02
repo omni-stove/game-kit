@@ -64,6 +64,12 @@ namespace GameKit.Samples.Arena.Core
             return Tag + " the connection to the opponent closed" + (string.IsNullOrEmpty(reason) ? string.Empty : " (" + reason + ")") + "; back to the loadout";
         }
 
+        // 設定の保存先の頭などが使えず、ポーズと設定の画面を用意できなかったとき。試合はそのまま遊べる。
+        public static string KitHostFailed(string message)
+        {
+            return Tag + " the pause menu and the settings could not be prepared: " + message + "; playing without them";
+        }
+
         // 引き分けなら winner は null。
         public static string Ended(Side? winner, double elapsedSeconds)
         {
