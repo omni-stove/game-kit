@@ -146,9 +146,10 @@ namespace GameKit.Runtime
             // GUI.skin は OnGUI の中でしか読めないので、最初に描くときに作る。
             _style ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, wordWrap = false };
 
-            var width = Screen.width * _widthFraction;
-            var x = (Screen.width - width) * 0.5f;
-            var y = _marginPixels;
+            var bounds = SafeAreaScreen.GuiRect();
+            var width = bounds.width * _widthFraction;
+            var x = bounds.x + ((bounds.width - width) * 0.5f);
+            var y = bounds.y + _marginPixels;
             var now = Time.unscaledTime;
 
             if (_hint.Length > 0 || Listening != VoiceListening.Idle)
@@ -187,7 +188,7 @@ namespace GameKit.Runtime
 
             if (ShowsReplyAt(now))
             {
-                var bottom = Screen.height - _marginPixels - _lineHeightPixels;
+                var bottom = bounds.yMax - _marginPixels - _lineHeightPixels;
                 var text = _speaker.Length > 0 ? _speaker + "  " + _reply : _reply;
                 GUI.Box(new Rect(x, bottom, width, _lineHeightPixels), GUIContent.none);
                 GUI.Label(new Rect(x, bottom, width, _lineHeightPixels), text, _style);

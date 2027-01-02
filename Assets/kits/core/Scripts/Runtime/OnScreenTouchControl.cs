@@ -89,9 +89,10 @@ namespace GameKit.Runtime
         // Spec の controlPath で直に指したときは null。
         protected InputAction BoundAction { get; private set; }
 
-        protected abstract void Track(Touchscreen screen, float width, float height);
+        // safeArea の内側を画面とみなして Spec の位置と大きさを測る。触れる範囲も絵も CenterPixels・RadiusPixels・Contains で測り、同じだけ動かす。
+        protected abstract void Track(Touchscreen screen, ScreenSafeArea safeArea);
 
-        protected abstract void Draw(float width, float height);
+        protected abstract void Draw(ScreenSafeArea safeArea);
 
         // 画面上の機器のコントロールは止めるときに SentDefaultValueToControl で戻すので、ここでは部品が覚えている値と絵の状態だけを戻す。
         protected abstract void ResetState();
@@ -126,6 +127,23 @@ namespace GameKit.Runtime
             return new Rect(centerPixels.x - radiusPixels, screenHeight - centerPixels.y - radiusPixels, radiusPixels * 2f, radiusPixels * 2f);
         }
 
+        // 画面座標 (左下が 0) での中心。余白の無い画面では、Spec の割合を画面の大きさに掛けた所になる。
+        public static Vector2 CenterPixels(TouchArea area, ScreenSafeArea safeArea)
+        {
+            return safeArea.ToScreen(area.CenterPixels(safeArea.InnerWidth, safeArea.InnerHeight)).ToUnity();
+        }
+
+        public static float RadiusPixels(TouchArea area, ScreenSafeArea safeArea)
+        {
+            return area.RadiusPixels(safeArea.InnerWidth, safeArea.InnerHeight);
+        }
+
+        // screenPoint は画面座標 (左下が 0)。
+        public static bool Contains(TouchArea area, ScreenSafeArea safeArea, Vector2 screenPoint)
+        {
+            return area.Contains(safeArea.ToInner(screenPoint.ToNumerics()), safeArea.InnerWidth, safeArea.InnerHeight);
+        }
+
         protected static void DrawImage(Texture image, Rect rect, Color tint)
         {
             if (image == null)
@@ -141,24 +159,35 @@ namespace GameKit.Runtime
 
         private void Update()
         {
-            var width = Screen.width;
-            var height = Screen.height;
-            if (!_live || width <= 0 || height <= 0)
+            if (!_live)
             {
                 return;
             }
 
-            Track(Touchscreen.current, width, height);
+            var safeArea = SafeAreaScreen.Current;
+            if (HasRoom(safeArea))
+            {
+                Track(Touchscreen.current, safeArea);
+            }
         }
 
         private void OnGUI()
         {
-            if (!_live || Event.current.type != EventType.Repaint || Screen.width <= 0 || Screen.height <= 0)
+            if (!_live || Event.current.type != EventType.Repaint)
             {
                 return;
             }
 
-            Draw(Screen.width, Screen.height);
+            var safeArea = SafeAreaScreen.Current;
+            if (HasRoom(safeArea))
+            {
+                Draw(safeArea);
+            }
+        }
+
+        private static bool HasRoom(ScreenSafeArea safeArea)
+        {
+            return safeArea.InnerWidth > 0f && safeArea.InnerHeight > 0f;
         }
 
         private void Reconnect(Action change)

@@ -83,6 +83,14 @@ namespace GameKit.Runtime
             _visible = false;
         }
 
+        // bounds は OnGUI の座標でのセーフエリア。見出しから下へ並べる欄の左上と幅を返す。高さは bounds の下の縁まで。
+        public Rect ContentRect(Rect bounds)
+        {
+            var width = bounds.width * WidthFraction;
+            var top = bounds.y + (bounds.height * TopFraction);
+            return new Rect(bounds.x + ((bounds.width - width) / 2f), top, width, bounds.yMax - top);
+        }
+
         private void OnGUI()
         {
             if (!_visible || _state == null)
@@ -103,9 +111,11 @@ namespace GameKit.Runtime
                 GUI.color = color;
             }
 
-            var width = Screen.width * WidthFraction;
-            var x = (Screen.width - width) / 2f;
-            var y = Drawer.DrawTitle(x, Screen.height * TopFraction, width, _state.Title);
+            // 暗くするのは画面いっぱいのまま、文と行はセーフエリアの内に置く。
+            var content = ContentRect(SafeAreaScreen.GuiRect());
+            var width = content.width;
+            var x = content.x;
+            var y = Drawer.DrawTitle(x, content.y, width, _state.Title);
             if (_state.Message.Length > 0)
             {
                 GUI.Label(new Rect(x, y, width, MessageHeightPixels), _state.Message, _messageStyle);
