@@ -1,0 +1,11 @@
+{
+    "sticks": [
+        { "id": "move", "action": "Move", "x": 0.16, "y": 0.26, "radius": 0.13 }
+    ],
+    "buttons": [
+        { "id": "confirm", "action": "Confirm", "x": 0.88, "y": 0.24, "radius": 0.08 },
+        { "id": "cancel", "action": "Cancel", "x": 0.76, "y": 0.14, "radius": 0.065, "controlPath": "<Gamepad>/buttonEast" },
+        { "id": "up", "action": "Up", "x": 0.88, "y": 0.58, "radius": 0.055, "controlPath": "<Gamepad>/dpad/up" },
+        { "id": "down", "action": "Down", "x": 0.88, "y": 0.44, "radius": 0.055, "controlPath": "<Gamepad>/dpad/down" }
+    ]
+}

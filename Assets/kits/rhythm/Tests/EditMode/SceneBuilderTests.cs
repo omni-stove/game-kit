@@ -153,6 +153,8 @@ namespace Rhythm.Tests
             Assert.That(camera.clearFlags, Is.EqualTo(CameraClearFlags.SolidColor));
             Assert.That(camera.backgroundColor, Is.EqualTo(Color.black));
             Assert.That(roots[1].GetComponent<Bootstrap>(), Is.SameAs(bootstrap));
+            Assert.That(roots[1].GetComponent<KitHost>(), Is.Not.Null, "the kit host is placed so its slots can be changed in the inspector");
+            Assert.That(roots[1].GetComponent<KitHost>().IsPrepared, Is.False, "the bootstrap prepares it in Play");
             Assert.That(bootstrap.Camera, Is.SameAs(camera));
             Assert.That(bootstrap.Field, Is.Null, "the lanes are made from the chart chosen in Play");
             Assert.That(bootstrap.Charts, Is.Empty);
@@ -216,6 +218,24 @@ namespace Rhythm.Tests
             Assert.That(readme, Does.Contain("`" + ResourcePaths.ChartsFolder + "/chart.demo.json`"));
             Assert.That(readme, Does.Contain("`" + SpecJson.ClearGaugeItem + "`"));
             Assert.That(readme, Does.Contain("`" + SongJson.ChartIdItem + "`").And.Contain("`" + SongJson.AudioIdItem + "`"));
+            Assert.That(readme, Does.Contain("`" + ResourcePaths.SoundsFile + ".json`"));
+            Assert.That(readme, Does.Contain("`" + ResourcePaths.FeedbackFile + ".json`"));
+            Assert.That(readme, Does.Contain("`" + ResourcePaths.TouchControlsFile + ".json`"));
+            Assert.That(readme, Does.Contain("`" + SpecJson.ResumeRewindSecondsItem + "`"));
+            Assert.That(readme, Does.Contain("`" + InputActions.Pause + "`"));
+            foreach (var key in new[] { SoundKeys.Hit, SoundKeys.Miss, SoundKeys.Calibration, SoundKeys.JudgePrefix, SoundKeys.Won, SoundKeys.Lost })
+            {
+                Assert.That(readme, Does.Contain("`" + key), key);
+            }
+        }
+
+        [Test]
+        public void ThePauseKeysAreBound()
+        {
+            var input = Read("Resources/" + ResourcePaths.InputActionsPath + ".json");
+
+            Assert.That(input, Does.Contain("\"<Keyboard>/escape\""));
+            Assert.That(input, Does.Contain("\"<Gamepad>/start\""));
         }
 
         private TextAsset Text(string name, string text)

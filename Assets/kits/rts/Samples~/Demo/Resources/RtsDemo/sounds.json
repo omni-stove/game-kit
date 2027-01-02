@@ -1,0 +1,16 @@
+{
+  "maxVoices": 20,
+  "sounds": [
+    { "key": "select", "volume": 0.65, "maxVoices": 2, "minIntervalSeconds": 0.1 },
+    { "key": "command", "volume": 0.65, "maxVoices": 2, "minIntervalSeconds": 0.1 },
+    { "key": "refused", "volume": 0.65, "maxVoices": 1, "minIntervalSeconds": 0.3 },
+    { "key": "shot", "volume": 0.4, "volumeJitter": 0.25, "pitchJitter": 0.1, "maxVoices": 3, "minIntervalSeconds": 0.09, "priority": -1 },
+    { "key": "unitDestroyed", "volume": 0.55, "pitchJitter": 0.06, "maxVoices": 3, "minIntervalSeconds": 0.08 },
+    { "key": "buildingDestroyed", "volume": 0.85, "maxVoices": 2, "minIntervalSeconds": 0.25, "priority": 1 },
+    { "key": "buildingPlaced", "volume": 0.65, "maxVoices": 1, "minIntervalSeconds": 0.12 },
+    { "key": "constructed", "volume": 0.7, "maxVoices": 2, "minIntervalSeconds": 0.25 },
+    { "key": "produced", "volume": 0.65, "maxVoices": 2, "minIntervalSeconds": 0.2 },
+    { "key": "won", "volume": 0.9, "maxVoices": 1, "priority": 2 },
+    { "key": "lost", "volume": 0.9, "maxVoices": 1, "priority": 2 }
+  ]
+}

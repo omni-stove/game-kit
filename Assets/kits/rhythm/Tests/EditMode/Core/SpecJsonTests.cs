@@ -21,6 +21,7 @@ namespace Rhythm.Core.Tests
             Assert.That(spec.TopScore, Is.EqualTo(Spec.DefaultPerfectScore));
             Assert.That(spec.CalibrationBpm, Is.EqualTo(Spec.DefaultCalibrationBpm));
             Assert.That(spec.CalibrationBeats, Is.EqualTo(Spec.DefaultCalibrationBeats));
+            Assert.That(spec.ResumeRewindSeconds, Is.EqualTo(Spec.DefaultResumeRewindSeconds));
         }
 
         [Test]
@@ -30,6 +31,16 @@ namespace Rhythm.Core.Tests
 
             Assert.That(spec.CalibrationBpm, Is.EqualTo(96.5));
             Assert.That(spec.CalibrationBeats, Is.EqualTo(24));
+        }
+
+        [TestCase(0.0)]
+        [TestCase(3.5)]
+        [TestCase(Spec.MaxResumeRewindSeconds)]
+        public void TheResumeRewindIsRead(double seconds)
+        {
+            var spec = Parse("{'resumeRewindSeconds':" + seconds.ToString(System.Globalization.CultureInfo.InvariantCulture) + "}");
+
+            Assert.That(spec.ResumeRewindSeconds, Is.EqualTo(seconds));
         }
 
         [Test]
@@ -102,6 +113,8 @@ namespace Rhythm.Core.Tests
         [TestCase("{'calibrationBpm':100001}", "calibrationBpm")]
         [TestCase("{'calibrationBeats':7}", "calibrationBeats")]
         [TestCase("{'calibrationBeats':1001}", "calibrationBeats")]
+        [TestCase("{'resumeRewindSeconds':-0.5}", "resumeRewindSeconds")]
+        [TestCase("{'resumeRewindSeconds':10.5}", "resumeRewindSeconds")]
         [TestCase("{'speed':1}", "speed")]
         public void AWrongItemIsRefusedWithItsPath(string json, string item)
         {

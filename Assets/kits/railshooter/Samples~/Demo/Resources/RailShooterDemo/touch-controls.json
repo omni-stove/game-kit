@@ -1,0 +1,13 @@
+{
+  "sticks": [
+    { "id": "move", "action": "Move", "x": 0.15, "y": 0.25, "radius": 0.12 },
+    { "id": "aim", "action": "Aim", "x": 0.85, "y": 0.25, "radius": 0.12 }
+  ],
+  "buttons": [
+    { "id": "shot", "action": "Shot", "x": 0.88, "y": 0.55, "radius": 0.08 },
+    { "id": "roll", "action": "Roll", "x": 0.74, "y": 0.52, "radius": 0.06 },
+    { "id": "boost", "action": "Boost", "x": 0.26, "y": 0.52, "radius": 0.06 },
+    { "id": "brake", "action": "Brake", "x": 0.12, "y": 0.55, "radius": 0.06 },
+    { "id": "pause", "action": "Pause", "x": 0.94, "y": 0.9, "radius": 0.04 }
+  ]
+}

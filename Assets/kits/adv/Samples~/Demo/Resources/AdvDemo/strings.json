@@ -12,6 +12,7 @@
     "adv.system": "取材メモ",
     "adv.system.save": "メモに残す",
     "adv.system.load": "メモを開く",
+    "adv.system.settings": "設定を変える",
     "adv.system.toTitle": "表紙へ戻る",
     "adv.slot": "メモ {0}　{1}　{2:g}",
     "adv.slot.empty": "メモ {0}　白紙",

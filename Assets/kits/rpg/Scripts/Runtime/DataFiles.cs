@@ -21,6 +21,15 @@ namespace Rpg.Runtime
         public const string StringsFile = "strings";
         public const string SaveSlotsFile = "save-slots";
 
+        // 効果音のキーごとのクリップ・音量・間引き
+        public const string SoundsFile = "sounds";
+
+        // 戦闘の被弾・撃破とエンカウントの振動
+        public const string FeedbackFile = "feedback";
+
+        // Touchscreen のある機器で出すタッチ操作の並べ方
+        public const string TouchControlsFile = "touch-controls";
+
         public static IReadOnlyList<string> Names { get; } = AllNames();
 
         public static DataFileSet Create()
@@ -110,6 +119,9 @@ namespace Rpg.Runtime
             names.Add(MenuFile);
             names.Add(StringsFile);
             names.Add(SaveSlotsFile);
+            names.Add(SoundsFile);
+            names.Add(FeedbackFile);
+            names.Add(TouchControlsFile);
             return names.AsReadOnly();
         }
     }

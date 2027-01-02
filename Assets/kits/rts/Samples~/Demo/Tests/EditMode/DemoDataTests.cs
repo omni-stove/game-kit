@@ -31,7 +31,7 @@ namespace Rts.Samples.Demo.Tests
             var kit = ResourcePaths.KitData();
 
             var assets = DemoSceneBuilder.ReplacedFiles.Select(file => files[file]).ToArray();
-            Assert.That(assets, Has.Length.EqualTo(6));
+            Assert.That(assets, Has.Length.EqualTo(8));
             Assert.That(assets, Has.All.Not.Null);
             Assert.That(assets, Is.Unique);
             Assert.That(files[ResourcePaths.MapsFile], Is.Not.SameAs(kit[ResourcePaths.MapsFile]), "the kit files stay where they are");
@@ -148,6 +148,33 @@ namespace Rts.Samples.Demo.Tests
             Assert.That(view.StartDistance, Is.EqualTo(StartDistance).And.Not.EqualTo(ViewSpec.Default.StartDistance));
             Assert.That(view.Pitch, Is.EqualTo(Pitch).And.Not.EqualTo(ViewSpec.Default.Pitch));
             Assert.DoesNotThrow(() => new StandardMatch(content, ai: ai.Find(), aiFactionIds: new[] { FactionSpec.RedId }));
+        }
+
+        // サンプルの音と手触りも、キットが鳴らすキーをすべて持つ。欠けたキーは、その出来事だけ黙って鳴らなくなるため。
+        [Test]
+        public void TheSampleSoundsAndFeedbackCoverEveryKey()
+        {
+            var files = DemoSceneBuilder.LoadFiles();
+            var kit = ResourcePaths.KitData();
+
+            var sounds = SoundJson.Parse(files[ResourcePaths.SoundsFile].text, "RtsDemo/sounds");
+            var feedback = FeedbackJson.Parse(files[ResourcePaths.FeedbackFile].text, "RtsDemo/feedback");
+
+            Assert.That(files[ResourcePaths.SoundsFile], Is.Not.SameAs(kit[ResourcePaths.SoundsFile]));
+            Assert.That(files[ResourcePaths.FeedbackFile], Is.Not.SameAs(kit[ResourcePaths.FeedbackFile]));
+            Assert.That(sounds.Sounds.Select(s => s.Key), Is.EquivalentTo(SoundKeys.All));
+            Assert.That(feedback.Feedbacks.Select(f => f.Key), Is.EquivalentTo(FeedbackKeys.All));
+            foreach (var entry in feedback.Feedbacks)
+            {
+                Assert.That(entry.Sound, Is.EqualTo(entry.Key), entry.Key + " plays its own sound");
+            }
+
+            foreach (var key in new[] { SoundKeys.Shot, SoundKeys.Select, SoundKeys.UnitDestroyed })
+            {
+                var entry = sounds.Find(key);
+                Assert.That(entry.HasVoiceLimit, Is.True, key);
+                Assert.That(entry.MinIntervalSeconds, Is.GreaterThan(0f), key);
+            }
         }
     }
 }

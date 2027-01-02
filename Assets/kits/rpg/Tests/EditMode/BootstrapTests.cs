@@ -494,11 +494,22 @@ namespace Rpg.Tests
         {
             var members = new TextAsset(FieldPlayContent.Members) { name = "members" };
             var input = new TextAsset("{}") { name = "input" };
+            var sounds = new TextAsset("{}") { name = "sounds" };
+            var feedback = new TextAsset("{}") { name = "feedback" };
+            var touch = new TextAsset("{}") { name = "touch-controls" };
             try
             {
-                _bootstrap.UseData(DataFiles.Create().Set(DataFiles.InputActionsFile, input).Set(ContentFile.Members, members));
+                _bootstrap.UseData(DataFiles.Create()
+                    .Set(DataFiles.InputActionsFile, input)
+                    .Set(ContentFile.Members, members)
+                    .Set(DataFiles.SoundsFile, sounds)
+                    .Set(DataFiles.FeedbackFile, feedback)
+                    .Set(DataFiles.TouchControlsFile, touch));
 
                 var data = _bootstrap.Data;
+                Assert.That(data[DataFiles.SoundsFile], Is.SameAs(sounds));
+                Assert.That(data[DataFiles.FeedbackFile], Is.SameAs(feedback));
+                Assert.That(data[DataFiles.TouchControlsFile], Is.SameAs(touch));
                 Assert.That(data.Get(ContentFile.Members), Is.SameAs(members));
                 Assert.That(data.Get(ContentFile.Rules), Is.Null);
                 Assert.That(data.Get(FieldFile.Field), Is.Null);
@@ -512,6 +523,9 @@ namespace Rpg.Tests
             {
                 Object.DestroyImmediate(members);
                 Object.DestroyImmediate(input);
+                Object.DestroyImmediate(sounds);
+                Object.DestroyImmediate(feedback);
+                Object.DestroyImmediate(touch);
             }
         }
 

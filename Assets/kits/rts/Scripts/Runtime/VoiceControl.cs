@@ -152,6 +152,13 @@ namespace Rts.Runtime
                 return null;
             }
 
+            // 止めている間に命令を入れると、閉じたときに見ていない所で試合が動き出すため。
+            if (_bootstrap.IsPaused)
+            {
+                Debug.Log($"{Log.Tag} voice heard '{heard}' while paused; not ordered");
+                return null;
+            }
+
             heard ??= string.Empty;
             var text = Text;
             VoiceOrderResult order = null;
@@ -529,6 +536,7 @@ namespace Rts.Runtime
                 {
                     // 前の返事の声を止めて今の返事を鳴らす。返事が重なると、どの班の声か聞き分けられないため。
                     var audio = EnsureAudio();
+                    LendToDucker(audio);
                     audio.clip = clip;
                     audio.Play();
                 }
@@ -617,6 +625,22 @@ namespace Rts.Runtime
             }
 
             return found;
+        }
+
+        // 声が無い返事は、KitHost のダッカーが文の長さから見積もって BGM を下げる。声があればその長さだけ下げるよう、声の音源を渡す。
+        private void LendToDucker(AudioSource audio)
+        {
+            var host = _bootstrap != null ? _bootstrap.Host : null;
+            var ducker = host != null ? host.SpeechDucker : null;
+            if (ducker == null || Array.IndexOf(ducker.VoiceSources, audio) >= 0)
+            {
+                return;
+            }
+
+            var sources = new AudioSource[ducker.VoiceSources.Length + 1];
+            ducker.VoiceSources.CopyTo(sources, 0);
+            sources[sources.Length - 1] = audio;
+            ducker.VoiceSources = sources;
         }
 
         private AudioSource EnsureAudio()

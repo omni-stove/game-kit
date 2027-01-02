@@ -52,6 +52,7 @@ namespace Rhythm.Core.Tests
             Assert.That(spec.ReleaseWindowMs, Is.EqualTo(expected.ReleaseWindowMs));
             Assert.That(spec.CalibrationBpm, Is.EqualTo(expected.CalibrationBpm));
             Assert.That(spec.CalibrationBeats, Is.EqualTo(expected.CalibrationBeats));
+            Assert.That(spec.ResumeRewindSeconds, Is.EqualTo(expected.ResumeRewindSeconds));
         }
 
         [Test]

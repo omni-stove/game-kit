@@ -17,6 +17,7 @@ namespace Rhythm.Core
         public const string ReleaseWindowMsItem = "releaseWindowMs";
         public const string CalibrationBpmItem = "calibrationBpm";
         public const string CalibrationBeatsItem = "calibrationBeats";
+        public const string ResumeRewindSecondsItem = "resumeRewindSeconds";
 
         public const string IdItem = SpecJsonReader.IdItem;
         public const string WindowMsItem = "windowMs";
@@ -37,6 +38,7 @@ namespace Rhythm.Core
             ReleaseWindowMsItem,
             CalibrationBpmItem,
             CalibrationBeatsItem,
+            ResumeRewindSecondsItem,
         };
 
         public static IReadOnlyList<string> JudgeItemNames { get; } = new[] { IdItem, WindowMsItem, ScoreItem, GaugeItem };
@@ -57,7 +59,8 @@ namespace Rhythm.Core
                     fields.ReadFloat(ClearGaugeItem, Spec.DefaultClearGauge),
                     fields.ReadDouble(ReleaseWindowMsItem, Spec.DefaultReleaseWindowMs),
                     fields.ReadDouble(CalibrationBpmItem, Spec.DefaultCalibrationBpm),
-                    fields.ReadInt(CalibrationBeatsItem, Spec.DefaultCalibrationBeats)));
+                    fields.ReadInt(CalibrationBeatsItem, Spec.DefaultCalibrationBeats),
+                    fields.ReadDouble(ResumeRewindSecondsItem, Spec.DefaultResumeRewindSeconds)));
             });
         }
 

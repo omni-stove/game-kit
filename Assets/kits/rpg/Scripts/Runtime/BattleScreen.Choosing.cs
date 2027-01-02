@@ -68,7 +68,7 @@ namespace Rpg.Runtime
             }
 
             Selected = MenuFocus.Move(Selected, step, _rows.Count);
-            _sounds.Cursor.Play(_audio);
+            PlaySound(SoundKeys.Cursor);
         }
 
         private void Confirm()
@@ -80,7 +80,7 @@ namespace Rpg.Runtime
 
             if (!_rows[Selected].Enabled)
             {
-                _sounds.Refuse.Play(_audio);
+                PlaySound(SoundKeys.Refuse);
                 return;
             }
 
@@ -105,12 +105,12 @@ namespace Rpg.Runtime
             switch (command)
             {
                 case BattleCommand.Attack:
-                    _sounds.Confirm.Play(_audio);
+                    PlaySound(SoundKeys.Confirm);
                     AimOrSubmit(Battle.Spec.Attack);
                     break;
                 case BattleCommand.Skill:
                 case BattleCommand.Item:
-                    _sounds.Confirm.Play(_audio);
+                    PlaySound(SoundKeys.Confirm);
                     ShowUses(command);
                     break;
                 default:
@@ -123,7 +123,7 @@ namespace Rpg.Runtime
         {
             PendingUseId = useId;
             var use = PendingCommand == BattleCommand.Skill ? Battle.Spec.FindSkill(useId) : Battle.Spec.FindItem(useId);
-            _sounds.Confirm.Play(_audio);
+            PlaySound(SoundKeys.Confirm);
             AimOrSubmit(use.Effect);
         }
 
@@ -163,12 +163,12 @@ namespace Rpg.Runtime
             if (result != BattleChoiceResult.Accepted)
             {
                 Debug.Log(Log.ChoiceRefused(ActingId, choice.Command, result), this);
-                _sounds.Refuse.Play(_audio);
+                PlaySound(SoundKeys.Refuse);
                 Message = _text.Get(_keys.Refused(result));
                 return;
             }
 
-            _sounds.Confirm.Play(_audio);
+            PlaySound(SoundKeys.Confirm);
             _chosen.Add(ActingId);
             NextChooser();
         }
@@ -202,7 +202,7 @@ namespace Rpg.Runtime
                     return;
             }
 
-            _sounds.Cancel.Play(_audio);
+            PlaySound(SoundKeys.Cancel);
         }
 
         // 指示を待っている仲間の先頭を選ばせる。全員が決め終えたら 1 ラウンドを進めて見せ始める。

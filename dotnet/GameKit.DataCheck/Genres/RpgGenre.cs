@@ -21,6 +21,12 @@ namespace GameKit.DataCheck
             var content = KitReaders.Refused(() => RpgKit.ContentJson.Read(file => folder.Source(RpgKit.ContentFiles.NameOf(file))), Tag, problems);
             KitReaders.Strings(folder.Source(KitReaders.StringsFile), Tag, problems);
             KitReaders.SaveSlots(folder.Source(KitReaders.SaveSlotsFile), Tag, problems);
+            var feedbackSource = folder.Source(KitReaders.FeedbackFile);
+            var soundsSource = folder.Source(KitReaders.SoundsFile);
+            var feedback = KitReaders.Feedback(feedbackSource, Tag, problems);
+            var sounds = KitReaders.Sounds(soundsSource, Tag, problems);
+            KitReaders.FeedbackSounds(feedback, feedbackSource, sounds, soundsSource, Tag, problems);
+            _ = KitReaders.TouchControls(folder.Source(KitReaders.TouchControlsFile), Tag, problems);
             if (content == null)
             {
                 return;
@@ -60,6 +66,9 @@ namespace GameKit.DataCheck
             names.Add(RpgKit.MenuJson.FileName);
             names.Add(KitReaders.StringsFile);
             names.Add(KitReaders.SaveSlotsFile);
+            names.Add(KitReaders.SoundsFile);
+            names.Add(KitReaders.FeedbackFile);
+            names.Add(KitReaders.TouchControlsFile);
             return names.ToArray();
         }
     }

@@ -29,7 +29,7 @@ namespace RailShooter.Samples.Demo.Tests
             var files = DemoSceneBuilder.LoadFiles();
 
             var assets = ResourcePaths.DataFiles.Select(name => files[name]).ToArray();
-            Assert.That(assets, Has.Length.EqualTo(6));
+            Assert.That(assets, Has.Length.EqualTo(9));
             Assert.That(assets, Has.All.Not.Null);
             Assert.That(assets, Is.Unique);
             Assert.That(files[ResourcePaths.PathsFile], Is.Not.SameAs(Resources.Load<TextAsset>(ResourcePaths.PathsPath)), "the kit files stay where they are");
@@ -145,7 +145,37 @@ namespace RailShooter.Samples.Demo.Tests
                 Assert.That(controls.Roll.bindings.Select(b => b.path), Has.Member("<Keyboard>/l"));
                 Assert.That(controls.Boost.bindings.Select(b => b.path), Has.Member("<Keyboard>/e"));
                 Assert.That(controls.Brake.bindings.Select(b => b.path), Has.Member("<Keyboard>/q"));
+                Assert.That(controls.Pause.bindings.Select(b => b.path), Is.EquivalentTo(new[] { "<Keyboard>/escape", "<Gamepad>/start" }));
             }
+        }
+
+        [Test]
+        public void TheSampleSoundsAndFeedbackCoverEveryEvent()
+        {
+            var files = DemoSceneBuilder.LoadFiles();
+            var problems = new List<string>();
+
+            var sounds = Bootstrap.LoadSounds(files, problems);
+            var feedback = Bootstrap.LoadFeedback(files, problems);
+
+            Assert.That(problems, Is.Empty);
+            Assert.That(sounds.Sounds.Select(s => s.Key), Is.EquivalentTo(SoundKeys.All));
+            Assert.That(sounds.MaxVoices, Is.EqualTo(32).And.Not.EqualTo(Bootstrap.LoadSounds(ResourcePaths.NewFiles(), problems).MaxVoices));
+            Assert.That(feedback.Feedbacks.Select(f => f.Key), Is.EquivalentTo(FeedbackKeys.All));
+            Assert.That(feedback.Feedbacks.Select(f => f.Sound), Is.EquivalentTo(FeedbackKeys.All), "each big event also plays its own sound");
+            Assert.That(feedback.Find(FeedbackKeys.PlayerHit).HitStop, Is.EqualTo(GameKit.Core.HitStopSpec.MediumId));
+        }
+
+        [Test]
+        public void TheSampleTouchControlsNameOnlyKitActions()
+        {
+            var text = DemoSceneBuilder.LoadFiles()[ResourcePaths.TouchControlsFile].text;
+
+            var spec = GameKit.Core.TouchControlsJson.Parse(text, ResourcePaths.TouchControlsFile);
+
+            var actions = spec.Sticks.Select(s => s.Action).Concat(spec.Buttons.Select(b => b.Action));
+            Assert.That(actions, Is.SubsetOf(Controls.ActionNames));
+            Assert.That(actions, Has.Member(Controls.PauseAction));
         }
     }
 }

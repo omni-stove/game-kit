@@ -151,7 +151,9 @@ namespace Rhythm.Editor
             camera.orthographic = true;
             SceneManager.MoveGameObjectToScene(camera.gameObject, scene);
 
+            // KitHost を置いておくのは、作り手が手触り・音・一時停止の欄をインスペクターで替えられるようにするため。保存先の頭は空のままにし、Play ではブートストラップが用意する。
             var host = new GameObject(BootstrapName);
+            host.AddComponent<KitHost>();
             var bootstrap = host.AddComponent<Bootstrap>();
             bootstrap.Use(files, charts);
             bootstrap.Wire(camera);

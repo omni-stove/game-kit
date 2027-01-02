@@ -25,7 +25,7 @@ namespace Rhythm.Samples.Demo.Tests
             var files = DemoSceneBuilder.LoadFiles();
 
             var assets = ResourcePaths.DataFiles.Select(name => files[name]).ToArray();
-            Assert.That(assets, Has.Length.EqualTo(3));
+            Assert.That(assets, Has.Length.EqualTo(6));
             Assert.That(assets, Has.All.Not.Null);
             Assert.That(assets, Is.Unique);
             Assert.That(files[ResourcePaths.SongsFile], Is.Not.SameAs(Resources.Load<TextAsset>(ResourcePaths.SongsPath)), "the kit files stay where they are");
@@ -58,6 +58,53 @@ namespace Rhythm.Samples.Demo.Tests
             Assert.That(spec.ReleaseWindowMs, Is.EqualTo(90.0).And.Not.EqualTo(Spec.DefaultReleaseWindowMs));
             Assert.That(spec.CalibrationBpm, Is.EqualTo(100.0).And.Not.EqualTo(Spec.DefaultCalibrationBpm));
             Assert.That(spec.CalibrationBeats, Is.EqualTo(12).And.Not.EqualTo(Spec.DefaultCalibrationBeats));
+            Assert.That(spec.ResumeRewindSeconds, Is.EqualTo(1.5).And.Not.EqualTo(Spec.DefaultResumeRewindSeconds));
+        }
+
+        [Test]
+        public void TheSampleSoundsNameEveryJudgeOfTheSampleTuning()
+        {
+            var sounds = Bootstrap.LoadSounds(DemoSceneBuilder.LoadFiles());
+            var kit = Bootstrap.LoadSounds(ResourcePaths.NewFiles());
+
+            Assert.That(sounds, Is.Not.SameAs(SoundSpec.Default), "the sounds were read, not replaced by the defaults");
+            Assert.That(sounds.MaxVoices, Is.EqualTo(16).And.Not.EqualTo(kit.MaxVoices));
+            foreach (var key in JudgeIds.Select(SoundKeys.Judge).Concat(new[] { SoundKeys.Hit, SoundKeys.Miss, SoundKeys.Won, SoundKeys.Lost }))
+            {
+                Assert.That(sounds.Find(key), Is.Not.Null, key);
+            }
+
+            Assert.That(sounds.Find(SoundKeys.Hit).MinIntervalSeconds, Is.Zero, "a hit is never thinned");
+        }
+
+        [Test]
+        public void TheSampleFeedbackPlaysOnlyAtTheEndWithItsSound()
+        {
+            var feedback = Bootstrap.LoadFeedback(DemoSceneBuilder.LoadFiles());
+            var sounds = Bootstrap.LoadSounds(DemoSceneBuilder.LoadFiles());
+
+            Assert.That(feedback.Feedbacks.Select(f => f.Key), Is.EquivalentTo(FeedbackKeys.All));
+            Assert.That(feedback.Feedbacks.Any(f => f.HasHitStop), Is.False);
+            foreach (var entry in feedback.Feedbacks)
+            {
+                Assert.That(sounds.Find(entry.Sound), Is.Not.Null, entry.Key);
+            }
+        }
+
+        [Test]
+        public void TheSampleTouchButtonsPressTheSampleActions()
+        {
+            var files = DemoSceneBuilder.LoadFiles();
+            var touch = files[ResourcePaths.TouchControlsFile];
+            var spec = TouchControlsJson.Parse(touch.text, touch.name);
+            using (var controls = Controls.Load(files[ResourcePaths.InputActionsFile].text, DemoSceneBuilder.LoadContent().Spec.LaneCount))
+            {
+                Assert.That(spec.Buttons.Select(b => b.Action), Has.Member(InputActions.Pause));
+                foreach (var button in spec.Buttons)
+                {
+                    Assert.That(controls.Actions.FindAction(InputActions.MapName + "/" + button.Action), Is.Not.Null, button.Id);
+                }
+            }
         }
 
         [Test]
@@ -151,6 +198,7 @@ namespace Rhythm.Samples.Demo.Tests
                 Assert.That(controls.Lane(1).bindings.Select(b => b.path), Has.Member("<Keyboard>/d"));
                 Assert.That(controls.Lane(2).bindings.Select(b => b.path), Has.Member("<Keyboard>/k"));
                 Assert.That(controls.Lane(3).bindings.Select(b => b.path), Has.Member("<Keyboard>/l"));
+                Assert.That(controls.Pause.bindings.Select(b => b.path), Is.EquivalentTo(new[] { "<Keyboard>/escape", "<Gamepad>/start" }));
             }
         }
 

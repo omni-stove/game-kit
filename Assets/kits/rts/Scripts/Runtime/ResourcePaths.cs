@@ -28,11 +28,21 @@ namespace Rts.Runtime
         // 文言の表 (キーと文の平たい JSON)。無ければ目印の名前にキーをそのまま出す。
         public const string StringsFile = "strings";
 
+        // 出来事の効果音のキーごとのクリップ・音量・間引き・上限 (SoundKeys)。
+        public const string SoundsFile = "sounds";
+
+        // 大きな出来事の振動と、同じ出来事の音 (FeedbackKeys)。
+        public const string FeedbackFile = "feedback";
+
+        // Touchscreen のある機器に出すタッチ操作の並べ方。
+        public const string TouchControlsFile = "touch-controls";
+
         // ブートストラップが読む JSON の名前。DataFileSet はこの名前のほかを断る。
         public static IReadOnlyList<string> DataFileNames { get; } = Array.AsReadOnly(new[]
         {
             RulesFile, FactionsFile, TerrainFile, ResourcesFile, UnitsFile, BuildingsFile, MapsFile,
             MovementFile, CombatFile, EconomyFile, ViewFile, InputActionsFile, StringsFile, AiFile, VoiceFile,
+            SoundsFile, FeedbackFile, TouchControlsFile,
         });
 
         // 欄がすべて空の組。空の欄は読むときにキットのファイルで埋める (DataFileSet.WithResources)。

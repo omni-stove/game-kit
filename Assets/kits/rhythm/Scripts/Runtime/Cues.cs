@@ -1,32 +1,26 @@
 using System;
+using GameKit.Core;
 using Rhythm.Core;
-using UnityEngine;
 
 namespace Rhythm.Runtime
 {
-    // 叩いた音と判定の音を、曲と別の AudioSource で重ねて鳴らす。曲の AudioSource で鳴らさないのは、SongClock が曲の音を止めたり位置を替えたりするため。
+    // 叩いた音と判定の音を、どの出来事でもここから sounds.json のキーで鳴らす。曲の AudioSource で鳴らさないのは、SongClock が曲の音を止めたり位置を替えたりするため。
+    // 鳴らし方を関数で受けるのは、テストで音を鳴らさずにどのキーを鳴らしたかを拾うため。ブートストラップは KitHost の SoundPlayer の Play を渡す。
     public sealed class Cues : IDisposable
     {
-        private readonly AudioSource _source;
-        private readonly Sounds _sounds;
+        private readonly Func<string, bool> _play;
         private Game _game;
         private Controls _controls;
 
-        public Cues(AudioSource source, Sounds sounds)
+        public Cues(Func<string, bool> play)
         {
-            if (source == null)
-            {
-                throw new ArgumentNullException(nameof(source));
-            }
-
-            _source = source;
-            _sounds = sounds ?? new Sounds();
+            _play = play ?? throw new ArgumentNullException(nameof(play));
         }
 
-        public Sounds Sounds => _sounds;
+        // 鳴らそうとしたキー。間引きやクリップが無くて鳴らなかったときも届く。
+        public event Action<string> Cued;
 
-        // 最後に鳴らした (鳴らそうとした) 音。空の欄では鳴らさないので null のまま変えない。
-        public AudioClip LastPlayed { get; private set; }
+        public string LastKey { get; private set; }
 
         // 判定の音を鳴らす Game を替える。null なら鳴らすのをやめる。
         public void Watch(Game game)
@@ -58,14 +52,19 @@ namespace Rhythm.Runtime
             }
         }
 
-        public void PlayHit()
+        public bool PlayHit()
         {
-            Play(_sounds.Hit.Asset);
+            return Play(SoundKeys.Hit);
         }
 
-        public void PlayJudged(Judgment judgment)
+        public bool PlayJudged(Judgment judgment)
         {
-            Play(_sounds.Judge(judgment.Result));
+            return Play(KeyOf(judgment.Result));
+        }
+
+        public static string KeyOf(JudgeResult result)
+        {
+            return result.IsMiss ? SoundKeys.Miss : SoundKeys.Judge(result.TierId);
         }
 
         public void Dispose()
@@ -87,18 +86,11 @@ namespace Rhythm.Runtime
             PlayJudged(judgment);
         }
 
-        private void Play(AudioClip clip)
+        private bool Play(string key)
         {
-            if (clip == null)
-            {
-                return;
-            }
-
-            LastPlayed = clip;
-            if (_source != null)
-            {
-                _source.PlayOneShot(clip);
-            }
+            LastKey = key;
+            Cued?.Invoke(key);
+            return _play(key);
         }
     }
 }

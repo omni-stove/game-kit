@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Adv.Core;
 using GameKit.Core;
 using GameKit.Runtime;
@@ -8,8 +9,14 @@ namespace Adv.Runtime
 {
     public sealed partial class Bootstrap
     {
+        // システムメニューで設定の画面を開く行の Id
+        public const string SettingsRow = "settings";
+
         private StorySaveSlotActions _saveActions;
         private SaveMenuModel _saveMenu;
+
+        // システムメニューで設定の行を指しているか。指していない間は SaveMenu の選んだ行を指す。
+        private bool _settingsRowSelected;
 
         // 保存の置き場。Play の Awake は FileSaveStorage を使う。null ならタイトルとセーブの一覧にセーブ・ロードを出さない。
         public StorySaveSlots Saves => SaveMenu.Saves;
@@ -63,6 +70,7 @@ namespace Adv.Runtime
             CloseBacklog();
             _stage.HidePortrait();
             SaveMenu.OpenTitle();
+            PlayMusic(MusicCue.Menu);
             Debug.Log(Log.Title(), this);
             _screensDirty = true;
             ShowScreens();
@@ -137,6 +145,7 @@ namespace Adv.Runtime
 
             if (SaveMenu.CloseFrom(SaveMenuPage.System))
             {
+                _settingsRowSelected = false;
                 _screensDirty = true;
                 return;
             }
@@ -153,7 +162,8 @@ namespace Adv.Runtime
 
             if (SaveMenu.Open(SaveMenuPage.System))
             {
-                _sounds.Choose.Play(_audio);
+                _settingsRowSelected = false;
+                Cue(SoundKeys.Choose);
                 _screensDirty = true;
             }
         }
@@ -164,16 +174,20 @@ namespace Adv.Runtime
             {
                 case NovelCommand.Up:
                 case NovelCommand.Left:
-                    SaveMenu.Move(-1);
-                    _sounds.Cursor.Play(_audio);
+                    MoveSaveMenu(-1);
+                    Cue(SoundKeys.Cursor);
                     break;
                 case NovelCommand.Down:
                 case NovelCommand.Right:
-                    SaveMenu.Move(1);
-                    _sounds.Cursor.Play(_audio);
+                    MoveSaveMenu(1);
+                    Cue(SoundKeys.Cursor);
                     break;
                 case NovelCommand.Cancel:
-                    SaveMenu.Back();
+                    if (SaveMenu.Back() == SaveMenuPage.System)
+                    {
+                        _settingsRowSelected = false;
+                    }
+
                     break;
                 case NovelCommand.Menu:
                     if (IsAtTitle)
@@ -194,53 +208,135 @@ namespace Adv.Runtime
 
         private void DecideSaveMenu()
         {
+            if (ShowsSettingsRow && _settingsRowSelected)
+            {
+                OpenSettings();
+                _screensDirty = true;
+                return;
+            }
+
             var decision = SaveMenu.Decide();
             switch (decision.Action)
             {
                 case SaveMenuAction.Opened:
-                    _sounds.Choose.Play(_audio);
+                    Cue(SoundKeys.Choose);
                     break;
                 case SaveMenuAction.Continue:
-                    (Continue() ? _sounds.Choose : _sounds.Wrong).Play(_audio);
+                    Cue(Continue() ? SoundKeys.Choose : SoundKeys.Wrong);
                     break;
                 case SaveMenuAction.NewGame:
-                    _sounds.Choose.Play(_audio);
+                    Cue(SoundKeys.Choose);
                     NewGame();
                     break;
                 case SaveMenuAction.ToTitle:
-                    _sounds.Choose.Play(_audio);
+                    Cue(SoundKeys.Choose);
                     ShowTitle();
                     break;
                 case SaveMenuAction.Save:
                     if (Save(decision.SlotNumber))
                     {
-                        _sounds.Choose.Play(_audio);
+                        Cue(SoundKeys.Choose);
                         ToggleSystemMenu();
                     }
                     else
                     {
-                        _sounds.Wrong.Play(_audio);
+                        Cue(SoundKeys.Wrong);
                     }
 
                     break;
                 case SaveMenuAction.Load:
-                    (Load(decision.SlotNumber) ? _sounds.Choose : _sounds.Wrong).Play(_audio);
+                    Cue(Load(decision.SlotNumber) ? SoundKeys.Choose : SoundKeys.Wrong);
                     break;
             }
 
             _screensDirty = true;
         }
 
+        // 設定を開いている間もシステムメニューは閉じずに残し、閉じて戻ったら設定の行を選んだままにする。
+        private void OpenSettings()
+        {
+            if (_settings != null && _settings.Open())
+            {
+                Cue(SoundKeys.Choose);
+                Debug.Log(Log.SettingsOpened(), this);
+                return;
+            }
+
+            Cue(SoundKeys.Wrong);
+            Debug.LogWarning(Log.SettingsNotOpened(), this);
+        }
+
+        // SaveMenuModel は設定の行を知らないので、システムメニューのときだけ行の並びに足して見せる。セーブ・ロードの一覧を積む形は変えない。
+        private bool ShowsSettingsRow => SaveMenu.Page == SaveMenuPage.System && _settings != null && _settings.IsConfigured;
+
+        // タイトルへ戻るの行はいつも最後にあるので、その前に置く。
+        private int SettingsRowIndex => SaveMenu.RowIds.Count - 1;
+
+        private int SaveMenuSelected
+        {
+            get
+            {
+                if (!ShowsSettingsRow)
+                {
+                    return SaveMenu.Selected;
+                }
+
+                var at = SettingsRowIndex;
+                if (_settingsRowSelected)
+                {
+                    return at;
+                }
+
+                return SaveMenu.Selected < at ? SaveMenu.Selected : SaveMenu.Selected + 1;
+            }
+        }
+
+        private IReadOnlyList<string> SaveMenuRowIds()
+        {
+            if (!ShowsSettingsRow)
+            {
+                return SaveMenu.RowIds;
+            }
+
+            var ids = new List<string>(SaveMenu.RowIds);
+            ids.Insert(SettingsRowIndex, SettingsRow);
+            return ids.AsReadOnly();
+        }
+
+        private void MoveSaveMenu(int step)
+        {
+            if (!ShowsSettingsRow)
+            {
+                SaveMenu.Move(step);
+                return;
+            }
+
+            var at = SettingsRowIndex;
+            var next = MenuFocus.Move(SaveMenuSelected, step, SaveMenu.RowIds.Count + 1);
+            _settingsRowSelected = next == at;
+            if (!_settingsRowSelected)
+            {
+                var target = next < at ? next : next - 1;
+                SaveMenu.Move(target - SaveMenu.Selected);
+            }
+        }
+
         private void ShowSaveMenu()
         {
             var ids = SaveMenu.RowIds;
-            var rows = new ListMenuRow[ids.Count];
-            for (var i = 0; i < rows.Length; i++)
+            var settingsAt = ShowsSettingsRow ? SettingsRowIndex : -1;
+            var rows = new List<ListMenuRow>(ids.Count + 1);
+            for (var i = 0; i < ids.Count; i++)
             {
-                rows[i] = new ListMenuRow(SaveMenu.RowText(i, _text, _keys.Story, ChapterName));
+                if (i == settingsAt)
+                {
+                    rows.Add(new ListMenuRow(_text.Get(_keys.Settings)));
+                }
+
+                rows.Add(new ListMenuRow(SaveMenu.RowText(i, _text, _keys.Story, ChapterName)));
             }
 
-            MenuView.Show(ListMenuState.Look(_text, SaveMenuTitleKey(), rows, SaveMenu.Selected, detailKey: string.Empty));
+            MenuView.Show(ListMenuState.Look(_text, SaveMenuTitleKey(), rows.ToArray(), SaveMenuSelected, detailKey: string.Empty));
         }
 
         private string SaveMenuTitleKey()

@@ -1,0 +1,14 @@
+{
+  "sticks": [
+    { "id": "pan", "action": "Pan", "x": 0.12, "y": 0.36, "radius": 0.1 }
+  ],
+  "buttons": [
+    { "id": "attackMove", "action": "AttackMove", "x": 0.9, "y": 0.2, "radius": 0.06 },
+    { "id": "stop", "action": "Stop", "x": 0.8, "y": 0.2, "radius": 0.055 },
+    { "id": "train", "action": "Train", "x": 0.7, "y": 0.2, "radius": 0.055 },
+    { "id": "hold", "action": "Hold", "x": 0.9, "y": 0.34, "radius": 0.055 },
+    { "id": "build", "action": "Build", "x": 0.8, "y": 0.34, "radius": 0.055 },
+    { "id": "cancel", "action": "Cancel", "x": 0.7, "y": 0.34, "radius": 0.05 },
+    { "id": "pause", "action": "Pause", "x": 0.93, "y": 0.9, "radius": 0.045 }
+  ]
+}

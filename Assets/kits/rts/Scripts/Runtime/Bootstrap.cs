@@ -5,6 +5,7 @@ using GameKit.Navigation;
 using GameKit.Runtime;
 using Rts.Core;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using MapPoint = System.Numerics.Vector2;
 
 namespace Rts.Runtime
@@ -14,6 +15,13 @@ namespace Rts.Runtime
     // Stepped と試合の状態から自分の UI を作る。ミニマップと枠で囲む線だけは、マウスで遊ぶのに要るので IMGUI で描き、DrawOverlay で消せる。
     public sealed class Bootstrap : MonoBehaviour
     {
+        // 設定 (音量・割り当て) の保存先のキーの頭。ほかのキットの設定と混ざらないよう、キットの名前にする。
+        public const string SettingsKeyPrefix = "Rts";
+
+        // KitHost の部品のうち用意しないもの。SettingsMenuScreen は既定の Esc で配置や選択の取り消しより先に開くので、PauseScreen で映す。
+        // ヒットストップは 1 つの出来事で戦場のすべてを遅くしてしまい、大人数の戦闘では止まり続けるので外す。
+        public const KitHostParts UnusedHostParts = KitHostParts.PauseScreen | KitHostParts.HitStop;
+
         [SerializeField]
         private AssetOverride<TextAsset> _rules;
 
@@ -59,6 +67,15 @@ namespace Rts.Runtime
         [SerializeField, Tooltip("声の命令の班・言い回し・読み。VoiceControl が自分の欄に何も入れていなければこれを読む")]
         private AssetOverride<TextAsset> _voice;
 
+        [SerializeField, Tooltip("出来事の効果音のキーごとのクリップ・音量・間引き・上限")]
+        private AssetOverride<TextAsset> _sounds;
+
+        [SerializeField, Tooltip("大きな出来事の振動と、同じ出来事の効果音")]
+        private AssetOverride<TextAsset> _feedback;
+
+        [SerializeField, Tooltip("Touchscreen のある機器に出すタッチ操作の並べ方")]
+        private AssetOverride<TextAsset> _touchControls;
+
         [SerializeField, Tooltip("遊ぶマップの Id。空なら maps の最初のマップ")]
         private string _mapId;
 
@@ -77,8 +94,11 @@ namespace Rts.Runtime
         [SerializeField]
         private Look _look = new Look();
 
-        [SerializeField]
-        private Sounds _sounds = new Sounds();
+        [SerializeField, Tooltip("出来事の効果音。Id は sounds.json の clips (書いていなければ key)。空なら Resources のカタログを使い、それも無ければ音を出さずに遊ぶ")]
+        private SoundCatalog _soundCatalog;
+
+        [SerializeField, Tooltip("遊んでいる間・勝ち・負け・引き分けの BGM。空なら Resources のカタログを使い、それも無ければ BGM を鳴らさない")]
+        private MusicCatalog _musicCatalog;
 
         [SerializeField]
         private Camera _camera;
@@ -91,7 +111,6 @@ namespace Rts.Runtime
         private readonly HashSet<int> _seen = new HashSet<int>();
 
         private TextLookup _text = new TextLookup(null);
-        private AudioSource _audio;
         private float _carry;
         private float _clock;
         private bool _dragging;
@@ -143,7 +162,17 @@ namespace Rts.Runtime
 
         public Look Look => _look;
 
-        public Sounds Sounds => _sounds;
+        public SoundCatalog SoundCatalog => _soundCatalog;
+
+        public MusicCatalog MusicCatalog => _musicCatalog;
+
+        // 効果音・手触り・BGM・ポーズと設定。Use で渡すまで (EditMode で Begin から始めたときなど) は null で、何も鳴らさず止まらない。
+        public KitHost Host { get; private set; }
+
+        // KitHost が設定のメニューを持たないときは null。
+        public PauseScreen PauseScreen { get; private set; }
+
+        public bool IsPaused => Host != null && Host.IsPaused;
 
         public TextLookup Text => _text;
 
@@ -184,7 +213,10 @@ namespace Rts.Runtime
             .Set(ResourcePaths.InputActionsFile, _inputActions.Asset)
             .Set(ResourcePaths.StringsFile, _strings.Asset)
             .Set(ResourcePaths.AiFile, _ai.Asset)
-            .Set(ResourcePaths.VoiceFile, _voice.Asset);
+            .Set(ResourcePaths.VoiceFile, _voice.Asset)
+            .Set(ResourcePaths.SoundsFile, _sounds.Asset)
+            .Set(ResourcePaths.FeedbackFile, _feedback.Asset)
+            .Set(ResourcePaths.TouchControlsFile, _touchControls.Asset);
 
         // シーンビルダーがキットの外の JSON を欄に入れる口。Play の Awake はここで入れたファイルを読む。
         // data は ResourcePaths.DataFileNames のすべての名前を持つ組 (ResourcePaths.NewData などで作る)。
@@ -206,13 +238,97 @@ namespace Rts.Runtime
             _strings = data[ResourcePaths.StringsFile];
             _ai = data[ResourcePaths.AiFile];
             _voice = data[ResourcePaths.VoiceFile];
+            _sounds = data[ResourcePaths.SoundsFile];
+            _feedback = data[ResourcePaths.FeedbackFile];
+            _touchControls = data[ResourcePaths.TouchControlsFile];
         }
 
-        public void Wire(Camera camera, Look look = null, Sounds sounds = null)
+        // 渡さなかったカタログは今の欄のまま残す。
+        public void Wire(Camera camera, Look look = null, SoundCatalog sounds = null, MusicCatalog music = null)
         {
             _camera = camera;
             _look = look ?? _look;
-            _sounds = sounds ?? _sounds;
+            _soundCatalog = sounds != null ? sounds : _soundCatalog;
+            _musicCatalog = music != null ? music : _musicCatalog;
+        }
+
+        // KitHost.Prepare に渡す設定。actions が null なら InputSystem.actions を使う。
+        public static KitHostOptions HostOptions(InputActionAsset actions, string keyPrefix = SettingsKeyPrefix)
+        {
+            return new KitHostOptions(keyPrefix, actions, Controls.MapName, parts: KitHostParts.All & ~UnusedHostParts);
+        }
+
+        // Prepare した KitHost に、欄 (空ならキットの Resources/Rts) の sounds.json・feedback.json とカタログを入れ、この試合の音とポーズにつなぐ。
+        // Play では Awake が自分で用意して呼ぶ。ゲームが自分で Prepare した KitHost を使うときと、EditMode のテストはここを呼ぶ。
+        public void Use(KitHost host)
+        {
+            if (host == null)
+            {
+                throw new ArgumentNullException(nameof(host));
+            }
+
+            if (!host.IsPrepared)
+            {
+                throw new InvalidOperationException("prepare the kit host before handing it to the bootstrap");
+            }
+
+            Host = host;
+            var data = Data.WithResources(ResourcePaths.Folder);
+            if (host.Sounds != null)
+            {
+                var sounds = data.Source(ResourcePaths.SoundsFile, ResourcePaths.Folder);
+                if (sounds.Found)
+                {
+                    host.Sounds.Use(SoundPlayer.ReadSpec(sounds.Text, sounds.Name));
+                }
+
+                if (_soundCatalog != null)
+                {
+                    host.Sounds.Catalog = _soundCatalog;
+                }
+            }
+
+            if (host.Feedback != null)
+            {
+                var feedback = data.Source(ResourcePaths.FeedbackFile, ResourcePaths.Folder);
+                if (feedback.Found)
+                {
+                    host.Feedback.Use(FeedbackPlayer.ReadSpec(feedback.Text, feedback.Name));
+                }
+            }
+
+            if (host.Music != null && _musicCatalog != null)
+            {
+                host.Music.Catalog = _musicCatalog;
+            }
+
+            if (host.PauseMenu != null)
+            {
+                ShowPauseScreen(host.PauseMenu);
+            }
+
+            if (Match != null && !Match.Game.Ended)
+            {
+                PlayMusic(MusicCue.Match);
+            }
+        }
+
+        // 取り消すものが無いときの Esc と、ゲームの UI から開く。割り当ての入力待ちの Esc は待つのをやめるためのものなので開かない。
+        public bool OpenPause()
+        {
+            var menu = Host != null ? Host.PauseMenu : null;
+            if (menu == null || !menu.IsConfigured || PlayerBindings.IsCapturingInput)
+            {
+                return false;
+            }
+
+            return menu.IsOpen || menu.Open();
+        }
+
+        public bool ClosePause()
+        {
+            var menu = Host != null ? Host.PauseMenu : null;
+            return menu != null && menu.IsOpen && menu.Close();
         }
 
         public void UseMatch(string mapId, int seed, string playerFactionId)
@@ -263,11 +379,6 @@ namespace Rts.Runtime
             EconomySpec = economy ?? RtsEconomySpec.Default;
             View = view ?? ViewSpec.Default;
             Ai = ai;
-            if (_audio == null)
-            {
-                _audio = KitStartup.EnsureAudio(gameObject);
-            }
-
             _camera = KitStartup.EnsureCamera(_camera);
             NewGame();
         }
@@ -287,6 +398,12 @@ namespace Rts.Runtime
             if (Content == null)
             {
                 throw new InvalidOperationException("Begin with the content before starting a game");
+            }
+
+            // 前の試合のポーズで止めた時間・振動・下げた BGM を、やり直した試合に持ち越さない。
+            if (Host != null)
+            {
+                Host.Settle();
             }
 
             DestroyView();
@@ -317,6 +434,7 @@ namespace Rts.Runtime
             Render(1f);
 
             Debug.Log(RtsMatchLog.Started(Match.Game.Map.Id, PlayerFactionId));
+            PlayMusic(MusicCue.Match);
             GameStarted?.Invoke(Match);
         }
 
@@ -333,8 +451,20 @@ namespace Rts.Runtime
                 throw new ArgumentOutOfRangeException(nameof(deltaSeconds), deltaSeconds, "deltaSeconds must be finite and not negative");
             }
 
-            _clock += deltaSeconds;
             _pointer = input.Pointer;
+            if (IsPaused)
+            {
+                Hold();
+                return;
+            }
+
+            if (input.Cancel && !CancelCurrent() && OpenPause())
+            {
+                Hold();
+                return;
+            }
+
+            _clock += deltaSeconds;
             var minimapRect = GridMinimap.Place(View.Minimap, input.ScreenSize, Stage.Frame);
             var overMinimap = GridMinimap.TryPointAt(minimapRect, Stage.Frame, input.Pointer, out var minimapPoint);
 
@@ -403,7 +533,7 @@ namespace Rts.Runtime
             if (refusal == EconomyRefusal.None)
             {
                 Debug.Log(RtsMatchLog.Queued(Match.Game.Tick, PlayerFactionId, buildingId, unitId));
-                _sounds.Command.Play(_audio);
+                Sound(SoundKeys.Command);
             }
             else
             {
@@ -428,7 +558,7 @@ namespace Rts.Runtime
                 Debug.Log(RtsMatchLog.Issued(Match.Game.Tick, command.FactionId, command.Order.KindId, command.UnitIds.Count));
             }
 
-            _sounds.Command.Play(_audio);
+            Sound(SoundKeys.Command);
         }
 
         // 選んでいるユニットのうち、生きている自分の陣営のもの。
@@ -450,6 +580,13 @@ namespace Rts.Runtime
         public bool HearsDestruction(MatchEvent e)
         {
             return e.FactionId == PlayerFactionId || _seen.Contains(e.EntityId);
+        }
+
+        // 撃った音を鳴らすか。撃った側か撃たれた側のうち、人の陣営から見えていて画面に映っている物があるときだけ鳴らす。
+        // 霧の中や画面の外の撃ち合いまで鳴らすと、大人数の戦闘で見ていない所の音が重なって割れるため。
+        public bool HearsShot(Shot shot)
+        {
+            return Match != null && (Audible(shot.AttackerId) || Audible(shot.TargetId));
         }
 
         private static string ChoosePlayer(MapSpec map, string wanted)
@@ -518,20 +655,33 @@ namespace Rts.Runtime
                 Mathf.FloorToInt(point.Y - (spec.Height * 0.5f) + 0.5f));
         }
 
-        private void ReadKeys(FrameInput input)
+        // Esc で取り消すもの (配置・攻撃移動・巡回の指し先、次に選択) があれば 1 つ取り消す。何も無ければ false を返し、Esc をポーズに回す。
+        private bool CancelCurrent()
         {
-            if (input.Cancel)
+            if (Mode != PointerMode.Select)
             {
-                if (Mode != PointerMode.Select)
-                {
-                    CancelMode();
-                }
-                else
-                {
-                    Selection.Clear();
-                }
+                CancelMode();
+                return true;
             }
 
+            if (!Selection.IsEmpty)
+            {
+                Selection.Clear();
+                return true;
+            }
+
+            return false;
+        }
+
+        // 開いている間の押下を閉じた後に持ち込まない。押したまま開いて閉じた後に離しても、枠で選んだりミニマップを動かしたりしない。
+        private void Hold()
+        {
+            _dragging = false;
+            _minimapDrag = false;
+        }
+
+        private void ReadKeys(FrameInput input)
+        {
             if (input.Group > 0)
             {
                 if (input.GroupModifier)
@@ -540,7 +690,7 @@ namespace Rts.Runtime
                 }
                 else if (Selection.Recall(input.Group, Match.Game, input.Additive))
                 {
-                    _sounds.Select.Play(_audio);
+                    Sound(SoundKeys.Select);
                 }
             }
 
@@ -747,7 +897,7 @@ namespace Rts.Runtime
                 var refusal = Match.Economy.SetRally(Match.Game, PlayerFactionId, buildingId, target);
                 if (refusal == EconomyRefusal.None)
                 {
-                    _sounds.Command.Play(_audio);
+                    Sound(SoundKeys.Command);
                 }
                 else
                 {
@@ -790,7 +940,7 @@ namespace Rts.Runtime
                     _lastClickTime = _clock;
                 }
 
-                _sounds.Select.Play(_audio);
+                Sound(SoundKeys.Select);
                 return;
             }
 
@@ -798,7 +948,7 @@ namespace Rts.Runtime
             if (id != 0 && game.TryFindBuilding(id, out var building) && building.FactionId == PlayerFactionId)
             {
                 Selection.SelectBuilding(id);
-                _sounds.Select.Play(_audio);
+                Sound(SoundKeys.Select);
                 return;
             }
 
@@ -846,18 +996,126 @@ namespace Rts.Runtime
             }
 
             Selection.SelectUnits(_scratch, additive);
-            _sounds.Select.Play(_audio);
+            Sound(SoundKeys.Select);
         }
 
         private bool OnScreen(Unit unit, Rect rect)
         {
-            if (_camera == null)
+            return OnScreen(unit.Position, rect);
+        }
+
+        private bool OnScreen(MapPoint point, Rect rect)
+        {
+            if (_camera == null || Stage == null)
             {
                 return false;
             }
 
-            var screen = _camera.WorldToScreenPoint(Stage.Frame.ToWorld(unit.Position));
+            var screen = _camera.WorldToScreenPoint(Stage.Frame.ToWorld(point));
             return screen.z > 0f && rect.Contains(new Vector2(screen.x, screen.y));
+        }
+
+        private bool Audible(int entityId)
+        {
+            return Match.CanSee(PlayerFactionId, entityId)
+                && TryPositionOf(entityId, out var point)
+                && OnScreen(point, _camera != null ? _camera.pixelRect : Rect.zero);
+        }
+
+        private bool TryPositionOf(int entityId, out MapPoint point)
+        {
+            var game = Match.Game;
+            if (game.TryFindUnit(entityId, out var unit))
+            {
+                point = unit.Position;
+                return true;
+            }
+
+            if (game.TryFindBuilding(entityId, out var building))
+            {
+                point = building.Center;
+                return true;
+            }
+
+            point = default;
+            return false;
+        }
+
+        // 出来事の効果音はすべてここから鳴らす。KitHost が無いか効果音を外したときは鳴らさない。
+        private void Sound(string key)
+        {
+            var sounds = Host != null ? Host.Sounds : null;
+            if (sounds != null)
+            {
+                sounds.Play(key);
+            }
+        }
+
+        // 大きな出来事。音は feedback.json の sound で鳴るので、手触りを外したときだけ効果音を直に鳴らす。
+        private void Feel(string key)
+        {
+            var feedback = Host != null ? Host.Feedback : null;
+            if (feedback != null)
+            {
+                feedback.Play(key);
+            }
+            else
+            {
+                Sound(key);
+            }
+        }
+
+        private void PlayMusic(MusicCue cue)
+        {
+            var music = Host != null ? Host.Music : null;
+            if (music != null)
+            {
+                music.Play(cue);
+            }
+        }
+
+        // ゲームが SettingsMenuScreen を置いていれば、その画面に任せる。2 つの画面が同じメニューを映すと、1 度の操作が 2 度効くため。
+        private void ShowPauseScreen(SettingsMenuHost menu)
+        {
+            if (FindAnyObjectByType<SettingsMenuScreen>() != null)
+            {
+                return;
+            }
+
+            if (PauseScreen == null)
+            {
+                PauseScreen = GetComponent<PauseScreen>();
+            }
+
+            if (PauseScreen == null)
+            {
+                PauseScreen = gameObject.AddComponent<PauseScreen>();
+            }
+
+            PauseScreen.Show(menu, () => _text.Source?.Invoke());
+        }
+
+        // 置いてある KitHost があれば使い、無ければ足す。タッチ操作の並べ方は KitHost の欄が空なら、欄 (空ならキットの Resources/Rts) の touch-controls.json を読ませる。
+        private void PrepareHost(DataFileSet data)
+        {
+            var host = GetComponent<KitHost>();
+            if (host == null)
+            {
+                host = gameObject.AddComponent<KitHost>();
+            }
+
+            if (!host.IsPrepared)
+            {
+                var touch = data[ResourcePaths.TouchControlsFile];
+                if (touch != null && host.ResourceReader == null)
+                {
+                    host.ResourceReader = path => path == TouchControlsJson.ResourcePath ? touch : Resources.Load<TextAsset>(path);
+                }
+
+                host.Prepare(HostOptions(Controls.Actions));
+            }
+
+            Use(host);
         }
 
         // 選んだ作業員が建てられる建物を、経済の一覧の順に 1 つずつ替える。
@@ -935,7 +1193,7 @@ namespace Rts.Runtime
         private void Refuse(string what, EconomyRefusal refusal)
         {
             Debug.Log(RtsMatchLog.Refused(Match.Game.Tick, PlayerFactionId, what, refusal));
-            _sounds.Refused.Play(_audio);
+            Sound(SoundKeys.Refused);
         }
 
         // 溜まった秒の分だけ刻みを進め、次の刻みまでの割合を返す。Game.Advance を使わないのは、刻みごとに前の位置を控え、その刻みのイベントを読むため。
@@ -989,19 +1247,21 @@ namespace Rts.Runtime
                 switch (e.Kind)
                 {
                     case MatchEventKind.UnitDestroyed when HearsDestruction(e):
-                        _sounds.UnitDestroyed.Play(_audio);
+                        Sound(SoundKeys.UnitDestroyed);
                         break;
                     case MatchEventKind.BuildingDestroyed when HearsDestruction(e):
-                        _sounds.BuildingDestroyed.Play(_audio);
+                        Feel(FeedbackKeys.BuildingDestroyed);
                         break;
                     case MatchEventKind.BuildingPlaced when e.FactionId == PlayerFactionId:
-                        _sounds.BuildingPlaced.Play(_audio);
+                        Sound(SoundKeys.BuildingPlaced);
                         break;
                     case MatchEventKind.OrderRefused when e.FactionId == PlayerFactionId:
-                        _sounds.Refused.Play(_audio);
+                        Sound(SoundKeys.Refused);
                         break;
                     case MatchEventKind.Ended:
-                        (e.FactionId != null && e.FactionId == PlayerFactionId ? _sounds.Won : _sounds.Lost).Play(_audio);
+                        var won = e.FactionId != null && e.FactionId == PlayerFactionId;
+                        Feel(won ? FeedbackKeys.Won : FeedbackKeys.Lost);
+                        PlayMusic(e.FactionId == null ? MusicCue.MatchEnd : won ? MusicCue.Victory : MusicCue.Defeat);
                         MatchEnded?.Invoke(e.FactionId);
                         break;
                 }
@@ -1022,19 +1282,20 @@ namespace Rts.Runtime
 
                 if (e.Kind == EconomyEventKind.Constructed)
                 {
-                    _sounds.Constructed.Play(_audio);
+                    Sound(SoundKeys.Constructed);
                 }
                 else if (e.Kind == EconomyEventKind.Produced)
                 {
-                    _sounds.Produced.Play(_audio);
+                    Sound(SoundKeys.Produced);
                 }
             }
 
+            // 1 刻みに何発撃っても 1 度だけ鳴らす。続けて鳴る分は sounds.json の間引きと上限で抑える。
             foreach (var shot in Match.Battle.Shots)
             {
-                if (Match.CanSee(PlayerFactionId, shot.AttackerId) || Match.CanSee(PlayerFactionId, shot.TargetId))
+                if (HearsShot(shot))
                 {
-                    _sounds.Shot.Play(_audio);
+                    Sound(SoundKeys.Shot);
                     break;
                 }
             }
@@ -1145,6 +1406,7 @@ namespace Rts.Runtime
             }
 
             Controls = controls;
+            PrepareHost(data);
             Begin(content, movement, combat, economy, view, ai);
         }
 

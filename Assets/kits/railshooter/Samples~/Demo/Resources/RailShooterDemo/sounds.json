@@ -1,0 +1,18 @@
+{
+  "maxVoices": 32,
+  "sounds": [
+    { "key": "shot", "volume": 0.5, "pitchJitter": 0.06, "maxVoices": 3, "minIntervalSeconds": 0.05 },
+    { "key": "homingShot", "volume": 0.7, "pitchJitter": 0.06, "maxVoices": 4, "minIntervalSeconds": 0.03 },
+    { "key": "marked", "volume": 0.6, "maxVoices": 4, "minIntervalSeconds": 0.03 },
+    { "key": "enemyDown", "volume": 0.8, "pitchJitter": 0.08, "maxVoices": 4, "minIntervalSeconds": 0.03 },
+    { "key": "enemyShot", "volume": 0.45, "maxVoices": 3, "minIntervalSeconds": 0.06 },
+    { "key": "deflected", "volume": 0.7, "maxVoices": 3, "minIntervalSeconds": 0.04 },
+    { "key": "playerHit", "priority": 10 },
+    { "key": "chain", "volume": 0.9, "priority": 5 },
+    { "key": "ring", "volume": 0.8, "priority": 5 },
+    { "key": "bossAppeared", "priority": 20 },
+    { "key": "bossPartDown", "priority": 10 },
+    { "key": "won", "priority": 30 },
+    { "key": "lost", "priority": 30 }
+  ]
+}

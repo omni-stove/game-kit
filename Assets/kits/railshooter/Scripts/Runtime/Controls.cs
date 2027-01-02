@@ -18,10 +18,11 @@ namespace RailShooter.Runtime
         public const string BoostAction = "Boost";
         public const string BrakeAction = "Brake";
         public const string RestartAction = "Restart";
+        public const string PauseAction = KitHostOptions.DefaultPauseActionName;
 
         public static readonly IReadOnlyList<string> ActionNames = new[]
         {
-            MoveAction, AimAction, ShotAction, RollAction, BoostAction, BrakeAction, RestartAction,
+            MoveAction, AimAction, ShotAction, RollAction, BoostAction, BrakeAction, RestartAction, PauseAction,
         };
 
         private readonly KitControls _controls;
@@ -51,6 +52,9 @@ namespace RailShooter.Runtime
         public InputAction Brake => _controls.Find(BrakeAction);
 
         public InputAction Restart => _controls.Find(RestartAction);
+
+        // パッドの Start は Restart と同じボタンなので、遊んでいる間だけ有効にするのは Bootstrap が受け持つ。
+        public InputAction Pause => _controls.Find(PauseAction);
 
         // 今の照準の値がマウスの動いた量 (そのフレームだけの量) か。スティックやキーは押している間ずっと同じ速さの値になる。
         public bool AimIsMouseDelta => Aim.activeControl != null && Aim.activeControl.device is Mouse;

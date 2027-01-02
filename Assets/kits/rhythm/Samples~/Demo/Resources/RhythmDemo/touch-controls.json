@@ -1,0 +1,10 @@
+{
+  "sticks": [],
+  "buttons": [
+    { "id": "lane0", "action": "Lane0", "x": 0.14, "y": 0.14, "radius": 0.11 },
+    { "id": "lane1", "action": "Lane1", "x": 0.34, "y": 0.14, "radius": 0.11 },
+    { "id": "lane2", "action": "Lane2", "x": 0.66, "y": 0.14, "radius": 0.11 },
+    { "id": "lane3", "action": "Lane3", "x": 0.86, "y": 0.14, "radius": 0.11 },
+    { "id": "pause", "action": "Pause", "x": 0.06, "y": 0.9, "radius": 0.05 }
+  ]
+}

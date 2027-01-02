@@ -24,6 +24,7 @@ namespace Adv.Runtime
         public const string DefaultSave = "adv.system.save";
         public const string DefaultLoad = "adv.system.load";
         public const string DefaultToTitle = "adv.system.toTitle";
+        public const string DefaultSettings = "adv.system.settings";
         public const string DefaultSlot = "adv.slot";
         public const string DefaultEmptySlot = "adv.slot.empty";
         public const string DefaultBrokenSlot = "adv.slot.broken";
@@ -65,6 +66,9 @@ namespace Adv.Runtime
         [SerializeField, Tooltip("遊んでいる間に開く、セーブ・ロード・タイトルへ戻るの一覧の見出し")]
         private string _systemMenu = DefaultSystemMenu;
 
+        [SerializeField, Tooltip("遊んでいる間に開く一覧で、音量や操作の設定を開く項目")]
+        private string _settings = DefaultSettings;
+
         public ScreenKeys()
             : base(_storyDefaults)
         {
@@ -88,9 +92,11 @@ namespace Adv.Runtime
             string slot = DefaultSlot,
             string emptySlot = DefaultEmptySlot,
             string brokenSlot = DefaultBrokenSlot,
-            string cleared = DefaultCleared)
+            string cleared = DefaultCleared,
+            string settings = DefaultSettings)
             : base(title, newGame, continueGame, save, load, toTitle, slot, emptySlot, brokenSlot, cleared)
         {
+            _settings = settings;
             _move = move;
             _talk = talk;
             _evidence = evidence;
@@ -116,6 +122,8 @@ namespace Adv.Runtime
         public string GameOver => TextKeys.Or(_gameOver, DefaultGameOver);
 
         public string SystemMenu => TextKeys.Or(_systemMenu, DefaultSystemMenu);
+
+        public string Settings => TextKeys.Or(_settings, DefaultSettings);
 
         protected override StorySaveKeySet Defaults => _storyDefaults;
     }

@@ -12,5 +12,6 @@
   "clearGauge": 70,
   "releaseWindowMs": 120,
   "calibrationBpm": 120,
-  "calibrationBeats": 16
+  "calibrationBeats": 16,
+  "resumeRewindSeconds": 2
 }

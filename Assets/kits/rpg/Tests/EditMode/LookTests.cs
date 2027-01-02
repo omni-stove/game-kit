@@ -66,25 +66,5 @@ namespace Rpg.Tests
             Assert.That(look.WalkSeconds, Is.Zero);
             Assert.That(look.CameraDistance, Is.EqualTo(Look.DefaultCameraDistance));
         }
-
-        [Test]
-        public void MapMusicFallsBackToTheDefaultMusic()
-        {
-            var town = AudioClip.Create("town", 16, 1, 8000, false);
-            var field = AudioClip.Create("field", 16, 1, 8000, false);
-            try
-            {
-                var sounds = new Sounds(music: field, mapMusic: new[] { new LookEntry<AudioClip>("town", town), new LookEntry<AudioClip>("cave", null) });
-
-                Assert.That(sounds.MusicFor("town").Asset, Is.SameAs(town));
-                Assert.That(sounds.MusicFor("cave").Asset, Is.SameAs(field));
-                Assert.That(sounds.MusicFor(string.Empty).Asset, Is.SameAs(field));
-            }
-            finally
-            {
-                Object.DestroyImmediate(town);
-                Object.DestroyImmediate(field);
-            }
-        }
     }
 }

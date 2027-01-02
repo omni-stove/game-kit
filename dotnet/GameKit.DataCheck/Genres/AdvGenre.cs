@@ -9,7 +9,8 @@ namespace GameKit.DataCheck
         private static readonly string[] _files =
         {
             AdvKit.CaseFiles.CharactersFile, AdvKit.CaseFiles.PlacesFile, AdvKit.CaseFiles.EvidenceFile, AdvKit.CaseFiles.ScriptsFile,
-            AdvKit.CaseFiles.ChaptersFile, KitReaders.StringsFile, KitReaders.SaveSlotsFile,
+            AdvKit.CaseFiles.ChaptersFile, KitReaders.StringsFile, KitReaders.SaveSlotsFile, KitReaders.SoundsFile, KitReaders.FeedbackFile,
+            KitReaders.TouchControlsFile,
         };
 
         private static readonly string[] _unchecked = { KitReaders.InputActionsFile };
@@ -28,6 +29,13 @@ namespace GameKit.DataCheck
             _ = KitReaders.Refused(() => AdvKit.CaseContentJson.Read(file => folder.Source(file), stageTypes: StageTypes), Tag, problems);
             KitReaders.Strings(folder.Source(KitReaders.StringsFile), Tag, problems);
             KitReaders.SaveSlots(folder.Source(KitReaders.SaveSlotsFile), Tag, problems);
+
+            var soundsSource = folder.Source(KitReaders.SoundsFile);
+            var sounds = KitReaders.Sounds(soundsSource, Tag, problems);
+            var feedbackSource = folder.Source(KitReaders.FeedbackFile);
+            var feedback = KitReaders.Feedback(feedbackSource, Tag, problems);
+            KitReaders.FeedbackSounds(feedback, feedbackSource, sounds, soundsSource, Tag, problems);
+            _ = KitReaders.TouchControls(folder.Source(KitReaders.TouchControlsFile), Tag, problems);
         }
     }
 }
