@@ -67,6 +67,11 @@ namespace Action3D.Tests
             _bootstrap.UseSaves(new EmptyStorage());
             _bootstrap.UseSoundCatalog(Catalog());
 
+            // 既定の Resources 読み込みに落ちると、他のキットの scene-transition.json を拾って SceneTransitionRunner を作ってしまう。
+            var kitHost = _bootstrap.gameObject.AddComponent<KitHost>();
+            kitHost.ResourceReader = _ => null;
+            kitHost.HasTouchscreen = () => false;
+
             Call("Awake");
             Call("Start");
 
@@ -98,6 +103,11 @@ namespace Action3D.Tests
                 {
                     Release(_bootstrap.Host);
                 }
+            }
+
+            foreach (var runner in Object.FindObjectsByType<SceneTransitionRunner>(FindObjectsSortMode.None))
+            {
+                Object.DestroyImmediate(runner.gameObject);
             }
 
             foreach (var made in _made)

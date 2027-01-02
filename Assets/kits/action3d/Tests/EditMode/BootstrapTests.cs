@@ -40,6 +40,11 @@ namespace Action3D.Tests
             // Edit Mode では AddComponent で Awake が走らないので、読み込みも音の用意もここでは起きない。
             _bootstrap = new GameObject("Action3DBootstrapTest").AddComponent<Bootstrap>();
             _made.Add(_bootstrap.gameObject);
+
+            // 既定の Resources 読み込みに落ちると、他のキットの scene-transition.json を拾って SceneTransitionRunner を作ってしまう。
+            var kitHost = _bootstrap.gameObject.AddComponent<KitHost>();
+            kitHost.ResourceReader = _ => null;
+            kitHost.HasTouchscreen = () => false;
         }
 
         [TearDown]
@@ -64,6 +69,11 @@ namespace Action3D.Tests
                 {
                     typeof(KitHost).GetMethod("Release", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(host, null);
                 }
+            }
+
+            foreach (var runner in Object.FindObjectsByType<SceneTransitionRunner>(FindObjectsSortMode.None))
+            {
+                Object.DestroyImmediate(runner.gameObject);
             }
 
             foreach (var made in _made)
@@ -521,9 +531,8 @@ namespace Action3D.Tests
         [Test]
         public void TouchControlsFollowTheKitLayoutWithTheKitActions()
         {
-            var host = _bootstrap.gameObject.AddComponent<KitHost>();
+            var host = _bootstrap.GetComponent<KitHost>();
             host.HasTouchscreen = () => true;
-            host.ResourceReader = _ => null;
             PrepareToPlay();
 
             Call("Awake");
@@ -539,8 +548,7 @@ namespace Action3D.Tests
         [Test]
         public void WithoutATouchscreenNoTouchControlsAreMade()
         {
-            var host = _bootstrap.gameObject.AddComponent<KitHost>();
-            host.HasTouchscreen = () => false;
+            var host = _bootstrap.GetComponent<KitHost>();
             PrepareToPlay();
 
             Call("Awake");
