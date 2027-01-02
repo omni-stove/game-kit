@@ -12,6 +12,11 @@ namespace Rhythm.Core
 
         public const string LanePrefix = "Lane";
 
+        // 一時停止と設定の画面を開け閉めする。ゲームが前の版の input.json を使っていても遊べるよう、無くても断らない。
+        public const string Pause = "Pause";
+
+        public const string PausePath = MapName + "/" + Pause;
+
         // Game のレーンと同じく 0 から数える。
         public static string Lane(int lane)
         {

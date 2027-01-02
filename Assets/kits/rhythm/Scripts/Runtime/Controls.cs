@@ -53,6 +53,9 @@ namespace Rhythm.Runtime
 
         public int LaneCount => _lanes.Length;
 
+        // input.json に Pause が無ければ null。レーンだけの前の版の JSON でも遊べるよう、無くても断らない。
+        public InputAction Pause => _controls.Map.FindAction(InputActions.Pause, false);
+
         public bool IsEnabled => _controls.IsEnabled;
 
         public int Pending => _queue.Count;

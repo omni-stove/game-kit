@@ -1,0 +1,6 @@
+{
+  "feedbacks": [
+    { "key": "won", "rumble": { "low": 0.1, "high": 0.15, "seconds": 0.25 }, "sound": "won" },
+    { "key": "lost", "rumble": { "low": 0.2, "high": 0.05, "seconds": 0.2 }, "sound": "lost" }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "maxVoices": 24,
+  "sounds": [
+    { "key": "hit", "clips": ["hit"], "priority": 3 },
+    { "key": "judge.perfect", "clips": ["judge.perfect"], "volume": 0.8, "maxVoices": 4, "minIntervalSeconds": 0.02, "priority": 1 },
+    { "key": "judge.great", "clips": ["judge.great"], "volume": 0.8, "maxVoices": 4, "minIntervalSeconds": 0.02, "priority": 1 },
+    { "key": "judge.good", "clips": ["judge.good"], "volume": 0.8, "maxVoices": 4, "minIntervalSeconds": 0.02, "priority": 1 },
+    { "key": "miss", "clips": ["miss"], "volume": 0.7, "maxVoices": 2, "minIntervalSeconds": 0.05 },
+    { "key": "won", "clips": ["won"], "priority": 2 },
+    { "key": "lost", "clips": ["lost"], "priority": 2 }
+  ]
+}

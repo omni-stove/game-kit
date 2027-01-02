@@ -14,13 +14,22 @@ namespace Rhythm.Runtime
         public const string TuningFile = "tuning";
         public const string SongsFile = "songs";
         public const string InputActionsFile = "input";
+        public const string SoundsFile = "sounds";
+        public const string FeedbackFile = "feedback";
+        public const string TouchControlsFile = "touch-controls";
         public const string ChartsFolder = "Charts";
         public const string TuningPath = Folder + "/" + TuningFile;
         public const string SongsPath = Folder + "/" + SongsFile;
         public const string InputActionsPath = Folder + "/" + InputActionsFile;
+        public const string SoundsPath = Folder + "/" + SoundsFile;
+        public const string FeedbackPath = Folder + "/" + FeedbackFile;
+        public const string TouchControlsPath = Folder + "/" + TouchControlsFile;
 
         // ブートストラップの差し替えの欄に入れる JSON の名前。譜面は曲の数だけあるので、ここに入れず ChartsIn で別に集める。
-        public static IReadOnlyList<string> DataFiles { get; } = new[] { TuningFile, SongsFile, InputActionsFile };
+        public static IReadOnlyList<string> DataFiles { get; } = new[]
+        {
+            TuningFile, SongsFile, InputActionsFile, SoundsFile, FeedbackFile, TouchControlsFile,
+        };
 
         // どの欄も空の組。空の欄は Play でキットの Resources/Rhythm のファイルを読む。
         // 同じ Resources のパスにゲームの JSON を置かせないのは、同じパスのファイルが 2 つあると Resources.Load がどちらを返すか決まらないため。
