@@ -19,6 +19,7 @@ namespace Tactics.Samples.Demo.Tests
             var data = DemoSceneBuilder.LoadData();
 
             Assert.That(data.Names, Is.EqualTo(ResourcePaths.Files));
+            Assert.That(data.Names, Does.Contain(ResourcePaths.SoundsFile).And.Contain(ResourcePaths.FeedbackFile));
             foreach (var name in data.Names)
             {
                 var asset = data[name];
@@ -68,7 +69,33 @@ namespace Tactics.Samples.Demo.Tests
                 var endTurn = controls.EndTurn.bindings.Select(b => b.path).ToArray();
                 Assert.That(endTurn, Does.Contain("<Keyboard>/e"), "the kit's key still ends the turn");
                 Assert.That(endTurn, Does.Contain("<Keyboard>/tab"), "the sample adds its own key");
+
+                var pause = controls.Pause.bindings.Select(b => b.path).ToArray();
+                Assert.That(pause, Does.Contain("<Keyboard>/escape"));
+                Assert.That(pause, Does.Contain("<Gamepad>/start"));
             }
+        }
+
+        [Test]
+        public void TheSoundsAndFeedbackAreTheSamples()
+        {
+            var data = DemoSceneBuilder.LoadData();
+            var problems = new List<string>();
+
+            var sounds = Bootstrap.LoadSounds(data, problems);
+            var feedback = Bootstrap.LoadFeedback(data, problems);
+
+            Assert.That(problems, Is.Empty);
+            Assert.That(sounds.MaxVoices, Is.EqualTo(16), "not the kit's default");
+            Assert.That(sounds.Sounds.Select(s => s.Key), Is.EquivalentTo(SoundKeys.All));
+            Assert.That(sounds.Find(SoundKeys.Cursor).MinIntervalSeconds, Is.EqualTo(0.06f));
+            Assert.That(feedback.Feedbacks.Select(f => f.Key), Is.EquivalentTo(new[] { SoundKeys.Killed, SoundKeys.Won, SoundKeys.Lost }));
+            foreach (var entry in feedback.Feedbacks)
+            {
+                Assert.That(sounds.Find(entry.Sound), Is.Not.Null, entry.Key);
+            }
+
+            Assert.That(feedback.Find(SoundKeys.Lost).HitStop, Is.EqualTo(GameKit.Core.HitStopSpec.LightId), "the sample stops time on a loss, the kit does not");
         }
 
         [Test]

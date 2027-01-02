@@ -45,6 +45,7 @@ namespace Platformer.Tests
             if (_bootstrap != null)
             {
                 _bootstrap.ClosePause();
+                ReleaseHost(_bootstrap.Host);
                 if (_bootstrap.Stage != null)
                 {
                     Object.DestroyImmediate(_bootstrap.Stage.gameObject);
@@ -200,6 +201,7 @@ namespace Platformer.Tests
             Assert.That(files[ResourcePaths.RoomsFile], Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.RoomsPath)));
             Assert.That(files[ResourcePaths.InputActionsFile], Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.InputActionsPath)));
             Assert.That(files[ResourcePaths.FeedbackFile], Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.FeedbackPath)));
+            Assert.That(files[ResourcePaths.SoundsFile], Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.SoundsPath)));
 
             var missing = ResourcePaths.FilesIn("PlatformerNoSuchFolder");
             Assert.That(missing.Names.Select(name => missing[name]), Has.All.Null);
@@ -244,11 +246,10 @@ namespace Platformer.Tests
                 Is.False);
             Assert.That(look.Entries, Is.Empty);
 
-            var sounds = _bootstrap.Sounds;
-            Assert.That(
-                sounds.Attack.IsSet || sounds.PlayerHurt.IsSet || sounds.EnemyHit.IsSet || sounds.EnemyDown.IsSet || sounds.EnemyShot.IsSet
-                || sounds.AbilityGained.IsSet || sounds.Saved.IsSet || sounds.RoomEntered.IsSet || sounds.Won.IsSet || sounds.Lost.IsSet,
-                Is.False);
+            Assert.That(_bootstrap.SoundCatalog, Is.Null);
+            Assert.That(_bootstrap.MusicCatalog, Is.Null);
+            Assert.That(_bootstrap.Files[ResourcePaths.SoundsFile], Is.Null);
+            Assert.That(_bootstrap.Sounds, Is.Null, "the sound player is added in Awake");
         }
 
         [Test]
@@ -264,16 +265,199 @@ namespace Platformer.Tests
         }
 
         [Test]
-        public void AClipSetOnTheBootstrapIsKeptForItsCueOnly()
+        public void TheCatalogsSetOnTheBootstrapAreHandedToThePlayers()
         {
-            var clip = AudioClip.Create("CustomSaved", 1, 1, 44100, false);
-            _made.Add(clip);
+            WireCamera();
+            var sounds = Catalog(SoundKeys.Saved);
+            var music = ScriptableObject.CreateInstance<GameKit.Runtime.MusicCatalog>();
+            _made.Add(music);
+            SetReference("_soundCatalog", sounds);
+            SetReference("_musicCatalog", music);
 
-            Set("_sounds._saved", clip);
+            Call("Awake");
 
-            Assert.That(_bootstrap.Sounds.Saved.Asset, Is.SameAs(clip));
-            Assert.That(_bootstrap.Sounds.Attack.IsSet, Is.False);
-            Assert.That(_bootstrap.Sounds.Won.IsSet, Is.False);
+            Assert.That(_bootstrap.SoundCatalog, Is.SameAs(sounds));
+            Assert.That(_bootstrap.Sounds.Catalog, Is.SameAs(sounds));
+            Assert.That(_bootstrap.MusicCatalog, Is.SameAs(music));
+            Assert.That(_bootstrap.Music.Catalog, Is.SameAs(music));
+        }
+
+        [Test]
+        public void WithNoSoundsSetTheKitSoundsAreRead()
+        {
+            var spec = _bootstrap.ReadSounds();
+
+            Assert.That(spec.Sounds.Select(s => s.Key), Is.EquivalentTo(SoundKeys.All));
+        }
+
+        [Test]
+        public void ASetSoundsFileIsReadInsteadOfTheKitFile()
+        {
+            Set("_sounds", Text("custom-sounds", "{ \"sounds\": [ { \"key\": \"won\", \"volume\": 0.5 } ] }"));
+
+            var spec = _bootstrap.ReadSounds();
+
+            Assert.That(spec.Sounds.Select(s => s.Key), Is.EqualTo(_wonOnly));
+            Assert.That(spec.Find(SoundKeys.Won).Volume, Is.EqualTo(0.5f));
+            Assert.That(_bootstrap.Files[ResourcePaths.SoundsFile].name, Is.EqualTo("custom-sounds"));
+        }
+
+        [Test]
+        public void ASoundsFileThatCannotBeReadPlaysOnlyTheCatalogClips()
+        {
+            Set("_sounds", Text("broken-sounds", "{ not json"));
+            UnityEngine.TestTools.LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("broken-sounds.*playing the catalog clips"));
+
+            var spec = _bootstrap.ReadSounds();
+
+            Assert.That(spec.Sounds, Is.Empty);
+        }
+
+        [Test]
+        public void AwakeGivesTheKitSoundsAndFeedbackToThePartsTheHostAdds()
+        {
+            WireCamera();
+
+            Call("Awake");
+
+            Assert.That(_bootstrap.Host, Is.Not.Null);
+            Assert.That(_bootstrap.Host.gameObject, Is.SameAs(_bootstrap.gameObject));
+            Assert.That(_bootstrap.Host.IsPrepared, Is.True);
+            Assert.That(_bootstrap.Host.Options.KeyPrefix, Is.EqualTo(Bootstrap.SettingsKeyPrefix));
+            Assert.That(_bootstrap.Host.Options.MapName, Is.EqualTo(InputActions.MapName));
+            Assert.That(_bootstrap.Host.PauseAction, Is.SameAs(_bootstrap.Controls.Pause));
+            Assert.That(_bootstrap.Sounds, Is.SameAs(_bootstrap.Host.Sounds));
+            Assert.That(SoundKeys.All.Select(_bootstrap.Sounds.Spec.Find), Has.All.Not.Null);
+            Assert.That(_bootstrap.Feedback.Sounds, Is.SameAs(_bootstrap.Sounds), "the feedback rows play their sound through the same player");
+            Assert.That(_bootstrap.Music, Is.SameAs(_bootstrap.Host.Music));
+            Assert.That(_bootstrap.Settings, Is.SameAs(_bootstrap.Host.PauseMenu));
+            Assert.That(_bootstrap.Host.PauseScreen, Is.Not.Null, "the stand-in screen lets the volume be changed without a game screen");
+        }
+
+        [Test]
+        public void AHostPlacedBeforeAwakeIsTheOneThatIsPrepared()
+        {
+            WireCamera();
+            var placed = _bootstrap.gameObject.AddComponent<GameKit.Runtime.KitHost>();
+            placed.HasTouchscreen = () => false;
+
+            Call("Awake");
+
+            Assert.That(_bootstrap.Host, Is.SameAs(placed));
+            Assert.That(_bootstrap.GetComponents<GameKit.Runtime.KitHost>(), Has.Length.EqualTo(1));
+            Assert.That(placed.TouchControls, Is.Null, "no touch controls without a touchscreen");
+        }
+
+        [Test]
+        public void WithATouchscreenTheKitTouchControlsAreLaidOut()
+        {
+            WireCamera();
+            var placed = _bootstrap.gameObject.AddComponent<GameKit.Runtime.KitHost>();
+            placed.HasTouchscreen = () => true;
+            var asset = Resources.Load<TextAsset>(ResourcePaths.TouchControlsPath);
+            var spec = GameKit.Core.TouchControlsJson.Parse(asset.text, asset.name);
+
+            Call("Awake");
+
+            var root = placed.TouchControls;
+            Assert.That(root, Is.Not.Null);
+            var ids = root.GetComponentsInChildren<GameKit.Runtime.OnScreenTouchControl>(true).Select(c => c.ControlId).ToArray();
+            Assert.That(ids, Is.EquivalentTo(spec.Sticks.Select(s => s.Id).Concat(spec.Buttons.Select(b => b.Id))));
+            Assert.That(ids, Is.Not.EquivalentTo(GameKit.Core.TouchControlsSpec.Default.Buttons.Select(b => b.Id).Concat(GameKit.Core.TouchControlsSpec.Default.Sticks.Select(s => s.Id))), "the kit layout, not the core default");
+        }
+
+        [TestCase("OnPlayerAttacked", SoundKeys.Attack)]
+        [TestCase("OnPlayerHurt", SoundKeys.PlayerHurt)]
+        [TestCase("OnEnemyHurt", SoundKeys.EnemyHit)]
+        [TestCase("OnEnemyKilled", SoundKeys.EnemyDown)]
+        [TestCase("OnEnemyShot", SoundKeys.EnemyShot)]
+        [TestCase("OnAbilityGained", SoundKeys.AbilityGained)]
+        [TestCase("OnSaved", SoundKeys.Saved)]
+        [TestCase("OnRoomEntered", SoundKeys.RoomEntered)]
+        [TestCase("OnEnded", SoundKeys.Lost)]
+        public void EachEventPlaysItsSoundKey(string handler, string key)
+        {
+            WireCamera();
+            SetReference("_soundCatalog", Catalog(SoundKeys.All.ToArray()));
+            Call("Awake");
+            Call("Start");
+
+            Raise(handler);
+
+            var play = _bootstrap.Sounds.LastPlay;
+            Assert.That(play.Key, Is.EqualTo(key));
+            Assert.That(play.Outcome, Is.EqualTo(GameKit.Core.SoundOutcome.Played));
+            Assert.That(play.ClipId, Is.EqualTo(key), "the catalog clip is found by the key");
+        }
+
+        [Test]
+        public void WithoutAnyClipEveryEventIsPlayedWithoutAWarning()
+        {
+            WireCamera();
+            SetReference("_soundCatalog", Catalog());
+            Call("Awake");
+            Call("Start");
+            var warnings = new List<string>();
+            void Listen(string message, string stack, LogType type)
+            {
+                var aboutSound = message.StartsWith(GameKit.Runtime.SoundPlayer.LogTag, StringComparison.Ordinal)
+                    || message.StartsWith(GameKit.Runtime.FeedbackPlayer.LogTag, StringComparison.Ordinal)
+                    || message.StartsWith(Log.Tag, StringComparison.Ordinal);
+                if (type != LogType.Log && aboutSound)
+                {
+                    warnings.Add(message);
+                }
+            }
+
+            Application.logMessageReceived += Listen;
+            try
+            {
+                foreach (var handler in new[] { "OnPlayerAttacked", "OnPlayerHurt", "OnEnemyHurt", "OnEnemyKilled", "OnEnemyShot", "OnAbilityGained", "OnSaved", "OnRoomEntered", "OnEnded" })
+                {
+                    Raise(handler);
+                    Assert.That(_bootstrap.Sounds.LastPlay.Outcome, Is.EqualTo(GameKit.Core.SoundOutcome.NoClip), handler);
+                }
+            }
+            finally
+            {
+                Application.logMessageReceived -= Listen;
+            }
+
+            Assert.That(warnings, Is.Empty);
+        }
+
+        [Test]
+        public void TheMusicFollowsPlayingLosingAndPlayingAgain()
+        {
+            WireCamera();
+            Call("Awake");
+            Assert.That(_bootstrap.Music.Cue, Is.EqualTo(GameKit.Core.MusicCue.None));
+
+            Call("Start");
+            Assert.That(_bootstrap.Music.Cue, Is.EqualTo(GameKit.Core.MusicCue.Match));
+
+            Raise("OnEnded", Outcome.Lost);
+            Assert.That(_bootstrap.Music.Cue, Is.EqualTo(GameKit.Core.MusicCue.Defeat));
+
+            _bootstrap.Restart();
+            Assert.That(_bootstrap.Music.Cue, Is.EqualTo(GameKit.Core.MusicCue.Match));
+        }
+
+        [Test]
+        public void AnEmptyMusicCatalogKeepsTheGameGoingSilently()
+        {
+            WireCamera();
+            var music = ScriptableObject.CreateInstance<GameKit.Runtime.MusicCatalog>();
+            _made.Add(music);
+            SetReference("_musicCatalog", music);
+            Call("Awake");
+
+            Call("Start");
+            Raise("OnEnded", Outcome.Lost);
+
+            Assert.That(_bootstrap.Music.Cue, Is.EqualTo(GameKit.Core.MusicCue.Defeat));
+            Assert.That(_bootstrap.Music.TargetClip, Is.Null);
+            Assert.That(_bootstrap.IsReady, Is.True);
         }
 
         [Test]
@@ -483,6 +667,10 @@ namespace Platformer.Tests
                 Is.EqualTo(kit),
                 "the feel does not change how a run plays");
             Assert.That(
+                Bootstrap.ContentHashOf(ResourcePaths.NewFiles().Set(ResourcePaths.SoundsFile, Text("other-sounds", "{ }"))),
+                Is.EqualTo(kit),
+                "the sounds do not change how a run plays, so a kept ghost still runs");
+            Assert.That(
                 Bootstrap.ContentHashOf(ResourcePaths.NewFiles().Set(ResourcePaths.TuningFile, Text("other-tuning", "{ \"runSpeed\": 5 }"))),
                 Is.Not.EqualTo(kit));
         }
@@ -502,6 +690,50 @@ namespace Platformer.Tests
                 .Invoke(_bootstrap, null);
         }
 
+        // Edit Mode では OnDestroy が走らないので、KitHost がつないだ時間・ポーズ・設定の購読をここで外し、ほかのテストへ持ち込まない。
+        internal static void ReleaseHost(GameKit.Runtime.KitHost host)
+        {
+            if (host == null)
+            {
+                return;
+            }
+
+            typeof(GameKit.Runtime.KitHost)
+                .GetMethod("OnDestroy", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+                .Invoke(host, null);
+        }
+
+        // Game のイベントは外から出せないので、Bootstrap が付けた受け手を直に呼ぶ。引数を渡さなければ、負けと空の値で呼ぶ。
+        private void Raise(string handler, params object[] args)
+        {
+            var method = typeof(Bootstrap).GetMethod(handler, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            Assert.That(method, Is.Not.Null, handler);
+            if (args.Length == 0)
+            {
+                args = method.GetParameters()
+                    .Select(p => p.ParameterType == typeof(Outcome) ? Outcome.Lost : p.ParameterType.IsValueType ? Activator.CreateInstance(p.ParameterType) : null)
+                    .ToArray();
+            }
+
+            method.Invoke(_bootstrap, args);
+        }
+
+        private GameKit.Runtime.SoundCatalog Catalog(params string[] ids)
+        {
+            var catalog = ScriptableObject.CreateInstance<GameKit.Runtime.SoundCatalog>();
+            _made.Add(catalog);
+            var entries = new List<GameKit.Runtime.LookEntry<AudioClip>>();
+            foreach (var id in ids)
+            {
+                var clip = AudioClip.Create(id, 441, 1, 44100, false);
+                _made.Add(clip);
+                entries.Add(new GameKit.Runtime.LookEntry<AudioClip>(id, clip));
+            }
+
+            catalog.Clips = entries;
+            return catalog;
+        }
+
         private TextAsset Text(string name, string text)
         {
             var asset = new TextAsset(text) { name = name };
@@ -511,9 +743,14 @@ namespace Platformer.Tests
 
         private void Set(string field, Object asset)
         {
+            SetReference(field + "._asset", asset);
+        }
+
+        private void SetReference(string path, Object asset)
+        {
             var serialized = new SerializedObject(_bootstrap);
-            var property = serialized.FindProperty(field + "._asset");
-            Assert.That(property, Is.Not.Null, field);
+            var property = serialized.FindProperty(path);
+            Assert.That(property, Is.Not.Null, path);
             property.objectReferenceValue = asset;
             serialized.ApplyModifiedPropertiesWithoutUndo();
         }

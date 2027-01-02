@@ -30,12 +30,28 @@ namespace Platformer.Tests
             Assert.That(readme, Does.Contain("`" + SceneBuilder.DefaultScenePath + "`"));
             Assert.That(readme, Does.Contain("-executeMethod " + typeof(SceneBuilder).FullName + "." + nameof(SceneBuilder.Build) + " "));
             Assert.That(readme, Does.Contain(SceneBuilder.ScenePathArgument + " " + SceneBuilder.DefaultScenePath));
+
+            foreach (var path in new[] { ResourcePaths.SoundsPath, ResourcePaths.FeedbackPath, ResourcePaths.TouchControlsPath, ResourcePaths.InputActionsPath })
+            {
+                Assert.That(readme, Does.Contain("`Resources/" + path + ".json`"), path);
+            }
+
+            Assert.That(readme, Does.Contain("`Create > " + MenuOf(typeof(GameKit.Runtime.SoundCatalog)).Replace("/", " > ") + "`"));
+            Assert.That(readme, Does.Contain("`Create > " + MenuOf(typeof(GameKit.Runtime.MusicCatalog)).Replace("/", " > ") + "`"));
+            Assert.That(readme, Does.Contain("`" + SoundKeys.PlayerHurt + "`"));
+            foreach (var field in new[] { "_soundCatalog", "_musicCatalog", "_sounds", "_feedback" })
+            {
+                Assert.That(typeof(Bootstrap).GetField(field, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic), Is.Not.Null, field);
+            }
+
+            Assert.That(typeof(GameKit.Runtime.KitHost).GetField("_touchControls", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic), Is.Not.Null);
+            Assert.That(typeof(GameKit.Runtime.SettingsMenuScreen).GetField("_viewPrefab", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic), Is.Not.Null);
         }
 
         [Test]
         public void TheKitFilesExist()
         {
-            foreach (var file in new[] { ResourcePaths.EnemiesFile, ResourcePaths.BehaviorsFile })
+            foreach (var file in new[] { ResourcePaths.EnemiesFile, ResourcePaths.BehaviorsFile, ResourcePaths.SoundsFile, ResourcePaths.TouchControlsFile })
             {
                 Assert.That(File.Exists(Path.Combine(KitFolder(), "Resources", ResourcePaths.Folder, file + ".json")), Is.True, file);
             }
@@ -55,6 +71,13 @@ namespace Platformer.Tests
             {
                 Assert.That(input, Does.Contain("\"<Gamepad>/" + control + "\""), control);
             }
+        }
+
+        private static string MenuOf(System.Type type)
+        {
+            var menu = (UnityEngine.CreateAssetMenuAttribute)System.Attribute.GetCustomAttribute(type, typeof(UnityEngine.CreateAssetMenuAttribute));
+            Assert.That(menu, Is.Not.Null, type.Name);
+            return menu.menuName;
         }
 
         private static string KitFolder()

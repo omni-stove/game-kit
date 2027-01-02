@@ -221,6 +221,31 @@ namespace Tactics.Core.Tests
         }
 
         [Test]
+        public void CanCancelOnlyWhileAUnitIsChosen()
+        {
+            var game = Start(TwoFightersAgainstOne());
+            var commander = new Commander(game);
+
+            Assert.That(commander.CanCancel, Is.False, "browsing has nothing to cancel");
+
+            commander.Handle(Command.Confirm);
+            Assert.That(commander.CanCancel, Is.True, "choosing where to move");
+
+            Press(commander, Command.Move(1, 0), 3);
+            commander.Handle(Command.Confirm);
+            Assert.That(commander.Mode, Is.EqualTo(CommanderMode.ChooseTarget));
+            Assert.That(commander.CanCancel, Is.True, "choosing a target");
+
+            commander.Handle(Command.Cancel);
+            commander.Handle(Command.Cancel);
+            Assert.That(commander.CanCancel, Is.False, "back to browsing");
+
+            commander.Handle(Command.EndTurn);
+            Assert.That(game.Phase, Is.EqualTo(Phase.Enemy));
+            Assert.That(commander.CanCancel, Is.False, "the enemy phase takes no commands");
+        }
+
+        [Test]
         public void CancellingTheMoveBringsTheCursorBackToTheUnit()
         {
             var game = Start(TwoFightersAgainstOne());

@@ -1,0 +1,18 @@
+{
+  "maxVoices": 16,
+  "sounds": [
+    { "key": "hit", "volume": 0.8, "pitchJitter": 0.08, "maxVoices": 4, "minIntervalSeconds": 0.04 },
+    { "key": "playerHurt", "volume": 0.9, "pitchJitter": 0.05, "maxVoices": 2, "minIntervalSeconds": 0.08, "priority": 1 },
+    { "key": "grab", "volume": 0.8, "maxVoices": 2 },
+    { "key": "special", "volume": 0.9, "maxVoices": 1, "priority": 2 },
+    { "key": "knockDown", "volume": 0.8, "pitchJitter": 0.05, "maxVoices": 3, "minIntervalSeconds": 0.05 },
+    { "key": "defeated", "volume": 0.8, "pitchJitter": 0.05, "maxVoices": 3, "minIntervalSeconds": 0.05 },
+    { "key": "propBroken", "volume": 0.8, "pitchJitter": 0.08, "maxVoices": 3, "minIntervalSeconds": 0.05 },
+    { "key": "pickedUp", "volume": 0.8, "maxVoices": 2, "minIntervalSeconds": 0.05 },
+    { "key": "sectionLocked", "volume": 0.9, "maxVoices": 1, "priority": 2 },
+    { "key": "sectionCleared", "volume": 0.9, "maxVoices": 1, "priority": 2 },
+    { "key": "lifeLost", "volume": 1, "maxVoices": 1, "priority": 3 },
+    { "key": "won", "volume": 1, "maxVoices": 1, "priority": 3 },
+    { "key": "lost", "volume": 1, "maxVoices": 1, "priority": 3 }
+  ]
+}

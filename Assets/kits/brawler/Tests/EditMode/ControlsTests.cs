@@ -2,6 +2,8 @@ using System;
 using System.Linq;
 using Brawler.Core;
 using Brawler.Runtime;
+using GameKit.Core;
+using GameKit.Runtime;
 using NUnit.Framework;
 using UnityEngine;
 
@@ -84,9 +86,54 @@ namespace Brawler.Tests
                 ResourcePaths.StagesPath,
                 ResourcePaths.ViewPath,
                 ResourcePaths.InputActionsPath,
+                ResourcePaths.SoundsPath,
+                ResourcePaths.FeedbackPath,
+                ResourcePaths.TouchControlsPath,
             })
             {
                 Assert.That(Resources.Load<TextAsset>(path), Is.Not.Null, path);
+            }
+        }
+
+        [Test]
+        public void EscapeAndTheGamepadStartPauseAndTheStartAlsoRestarts()
+        {
+            using (var controls = Controls.Load(Resources.Load<TextAsset>(ResourcePaths.InputActionsPath).text))
+            {
+                Assert.That(controls.Pause.bindings.Select(b => b.path), Is.EquivalentTo(new[] { "<Keyboard>/escape", "<Gamepad>/start" }));
+                Assert.That(controls.Restart.bindings.Select(b => b.path), Has.Member("<Gamepad>/start"), "the Bootstrap tells them apart by whether the game is over");
+                Assert.That(SettingsMenuHost.PathOf(controls.Pause), Is.EqualTo(InputActions.PausePath));
+            }
+        }
+
+        [Test]
+        public void EveryTouchControlDrivesAKitActionThroughAGamepadControl()
+        {
+            var json = Resources.Load<TextAsset>(ResourcePaths.TouchControlsPath);
+            var spec = TouchControlsJson.Parse(json.text, json.name);
+
+            using (var controls = Controls.Load(Resources.Load<TextAsset>(ResourcePaths.InputActionsPath).text))
+            {
+                Assert.That(spec.Sticks.Select(s => s.Action), Is.EqualTo(new[] { InputActions.MapName + "/" + InputActions.Move }));
+                foreach (var stick in spec.Sticks)
+                {
+                    var action = controls.Actions.FindAction(stick.Action);
+                    Assert.That(action, Is.Not.Null, stick.Id);
+                    Assert.That(TouchControlBinding.FindPath(action, TouchControlBinding.StickLayout), Is.Not.Null, stick.Id);
+                }
+
+                foreach (var button in spec.Buttons)
+                {
+                    var action = controls.Actions.FindAction(button.Action);
+                    Assert.That(action, Is.Not.Null, button.Id);
+                    Assert.That(TouchControlBinding.FindPath(action, TouchControlBinding.ButtonLayout), Is.Not.Null, button.Id);
+                }
+
+                var actions = spec.Buttons.Select(b => b.Action).ToList();
+                foreach (var name in new[] { InputActions.Attack, InputActions.Jump, InputActions.Grab, InputActions.Special, InputActions.Run, InputActions.Pause })
+                {
+                    Assert.That(actions, Has.Member(InputActions.MapName + "/" + name), name);
+                }
             }
         }
     }
