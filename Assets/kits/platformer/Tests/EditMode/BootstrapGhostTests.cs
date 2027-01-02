@@ -95,6 +95,7 @@ namespace Platformer.Tests
             if (_bootstrap != null)
             {
                 _bootstrap.ClosePause();
+                BootstrapTests.ReleaseHost(_bootstrap.Host);
                 if (_bootstrap.Stage != null)
                 {
                     Object.DestroyImmediate(_bootstrap.Stage.gameObject);
@@ -262,6 +263,8 @@ namespace Platformer.Tests
             }
 
             Assert.That(_bootstrap.Game.Outcome, Is.EqualTo(Outcome.Won));
+            Assert.That(_bootstrap.Sounds.LastPlay.Key, Is.EqualTo(SoundKeys.Won), "the won feedback row plays its sound");
+            Assert.That(_bootstrap.Music.Cue, Is.EqualTo(MusicCue.Victory));
             var kept = _bootstrap.BestRun.Best;
             Assert.That(kept, Is.Not.Null);
             Assert.That(kept.StepCount, Is.EqualTo(_bootstrap.Recorder.StepCount));
@@ -274,6 +277,60 @@ namespace Platformer.Tests
             Assert.That(_bootstrap.Ghost.Replay, Is.SameAs(kept));
             Assert.That(_bootstrap.GhostView, Is.Not.Null);
             Assert.That(_bootstrap.GhostView.IsShown, Is.True);
+            Assert.That(_bootstrap.Music.Cue, Is.EqualTo(MusicCue.Match));
+        }
+
+        [Test]
+        public void APauseOpenedAroundTheBootstrapAfterTheGoalIsClosedAgain()
+        {
+            Play();
+            var frames = 0;
+            while (_bootstrap.Game.Outcome == Outcome.None)
+            {
+                _bootstrap.Advance(_right, _frameSeconds);
+                Assert.That(++frames, Is.LessThan(2000), "the player did not reach the goal");
+            }
+
+            var timeScale = Time.timeScale;
+            _bootstrap.Controls.Enable();
+
+            // KitHost の Pause のボタンと仮の画面は、Bootstrap の OpenPause を通らずに直に開く。
+            Assert.That(_bootstrap.Settings.Open(), Is.True);
+
+            Assert.That(_bootstrap.IsPaused, Is.False, "the same button restarts after the goal");
+            Assert.That(Time.timeScale, Is.EqualTo(timeScale));
+            Assert.That(_bootstrap.Controls.Restart.enabled, Is.True, "the restart button still works");
+        }
+
+        [Test]
+        public void APauseOpenedAroundTheBootstrapWhilePlayingStopsTheGameUntilItCloses()
+        {
+            Play();
+            _bootstrap.Advance(_right, _frameSeconds);
+            var elapsed = _bootstrap.Game.ElapsedSeconds;
+
+            Assert.That(_bootstrap.Host.TogglePause(), Is.True);
+
+            Assert.That(_bootstrap.IsPaused, Is.True);
+            Assert.That(_bootstrap.Advance(_right, _frameSeconds), Is.Zero);
+            Assert.That(_bootstrap.Game.ElapsedSeconds, Is.EqualTo(elapsed));
+            Assert.That(_bootstrap.Host.TogglePause(), Is.True);
+            Assert.That(_bootstrap.IsPaused, Is.False);
+            Assert.That(Time.timeScale, Is.EqualTo(_timeScale));
+        }
+
+        [Test]
+        public void ARestartWhilePausedLeavesNeitherThePauseNorAStoppedClock()
+        {
+            Play();
+            Assert.That(_bootstrap.OpenPause(), Is.True);
+            Assert.That(Time.timeScale, Is.Zero);
+
+            _bootstrap.Restart();
+
+            Assert.That(_bootstrap.IsPaused, Is.False);
+            Assert.That(Time.timeScale, Is.EqualTo(_timeScale));
+            Assert.That(_bootstrap.Advance(_right, _frameSeconds), Is.GreaterThan(0));
         }
 
         [Test]
