@@ -10,6 +10,7 @@ namespace Shmup.Runtime
 {
     // 画面の文 (HUD) を持たないのは、キットの進行から表示の文と UI の型を外すため。ゲームは GameStarted で Game を受け取り、
     // そのイベントと状態 (Score・Player.Lives など) から自分の UI を作る。ポーズの画面も作らず、PauseMenu の状態とイベントからゲームが作る。
+    // 手触り・音・BGM・ポーズ・タッチ操作は KitHost に用意させ、ここは Game の出来事をキーに読み替えて渡すだけにする。
     public sealed class Bootstrap : MonoBehaviour
     {
         // 設定の保存先のキーの頭。キット同士で音量や割り当ての保存が混ざらないよう、キットの名前にする。
@@ -17,7 +18,7 @@ namespace Shmup.Runtime
 
         public const string ReplaySlotPrefix = "shmup-replay";
 
-        public const string RumbleStopNewGame = "newGame";
+        public const string RumbleStopNewGame = KitHost.RumbleStopNewGame;
 
         [SerializeField]
         private AssetOverride<TextAsset> _tuning;
@@ -37,19 +38,27 @@ namespace Shmup.Runtime
         [SerializeField]
         private AssetOverride<TextAsset> _feedback;
 
+        [SerializeField, Tooltip("効果音のキーごとの音量・間引き・上限の JSON。空ならキットの Resources/Shmup/sounds.json")]
+        private AssetOverride<TextAsset> _soundTuning;
+
+        [SerializeField, Tooltip("タッチ操作の並べ方の JSON。空ならキットの Resources/Shmup/touch-controls.json")]
+        private AssetOverride<TextAsset> _touchControls;
+
         [SerializeField]
         private Look _look = new Look();
 
-        [SerializeField]
-        private Sounds _sounds = new Sounds();
+        [SerializeField, Tooltip("sounds.json のクリップの Id (キー) ごとの効果音。空なら Resources のカタログを使い、それも無ければ鳴らさない")]
+        private SoundCatalog _soundCatalog;
+
+        [SerializeField, Tooltip("遊んでいる間・勝ち・負けの曲。空なら Resources のカタログを使い、それも無ければ無音のまま続ける")]
+        private MusicCatalog _musicCatalog;
 
         [SerializeField]
         private Camera _camera;
 
         private Field _field;
         private FrameClock<InputFrame> _clock;
-        private AudioSource _audio;
-        private FeedbackPlayer _feedbackPlayer;
+        private KitHost _host;
         private SettingsMenuHost _pauseMenu;
         private ISaveStorage _storage;
         private InputReplayStore _replays;
@@ -77,14 +86,32 @@ namespace Shmup.Runtime
 
         public Look Look => _look;
 
-        public Sounds Sounds => _sounds;
+        // Prepare の前は null。KitHost が用意しなかった部品も null。
+        public KitHost Host => _host;
 
-        public FeedbackPlayer Feedback => _feedbackPlayer;
+        public SoundPlayer Sounds => _host != null ? _host.Sounds : null;
+
+        public MusicPlayback Music => _host != null ? _host.Music : null;
+
+        public FeedbackPlayer Feedback => _host != null ? _host.Feedback : null;
 
         // ゲームの UI はこの部品の Menu・Opened・Closed から画面を作り、Move・Adjust・Decide・Back で操作を渡す。
         public SettingsMenuHost PauseMenu => _pauseMenu;
 
-        public bool IsPaused => _pauseMenu != null && _pauseMenu.IsOpen;
+        public bool IsPaused => _host != null && _host.IsPaused;
+
+        // 読むのは Prepare の 1 度だけなので、シーンを組むときか Awake より前に入れる。
+        public SoundCatalog SoundCatalog
+        {
+            get => _soundCatalog;
+            set => _soundCatalog = value;
+        }
+
+        public MusicCatalog MusicCatalog
+        {
+            get => _musicCatalog;
+            set => _musicCatalog = value;
+        }
 
         // 再生を始めてから次の NewGame まで true のまま。再生し終えた後も、記録の終わりの状態を見せたままプレイヤーの操作で動かさないため。
         public bool IsReplaying => _replayPlayer != null;
@@ -106,7 +133,9 @@ namespace Shmup.Runtime
             .Set(ResourcePaths.EnemiesFile, _enemies.Asset)
             .Set(ResourcePaths.StageFile, _stage.Asset)
             .Set(ResourcePaths.InputActionsFile, _inputActions.Asset)
-            .Set(ResourcePaths.FeedbackFile, _feedback.Asset);
+            .Set(ResourcePaths.FeedbackFile, _feedback.Asset)
+            .Set(ResourcePaths.SoundsFile, _soundTuning.Asset)
+            .Set(ResourcePaths.TouchControlsFile, _touchControls.Asset);
 
         public void Wire(Camera camera)
         {
@@ -134,6 +163,8 @@ namespace Shmup.Runtime
             _stage = files[ResourcePaths.StageFile];
             _inputActions = files[ResourcePaths.InputActionsFile];
             _feedback = files[ResourcePaths.FeedbackFile];
+            _soundTuning = files[ResourcePaths.SoundsFile];
+            _touchControls = files[ResourcePaths.TouchControlsFile];
         }
 
         // 記録を書く置き場。Awake より前に入れなければ、Play では FileSaveStorage を使う。
@@ -187,6 +218,18 @@ namespace Shmup.Runtime
             return ContentSourceReader.ReadOr(source, FeedbackJson.Parse, FeedbackSpec.Default, Log.Tag, problems);
         }
 
+        // 読めなければ行の無い組に戻し、誤りの場所を problems に残す。音が無くても遊べるので止めない。
+        public static SoundSpec LoadSounds(DataFileSet files, ICollection<string> problems)
+        {
+            if (files == null)
+            {
+                throw new ArgumentNullException(nameof(files));
+            }
+
+            var source = files.WithResources(ResourcePaths.Folder).Source(ResourcePaths.SoundsFile, ResourcePaths.Folder);
+            return ContentSourceReader.ReadOr(source, SoundJson.Parse, SoundSpec.Default, Log.Tag, problems);
+        }
+
         // Awake の外でも同じ読み方を確かめられるよう、差し替えの参照を先に見て空なら Resources を読むところを分ける。
         public Content ReadContent(ICollection<string> problems)
         {
@@ -198,9 +241,20 @@ namespace Shmup.Runtime
             return LoadFeedback(Files, problems);
         }
 
+        public SoundSpec ReadSounds(ICollection<string> problems)
+        {
+            return LoadSounds(Files, problems);
+        }
+
         public TextAsset ResolveInputActions()
         {
             return _inputActions.Resolve(() => Resources.Load<TextAsset>(ResourcePaths.InputActionsPath));
+        }
+
+        // 無ければ null で、KitHost が core の既定の並べ方を読む。
+        public TextAsset ResolveTouchControls()
+        {
+            return _touchControls.Resolve(() => Resources.Load<TextAsset>(ResourcePaths.TouchControlsPath));
         }
 
         // Awake で呼ぶ。置き場・設定の保存先の頭・時計を渡せるのは、テストでファイルと本物の設定と今の時刻を使わずに流れを進めるため。
@@ -215,6 +269,7 @@ namespace Shmup.Runtime
             var problems = new List<string>();
             Content = ReadContent(problems);
             var feedback = ReadFeedback(problems);
+            var sounds = ReadSounds(problems);
             foreach (var problem in problems)
             {
                 Debug.LogError(problem);
@@ -227,15 +282,13 @@ namespace Shmup.Runtime
 
             Controls = controls;
             _utcNow = utcNow ?? _utcNow;
-            _audio = KitStartup.EnsureAudio(gameObject);
             // 作ったカメラだけを黒で塗る。シーンに置いたカメラの背景は作り手が決めたものなので替えない。
             _camera = KitStartup.EnsureCamera(_camera, made =>
             {
                 made.clearFlags = CameraClearFlags.SolidColor;
                 made.backgroundColor = Color.black;
             });
-            PrepareFeedback(feedback);
-            PreparePause(settingsKeyPrefix);
+            PrepareHost(settingsKeyPrefix, feedback, sounds);
             PrepareReplays(storage);
             NewGame();
             return true;
@@ -290,10 +343,10 @@ namespace Shmup.Runtime
             return true;
         }
 
-        // UI が無くても Pause の操作で開いて閉じられるよう、Update から呼ぶ。ゲームの UI のボタンからも呼べる。
+        // Pause の操作は KitHost が Update で拾ってここと同じ開け閉めをする。ゲームの UI のボタンからも呼べる。
         public bool TogglePause()
         {
-            return _pauseMenu != null && _pauseMenu.Toggle();
+            return _host != null && _host.TogglePause();
         }
 
         // 1 フレーム分の刻みを進め、進めた数を返す。ポーズ中と終わった後は進めない。再生中は input を捨て、記録の入力で進める。
@@ -334,6 +387,7 @@ namespace Shmup.Runtime
                 Unsubscribe(Game);
             }
 
+            // 止めたマップを戻すのはポーズを閉じるときなので、Controls を片付ける前に閉じる。残りの片付けは KitHost が自分の OnDestroy でする。
             if (_pauseMenu != null)
             {
                 _pauseMenu.Opened -= OnPauseOpened;
@@ -341,12 +395,6 @@ namespace Shmup.Runtime
                 _pauseMenu.Close();
             }
 
-            if (_pauseMenu is object && ReferenceEquals(TimeScaleArbiter.Pause, _pauseMenu))
-            {
-                TimeScaleArbiter.Pause = null;
-            }
-
-            StopFeedback(GamepadMotors.StopDisabled);
             Controls?.Dispose();
             Controls = null;
             if (_field != null)
@@ -360,11 +408,6 @@ namespace Shmup.Runtime
             if (!IsReady)
             {
                 return;
-            }
-
-            if (Controls.Pause.WasPressedThisFrame())
-            {
-                TogglePause();
             }
 
             if (!IsPaused)
@@ -390,43 +433,55 @@ namespace Shmup.Runtime
             }
         }
 
-        private void PrepareFeedback(FeedbackSpec spec)
+        private void PrepareHost(string keyPrefix, FeedbackSpec feedback, SoundSpec sounds)
         {
-            _feedbackPlayer = GetComponent<FeedbackPlayer>();
-            if (_feedbackPlayer == null)
+            _host = GetComponent<KitHost>();
+            if (_host == null)
             {
-                _feedbackPlayer = gameObject.AddComponent<FeedbackPlayer>();
+                _host = gameObject.AddComponent<KitHost>();
             }
 
-            _feedbackPlayer.Use(spec);
-
-            // TimeScaleArbiter は決まりが On でなければヒットストップを断る。ほかの部品が先に決めていれば、その持ち主を奪わない。
-            if (TimeScaleArbiter.Rule != SlowMotion.On)
+            if (!_host.IsPrepared)
             {
-                TimeScaleArbiter.ApplyRules(SlowMotion.On, this);
-            }
-        }
+                // KitHost の並べ方の欄はインスペクタにしか無くここから入れられないので、欄が空のときに読む Resources のパスをキットの JSON に向ける。
+                var touch = ResolveTouchControls();
+                if (touch != null)
+                {
+                    var read = _host.ResourceReader;
+                    _host.ResourceReader = path => path == TouchControlsJson.ResourcePath ? touch : read != null ? read(path) : Resources.Load<TextAsset>(path);
+                }
 
-        private void PreparePause(string keyPrefix)
-        {
-            _pauseMenu = GetComponent<SettingsMenuHost>();
-            if (_pauseMenu == null)
-            {
-                _pauseMenu = gameObject.AddComponent<SettingsMenuHost>();
+                _host.Prepare(new KitHostOptions(keyPrefix, Controls.Actions, InputActions.MapName, Controls.Pause));
             }
 
-            // ゲームの止めるマップに Pause もあるので、データに書き忘れても開いたまま閉じられなくならないよう足しておく。
-            var spec = _pauseMenu.Spec;
-            if (!Contains(spec.KeepEnabled, InputActions.PausePath))
+            var soundPlayer = _host.Sounds;
+            if (soundPlayer != null)
             {
-                var keep = new List<string>(spec.KeepEnabled) { InputActions.PausePath };
-                _pauseMenu.Use(new SettingsMenuSpec(spec.Pages, spec.TimeMode, spec.SuspendMaps, keep));
+                soundPlayer.Use(sounds);
+                if (_soundCatalog != null)
+                {
+                    soundPlayer.Catalog = _soundCatalog;
+                }
             }
 
-            _pauseMenu.Configure(new SettingsMenuHostOptions(keyPrefix, Controls.Actions, new PlayerBindingsOptions(InputActions.MapName)));
-            _pauseMenu.Opened += OnPauseOpened;
-            _pauseMenu.Closed += OnPauseClosed;
-            TimeScaleArbiter.Pause = _pauseMenu;
+            var feedbackPlayer = _host.Feedback;
+            if (feedbackPlayer != null)
+            {
+                feedbackPlayer.Use(feedback);
+            }
+
+            var music = _host.Music;
+            if (music != null && _musicCatalog != null)
+            {
+                music.Catalog = _musicCatalog;
+            }
+
+            _pauseMenu = _host.PauseMenu;
+            if (_pauseMenu != null)
+            {
+                _pauseMenu.Opened += OnPauseOpened;
+                _pauseMenu.Closed += OnPauseClosed;
+            }
         }
 
         private void PrepareReplays(ISaveStorage storage)
@@ -449,19 +504,6 @@ namespace Shmup.Runtime
             }
         }
 
-        private static bool Contains(IReadOnlyList<string> names, string name)
-        {
-            foreach (var item in names)
-            {
-                if (string.Equals(item, name, StringComparison.Ordinal))
-                {
-                    return true;
-                }
-            }
-
-            return false;
-        }
-
         private void Begin(InputReplay replay, string replayId)
         {
             if (Content == null)
@@ -470,12 +512,11 @@ namespace Shmup.Runtime
             }
 
             // 前の遊びのヒットストップ・振動・ポーズで止めた時間を、新しい遊びに残さない。
-            if (_pauseMenu != null)
+            if (_host != null)
             {
-                _pauseMenu.Close();
+                _host.Settle();
             }
 
-            StopFeedback(RumbleStopNewGame);
             if (Game != null)
             {
                 Unsubscribe(Game);
@@ -512,6 +553,7 @@ namespace Shmup.Runtime
                 _field = Field.Create(Game, _look);
             }
 
+            PlayMusic(MusicCue.Match);
             Debug.Log(Log.Started(Content.Stage.Spawns.Count, Content.Stage.Boss.EnemyId));
             GameStarted?.Invoke(Game);
         }
@@ -584,22 +626,31 @@ namespace Shmup.Runtime
             ReplaySaved?.Invoke(id);
         }
 
-        private void StopFeedback(string rumbleStopReason)
-        {
-            if (_feedbackPlayer == null)
-            {
-                return;
-            }
-
-            TimeScaleArbiter.Cancel(_feedbackPlayer.HitStopSpec.Reason);
-            _feedbackPlayer.StopRumble(rumbleStopReason);
-        }
-
+        // 音は feedback.json の行の sound から手触りと同じ呼び出しで鳴らす。
         private void PlayFeedback(string key)
         {
-            if (_feedbackPlayer != null)
+            var feedback = Feedback;
+            if (feedback != null)
             {
-                _feedbackPlayer.Play(key);
+                feedback.Play(key);
+            }
+        }
+
+        private void PlaySound(string key)
+        {
+            var sounds = Sounds;
+            if (sounds != null)
+            {
+                sounds.Play(key);
+            }
+        }
+
+        private void PlayMusic(MusicCue cue)
+        {
+            var music = Music;
+            if (music != null)
+            {
+                music.Play(cue);
             }
         }
 
@@ -640,13 +691,11 @@ namespace Shmup.Runtime
 
         private void OnPlayerHit(Player player)
         {
-            _sounds.PlayerHit.Play(_audio);
             PlayFeedback(FeedbackKeys.PlayerHit);
         }
 
         private void OnBombed(Player player)
         {
-            _sounds.Bomb.Play(_audio);
             PlayFeedback(FeedbackKeys.Bomb);
         }
 
@@ -654,30 +703,32 @@ namespace Shmup.Runtime
         {
             if (enemy.IsBoss)
             {
-                _sounds.BossAppeared.Play(_audio);
                 PlayFeedback(FeedbackKeys.BossAppeared);
             }
         }
 
         private void OnEnemyKilled(Enemy enemy)
         {
-            _sounds.EnemyDown.Play(_audio);
             PlayFeedback(FeedbackKeys.EnemyKilled);
         }
 
+        // 道中の敵の段階が替わっても手触りは出さないので、feedback.json に行が無く、音だけを直に鳴らす。
         private void OnPhaseChanged(Enemy enemy)
         {
-            _sounds.PhaseChanged.Play(_audio);
             if (enemy.IsBoss)
             {
                 PlayFeedback(FeedbackKeys.BossPhaseChanged);
+            }
+            else
+            {
+                PlaySound(SoundKeys.PhaseChanged);
             }
         }
 
         private void OnEnded(Outcome outcome)
         {
-            (outcome == Outcome.Won ? _sounds.Won : _sounds.Lost).Play(_audio);
             PlayFeedback(outcome == Outcome.Won ? FeedbackKeys.Won : FeedbackKeys.Lost);
+            PlayMusic(outcome == Outcome.Won ? MusicCue.Victory : MusicCue.Defeat);
             if (Game.EnemyBullets.Dropped > 0)
             {
                 Debug.LogWarning(Log.BulletsDropped(Game.EnemyBullets.Dropped, Game.EnemyBullets.Capacity));
