@@ -3,6 +3,7 @@ using GameKit.Runtime;
 using NUnit.Framework;
 using Rts.Runtime;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 namespace Rts.Tests
 {
@@ -36,6 +37,31 @@ namespace Rts.Tests
             Assert.That(Controls.GroupName(3), Is.EqualTo("Group3"));
             Assert.Throws<ArgumentOutOfRangeException>(() => Controls.GroupName(0));
             Assert.Throws<ArgumentOutOfRangeException>(() => Controls.GroupName(10));
+        }
+
+        [Test]
+        public void AnInputWithoutPauseStillLoads()
+        {
+            var json = Resources.Load<TextAsset>(KitDataPaths.PathIn(ResourcePaths.Folder, ResourcePaths.InputActionsFile));
+            var actions = Controls.Parse(json.text);
+            try
+            {
+                actions.FindActionMap(Controls.MapName, true).FindAction(Controls.PauseAction, true).RemoveAction();
+                var controls = Controls.Load(actions.ToJson());
+                try
+                {
+                    Assert.That(controls.Pause, Is.Null);
+                    Assert.That(controls.Actions.FindAction(Controls.MapName + "/" + Controls.CancelAction, false), Is.Not.Null);
+                }
+                finally
+                {
+                    controls.Dispose();
+                }
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(actions);
+            }
         }
 
         [Test]

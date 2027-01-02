@@ -25,6 +25,9 @@ namespace Rts.Runtime
         public const string BuildAction = "Build";
         public const string TrainAction = "Train";
         public const string CancelAction = "Cancel";
+
+        // ActionNames に入れないのは、Pause の無い前の input.json も読めるようにするため。無ければ Esc でだけポーズを開く。
+        public const string PauseAction = "Pause";
         public const string GroupActionPrefix = "Group";
         public const int GroupCount = 9;
 
@@ -55,6 +58,9 @@ namespace Rts.Runtime
         public InputAction Select => _controls.Find(SelectAction);
 
         public InputAction Command => _controls.Find(CommandAction);
+
+        // map に無ければ null。
+        public InputAction Pause => _controls.Map.FindAction(PauseAction, false);
 
         public static string GroupName(int group)
         {

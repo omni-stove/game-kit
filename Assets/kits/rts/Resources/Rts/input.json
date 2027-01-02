@@ -20,6 +20,7 @@
                 { "name": "Build", "type": "Button", "id": "5d2a7e10-41c3-4f0b-b201-7a500000000d", "expectedControlType": "Button", "processors": "", "interactions": "", "initialStateCheck": false },
                 { "name": "Train", "type": "Button", "id": "5d2a7e10-41c3-4f0b-b201-7a500000000e", "expectedControlType": "Button", "processors": "", "interactions": "", "initialStateCheck": false },
                 { "name": "Cancel", "type": "Button", "id": "5d2a7e10-41c3-4f0b-b201-7a500000000f", "expectedControlType": "Button", "processors": "", "interactions": "", "initialStateCheck": false },
+                { "name": "Pause", "type": "Button", "id": "5d2a7e10-41c3-4f0b-b201-7a5000000010", "expectedControlType": "Button", "processors": "", "interactions": "", "initialStateCheck": false },
                 { "name": "Group1", "type": "Button", "id": "5d2a7e10-41c3-4f0b-b201-7a5000000011", "expectedControlType": "Button", "processors": "", "interactions": "", "initialStateCheck": false },
                 { "name": "Group2", "type": "Button", "id": "5d2a7e10-41c3-4f0b-b201-7a5000000012", "expectedControlType": "Button", "processors": "", "interactions": "", "initialStateCheck": false },
                 { "name": "Group3", "type": "Button", "id": "5d2a7e10-41c3-4f0b-b201-7a5000000013", "expectedControlType": "Button", "processors": "", "interactions": "", "initialStateCheck": false },
@@ -61,7 +62,15 @@
                 { "name": "", "id": "5d2a7e10-41c3-4f0b-b202-7a5000000056", "path": "<Keyboard>/6", "interactions": "", "processors": "", "groups": "KeyboardMouse", "action": "Group6", "isComposite": false, "isPartOfComposite": false },
                 { "name": "", "id": "5d2a7e10-41c3-4f0b-b202-7a5000000057", "path": "<Keyboard>/7", "interactions": "", "processors": "", "groups": "KeyboardMouse", "action": "Group7", "isComposite": false, "isPartOfComposite": false },
                 { "name": "", "id": "5d2a7e10-41c3-4f0b-b202-7a5000000058", "path": "<Keyboard>/8", "interactions": "", "processors": "", "groups": "KeyboardMouse", "action": "Group8", "isComposite": false, "isPartOfComposite": false },
-                { "name": "", "id": "5d2a7e10-41c3-4f0b-b202-7a5000000059", "path": "<Keyboard>/9", "interactions": "", "processors": "", "groups": "KeyboardMouse", "action": "Group9", "isComposite": false, "isPartOfComposite": false }
+                { "name": "", "id": "5d2a7e10-41c3-4f0b-b202-7a5000000059", "path": "<Keyboard>/9", "interactions": "", "processors": "", "groups": "KeyboardMouse", "action": "Group9", "isComposite": false, "isPartOfComposite": false },
+                { "name": "", "id": "5d2a7e10-41c3-4f0b-b202-7a5000000060", "path": "<Gamepad>/start", "interactions": "", "processors": "", "groups": "Gamepad", "action": "Pause", "isComposite": false, "isPartOfComposite": false },
+                { "name": "", "id": "5d2a7e10-41c3-4f0b-b202-7a5000000061", "path": "<Gamepad>/leftStick", "interactions": "", "processors": "", "groups": "Gamepad", "action": "Pan", "isComposite": false, "isPartOfComposite": false },
+                { "name": "", "id": "5d2a7e10-41c3-4f0b-b202-7a5000000062", "path": "<Gamepad>/buttonSouth", "interactions": "", "processors": "", "groups": "Gamepad", "action": "AttackMove", "isComposite": false, "isPartOfComposite": false },
+                { "name": "", "id": "5d2a7e10-41c3-4f0b-b202-7a5000000063", "path": "<Gamepad>/buttonWest", "interactions": "", "processors": "", "groups": "Gamepad", "action": "Stop", "isComposite": false, "isPartOfComposite": false },
+                { "name": "", "id": "5d2a7e10-41c3-4f0b-b202-7a5000000064", "path": "<Gamepad>/buttonNorth", "interactions": "", "processors": "", "groups": "Gamepad", "action": "Hold", "isComposite": false, "isPartOfComposite": false },
+                { "name": "", "id": "5d2a7e10-41c3-4f0b-b202-7a5000000065", "path": "<Gamepad>/leftShoulder", "interactions": "", "processors": "", "groups": "Gamepad", "action": "Build", "isComposite": false, "isPartOfComposite": false },
+                { "name": "", "id": "5d2a7e10-41c3-4f0b-b202-7a5000000066", "path": "<Gamepad>/rightShoulder", "interactions": "", "processors": "", "groups": "Gamepad", "action": "Train", "isComposite": false, "isPartOfComposite": false },
+                { "name": "", "id": "5d2a7e10-41c3-4f0b-b202-7a5000000067", "path": "<Gamepad>/buttonEast", "interactions": "", "processors": "", "groups": "Gamepad", "action": "Cancel", "isComposite": false, "isPartOfComposite": false }
             ]
         }
     ],
@@ -72,6 +81,13 @@
             "devices": [
                 { "devicePath": "<Keyboard>", "isOptional": false, "isOR": false },
                 { "devicePath": "<Mouse>", "isOptional": false, "isOR": false }
+            ]
+        },
+        {
+            "name": "Gamepad",
+            "bindingGroup": "Gamepad",
+            "devices": [
+                { "devicePath": "<Gamepad>", "isOptional": false, "isOR": false }
             ]
         }
     ]
