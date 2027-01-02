@@ -34,6 +34,8 @@ namespace GameKit.Runtime
         private string _area = string.Empty;
         private AudioClip _target;
         private float _level;
+        private MusicDuckModel _duck;
+        private double _duckClock;
 
         public MusicCue Cue => _cue;
 
@@ -110,6 +112,50 @@ namespace GameKit.Runtime
             }
         }
 
+        // 置き換えると、頼まれている理由を捨てて元の大きさから始める。
+        public MusicDuckSpec DuckSpec
+        {
+            get => EnsureDuck().Spec;
+            set => _duck = new MusicDuckModel(value ?? throw new ArgumentNullException(nameof(value)));
+        }
+
+        // 声や台詞の間に BGM に掛けている倍率。
+        public float DuckLevel => EnsureDuck().LevelAt(_duckClock);
+
+        // 秒数で頼んだ理由は時間を進めたときに消えるので、今の時刻まで進めてから数える。
+        public int DuckReasonCount
+        {
+            get
+            {
+                var duck = EnsureDuck();
+                duck.LevelAt(_duckClock);
+                return duck.ReasonCount;
+            }
+        }
+
+        public bool IsDucking(string reason)
+        {
+            var duck = EnsureDuck();
+            duck.LevelAt(_duckClock);
+            return duck.IsDucking(reason);
+        }
+
+        // 理由ごとに頼み、同じ理由で Restore するまで BGM を下げておく。理由が重なっている間は、最後の 1 つが取り下げられるまで戻さない。
+        public void Duck(string reason)
+        {
+            EnsureDuck().Duck(reason, _duckClock);
+        }
+
+        public void Duck(string reason, float seconds)
+        {
+            EnsureDuck().Duck(reason, seconds, _duckClock);
+        }
+
+        public bool Restore(string reason)
+        {
+            return EnsureDuck().Release(reason, _duckClock);
+        }
+
         public void Attach()
         {
             if (_attached)
@@ -173,6 +219,8 @@ namespace GameKit.Runtime
         // フェードでは 2 つの音源を重ねず、1 つで下げきってから替えるのは、拍の合わない曲同士が重なって濁らないようにするため。
         public void Tick(float deltaSeconds)
         {
+            // dspTime はポーズ中に止まり、声が終わっても BGM が戻らなくなるので、下げる時間は渡された止まらない時間で数える。
+            _duckClock += Mathf.Max(0f, deltaSeconds);
             FinishDueSwitch();
             if (_switchScheduled && AudioListener.pause)
             {
@@ -216,7 +264,7 @@ namespace GameKit.Runtime
         {
             var catalog = Catalog;
             var source = EnsureSource();
-            var full = catalog != null ? catalog.Volume * AppliedVolumeSettings.LevelFor(source, VolumeChannel.Music) : 0f;
+            var full = catalog != null ? catalog.Volume * AppliedVolumeSettings.LevelFor(source, VolumeChannel.Music) * DuckLevel : 0f;
             if (_mixing)
             {
                 var levels = MusicMixLevels.At((_dspTime() - _switchDspTime) / _mixSeconds);
@@ -531,6 +579,29 @@ namespace GameKit.Runtime
 
             _level = FadeSeconds() > 0f ? 0f : 1f;
             source.Play();
+        }
+
+        private MusicDuckModel EnsureDuck()
+        {
+            if (_duck == null)
+            {
+                _duck = new MusicDuckModel(ReadDuckSpec());
+            }
+
+            return _duck;
+        }
+
+        // 下げ方を書かないゲームも多いので、JSON が無いときは黙って既定の値で下げる。
+        private MusicDuckSpec ReadDuckSpec()
+        {
+            var source = TuningAssets.Read(null, MusicDuckJson.ResourcePath);
+            return ContentSourceReader.ReadOr(source, MusicDuckJson.Parse, MusicDuckSpec.Default, (problem, detail) =>
+            {
+                if (problem == ContentSourceProblem.Rejected)
+                {
+                    Debug.LogError(MusicPlaybackLog.DuckTuningRejected(detail), this);
+                }
+            });
         }
 
         private float FadeSeconds()
