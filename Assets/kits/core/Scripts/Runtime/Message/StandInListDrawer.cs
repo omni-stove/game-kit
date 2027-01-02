@@ -14,6 +14,7 @@ namespace GameKit.Runtime
         public const float DefaultDisabledAlpha = 0.4f;
 
         private int _titleFontSize;
+        private int _rowFontSize;
         private bool _centerTitle;
         private GUIStyle _titleStyle;
         private GUIStyle _centeredRowStyle;
@@ -38,6 +39,25 @@ namespace GameKit.Runtime
             {
                 _titleFontSize = Mathf.Max(0, value);
                 _titleStyle = null;
+            }
+        }
+
+        // 行の文と添える文の大きさ。0 ならスキンの大きさ
+        public int RowFontSize
+        {
+            get => _rowFontSize;
+            set
+            {
+                var size = Mathf.Max(0, value);
+                if (size == _rowFontSize)
+                {
+                    return;
+                }
+
+                _rowFontSize = size;
+                _centeredRowStyle = null;
+                _labelStyle = null;
+                _valueStyle = null;
             }
         }
 
@@ -82,9 +102,9 @@ namespace GameKit.Runtime
                 return y;
             }
 
-            _centeredRowStyle ??= new GUIStyle(GUI.skin.button) { alignment = TextAnchor.MiddleCenter, wordWrap = true };
-            _labelStyle ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleLeft };
-            _valueStyle ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleRight };
+            _centeredRowStyle ??= new GUIStyle(GUI.skin.button) { alignment = TextAnchor.MiddleCenter, wordWrap = true, fontSize = _rowFontSize };
+            _labelStyle ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleLeft, fontSize = _rowFontSize };
+            _valueStyle ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleRight, fontSize = _rowFontSize };
 
             for (var i = 0; i < rows.Count; i++)
             {

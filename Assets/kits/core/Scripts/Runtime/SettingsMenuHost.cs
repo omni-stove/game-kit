@@ -35,6 +35,7 @@ namespace GameKit.Runtime
         private PauseState _state;
         private AutoPauser _autoPauser;
         private bool _listening;
+        private bool _tearingDown;
 
         public event Action Opened;
 
@@ -47,6 +48,9 @@ namespace GameKit.Runtime
         public event Action<SettingsMenuItem> CommandChosen;
 
         public bool IsConfigured => _menu != null;
+
+        // Configure や無効化などの後始末の Close の最中だけ true。ゲームの操作で閉じたときは false。
+        public bool IsTearingDown => _tearingDown;
 
         public bool IsOpen => _state != null && _state.IsOpen;
 
@@ -123,7 +127,7 @@ namespace GameKit.Runtime
                 throw new ArgumentNullException(nameof(options));
             }
 
-            Close();
+            CloseForTeardown();
             ReleaseWaiting(true);
             Release();
 
@@ -321,13 +325,13 @@ namespace GameKit.Runtime
                 _listening = false;
             }
 
-            Close();
+            CloseForTeardown();
             ReleaseWaiting(true);
         }
 
         private void OnDestroy()
         {
-            Close();
+            CloseForTeardown();
             ReleaseWaiting(true);
             Use((AutoPauser)null);
             Release();
@@ -357,7 +361,21 @@ namespace GameKit.Runtime
 
         private void OnActiveSceneChanged(Scene from, Scene to)
         {
-            Close();
+            CloseForTeardown();
+        }
+
+        // 閉じる理由を画面に伝えるため。後始末の Close と、ゲームが直に呼ぶ Close / Toggle を区別する。
+        private void CloseForTeardown()
+        {
+            _tearingDown = true;
+            try
+            {
+                Close();
+            }
+            finally
+            {
+                _tearingDown = false;
+            }
         }
 
         private void OnAutoPaused(AutoPauseCause cause)
