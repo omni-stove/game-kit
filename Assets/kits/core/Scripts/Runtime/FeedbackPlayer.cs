@@ -24,6 +24,9 @@ namespace GameKit.Runtime
         [SerializeField, Tooltip("画面効果を出す先。空なら画面効果だけを出さない")]
         private ScreenEffects _screenEffects;
 
+        [SerializeField, Tooltip("効果音を鳴らす先。空なら効果音だけを出さない")]
+        private SoundPlayer _sounds;
+
         private readonly RumbleModel _rumble = new RumbleModel();
         private readonly HashSet<string> _warnedKeys = new HashSet<string>(StringComparer.Ordinal);
         private readonly HashSet<string> _warnedHitStops = new HashSet<string>(StringComparer.Ordinal);
@@ -32,6 +35,7 @@ namespace GameKit.Runtime
         private GamepadMotors _motors;
         private bool _subscribed;
         private bool _warnedNoScreenEffects;
+        private bool _warnedNoSounds;
 
         public FeedbackSpec Spec => _spec ??= LoadSpec();
 
@@ -41,6 +45,12 @@ namespace GameKit.Runtime
         {
             get => _screenEffects;
             set => _screenEffects = value;
+        }
+
+        public SoundPlayer Sounds
+        {
+            get => _sounds;
+            set => _sounds = value;
         }
 
         // 設定の保存はゲームが持つので、渡されなければ AppliedControlSettings の今の設定を使う。
@@ -134,6 +144,11 @@ namespace GameKit.Runtime
             if (entry.HasScreenEffect)
             {
                 PlayScreenEffect(entry.ScreenEffect);
+            }
+
+            if (entry.HasSound)
+            {
+                PlaySound(entry.Sound);
             }
 
             return true;
@@ -282,6 +297,24 @@ namespace GameKit.Runtime
 
             effects.Accessibility = Settings.Accessibility;
             effects.Pulse(pulseId);
+        }
+
+        // 鳴らさなかった理由 (間隔・上限・クリップが無い) は SoundPlayer が決めるので、ここでは結果を見ない。
+        private void PlaySound(string soundKey)
+        {
+            var sounds = _sounds;
+            if (sounds == null)
+            {
+                if (!_warnedNoSounds)
+                {
+                    _warnedNoSounds = true;
+                    Debug.LogWarning($"{LogTag} '{name}' has no {nameof(SoundPlayer)}; sounds are not played", this);
+                }
+
+                return;
+            }
+
+            sounds.Play(soundKey);
         }
 
         private string RumbleRefusal(ControlSettings settings, bool paused)
