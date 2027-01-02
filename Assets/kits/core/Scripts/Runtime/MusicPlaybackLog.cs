@@ -59,5 +59,10 @@ namespace GameKit.Runtime
         {
             return Tag + " reading the music catalog threw: " + message + "; no music plays";
         }
+
+        public static string DuckTuningRejected(string detail)
+        {
+            return Tag + " the music duck JSON cannot be used: " + detail + "; ducking with the built-in defaults";
+        }
     }
 }
