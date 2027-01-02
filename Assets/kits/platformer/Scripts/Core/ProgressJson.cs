@@ -17,6 +17,8 @@ namespace Platformer.Core
 
         private const string _kind = "platformer save JSON";
 
+        private static readonly SaveMigration _migration = new SaveMigration(VersionItem, CurrentVersion, Array.Empty<SaveMigrationStep>());
+
         public static IReadOnlyList<string> ItemNames { get; } = new[] { VersionItem, RoomItem, SavePointItem, AbilitiesItem, TakenItem };
 
         public static string Write(Progress progress)
@@ -50,13 +52,8 @@ namespace Platformer.Core
             var source = ServerDataJson.SourceOf(sourceName, _kind);
             try
             {
-                var root = new ServerDataJson.Fields(source, _kind, ServerDataJson.ParseDocument(text, source, _kind), string.Empty, ItemNames);
-                var version = root.ToInt(VersionItem, root.Require(VersionItem));
-                if (version != CurrentVersion)
-                {
-                    throw root.Rejected(VersionItem, "is " + version + ", but only version " + CurrentVersion + " can be read");
-                }
-
+                var document = _migration.Upgrade(ServerDataJson.ParseDocument(text, source, _kind), text, source, _kind);
+                var root = new ServerDataJson.Fields(source, _kind, document, string.Empty, ItemNames);
                 var roomId = SpecJsonReader.RequireText(root, RoomItem);
                 var room = content.Map.Find(roomId) ?? throw root.Rejected(RoomItem, "the room '" + roomId + "' is not in the rooms");
                 var savePoint = SpecJsonReader.RequireText(root, SavePointItem);

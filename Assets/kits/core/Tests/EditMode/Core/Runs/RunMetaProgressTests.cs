@@ -91,6 +91,26 @@ namespace GameKit.Core.Tests
             Assert.That(RunMetaSave.ToJson(loaded), Is.EqualTo(saved));
         }
 
+        [Test]
+        public void ASaveOfTheCurrentVersionIsWrittenBackToTheSameText()
+        {
+            const string saved = "{\"version\":1,\"points\":85,\"unlocks\":[\"merchant\",\"relics\"]}";
+
+            var loaded = RunMetaSave.FromJson(RunFixture.Spec(), saved, out var problem);
+
+            Assert.That(problem, Is.Null);
+            Assert.That(RunMetaSave.ToJson(loaded), Is.EqualTo(saved));
+        }
+
+        [Test]
+        public void ANewerSaveIsRefusedWithTheVersionInTheProblem()
+        {
+            var loaded = RunMetaSave.FromJson(RunFixture.Spec(), "{\"version\":2,\"points\":0,\"unlocks\":[]}", out var problem);
+
+            Assert.That(loaded, Is.Null);
+            Assert.That(problem, Is.EqualTo("the saved unlocks have an unknown version: version 2 is newer than the current version 1"));
+        }
+
         [TestCase("")]
         [TestCase("{")]
         [TestCase("{\"version\":2,\"points\":0,\"unlocks\":[]}")]

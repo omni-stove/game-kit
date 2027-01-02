@@ -19,6 +19,8 @@ namespace Adv.Core
 
         private static readonly string[] _keys = { VersionKey, CaseKey, ReadKey };
 
+        private static readonly SaveMigration _migration = new SaveMigration(VersionKey, CurrentVersion, Array.Empty<SaveMigrationStep>());
+
         public static IReadOnlyList<string> Keys => _keys;
 
         public static string ToJson(CaseState state, StoryReadLog readLog)
@@ -57,13 +59,7 @@ namespace Adv.Core
                 throw new FormatException("invalid save data: the root must be an object");
             }
 
-            var version = CampaignSaveFields.ReadInt(root, VersionKey);
-            if (version != CurrentVersion)
-            {
-                throw new FormatException(
-                    $"unsupported case save version {version.ToString(CultureInfo.InvariantCulture)} (expected {CurrentVersion.ToString(CultureInfo.InvariantCulture)})");
-            }
-
+            root = _migration.Upgrade(root, "case save");
             CampaignSaveFields.RejectUnknownKeys(root, _keys);
             var state = CaseStateJson.FromJson(CampaignSaveFields.ReadString(root, CaseKey));
             var readLog = StoryReadLog.FromJson(CampaignSaveFields.ReadString(root, ReadKey));

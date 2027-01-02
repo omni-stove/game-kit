@@ -13,6 +13,8 @@ namespace GameKit.Core
         public const string PointsItem = "points";
         public const string UnlocksItem = "unlocks";
 
+        private static readonly SaveMigration _migration = new SaveMigration(VersionItem, Version, Array.Empty<SaveMigrationStep>());
+
         public static string ToJson(RunMetaProgress meta)
         {
             if (meta == null)
@@ -70,9 +72,10 @@ namespace GameKit.Core
                 return null;
             }
 
-            if (!root.TryGetValue(VersionItem, out var version) || !(version is long number) || number != Version)
+            root = _migration.Upgrade(root, out var refusal, out var upgradeProblem);
+            if (root == null)
             {
-                problem = "the saved unlocks have an unknown version";
+                problem = "the saved unlocks " + (refusal == SaveUpgradeRefusal.StepFailed ? "could not be upgraded: " : "have an unknown version: ") + upgradeProblem;
                 return null;
             }
 

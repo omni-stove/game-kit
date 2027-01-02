@@ -78,6 +78,27 @@ namespace GameKit.Core.Tests
             Assert.That(loaded.Flags, Is.Empty);
         }
 
+        [Test]
+        public void ASaveOfTheCurrentVersionIsWrittenBackToTheSameText()
+        {
+            const string saved = "{\"version\":1,\"quests\":[{\"questId\":\"wolves\",\"status\":\"active\",\"counts\":{\"hunt\":2,\"pelts\":1}},"
+                + "{\"questId\":\"escort\",\"status\":\"failed\",\"counts\":{\"reach\":0}}],\"flags\":{\"a\":1,\"b\":-2}}";
+
+            var loaded = QuestSave.FromJson(saved, out var problem);
+
+            Assert.That(problem, Is.Null);
+            Assert.That(QuestSave.ToJson(loaded.Quests, loaded.ToFlags()), Is.EqualTo(saved));
+        }
+
+        [Test]
+        public void ANewerVersionIsRefusedWithTheVersionInTheProblem()
+        {
+            var loaded = QuestSave.FromJson("{\"version\":2,\"quests\":[],\"flags\":{}}", out var problem);
+
+            Assert.That(loaded, Is.Null);
+            Assert.That(problem, Is.EqualTo("the saved quests have an unknown version: version 2 is newer than the current version 1"));
+        }
+
         [TestCase("")]
         [TestCase("{")]
         [TestCase("[]")]

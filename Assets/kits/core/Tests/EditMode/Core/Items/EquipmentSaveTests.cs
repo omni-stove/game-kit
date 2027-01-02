@@ -51,6 +51,18 @@ namespace GameKit.Core.Tests
         }
 
         [Test]
+        public void ASaveOfTheCurrentVersionIsWrittenBackToTheSameText()
+        {
+            var saved = "{\"version\":1,\"equipped\":[{\"slotId\":\"head\",\"itemId\":\"" + EquipmentTests.HelmId + "\"},"
+                + "{\"slotId\":\"ringLeft\",\"itemId\":\"" + EquipmentTests.RingId + "\"}]}";
+
+            var loaded = EquipmentSave.FromJson(saved, out var problem);
+
+            Assert.That(problem, Is.Null);
+            Assert.That(EquipmentSave.ToJson(loaded), Is.EqualTo(saved));
+        }
+
+        [Test]
         public void RestoringReplacesWhatWasEquipped()
         {
             var equipment = EquipmentTests.Make();
@@ -97,8 +109,12 @@ namespace GameKit.Core.Tests
             AssertRefused(null, "the saved equipment is empty");
             AssertRefused(" ", "the saved equipment is empty");
             AssertRefused("[]", "the saved equipment is not a JSON object");
-            AssertRefused("{\"equipped\":[]}", "the saved equipment has an unknown version");
-            AssertRefused("{\"version\":2,\"equipped\":[]}", "the saved equipment has an unknown version");
+            AssertRefused("{\"equipped\":[]}", "the saved equipment has an unknown version: the save has no integer 'version'");
+            AssertRefused("{\"version\":\"1\",\"equipped\":[]}", "the saved equipment has an unknown version: the save has no integer 'version'");
+            AssertRefused(
+                "{\"version\":2,\"equipped\":[]}", "the saved equipment has an unknown version: version 2 is newer than the current version 1");
+            AssertRefused(
+                "{\"version\":0,\"equipped\":[]}", "the saved equipment has an unknown version: version 0 is older than the oldest readable version 1");
             AssertRefused("{\"version\":1}", "the saved equipment has no equipped list");
             AssertRefused("{\"version\":1,\"equipped\":[1]}", "entry 0 of the saved equipment is not a JSON object");
             AssertRefused("{\"version\":1,\"equipped\":[{" + helm + "}]}", "entry 0 of the saved equipment has no slot id");

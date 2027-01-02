@@ -21,6 +21,8 @@ namespace GameKit.Core
         public const string CompletedStatus = "completed";
         public const string FailedStatus = "failed";
 
+        private static readonly SaveMigration _migration = new SaveMigration(VersionItem, Version, Array.Empty<SaveMigrationStep>());
+
         public static string ToJson(QuestJournal journal, StoryFlags flags)
         {
             if (journal == null)
@@ -116,9 +118,10 @@ namespace GameKit.Core
                 return null;
             }
 
-            if (!root.TryGetValue(VersionItem, out var version) || !(version is long number) || number != Version)
+            root = _migration.Upgrade(root, out var refusal, out var upgradeProblem);
+            if (root == null)
             {
-                problem = "the saved quests have an unknown version";
+                problem = "the saved quests " + (refusal == SaveUpgradeRefusal.StepFailed ? "could not be upgraded: " : "have an unknown version: ") + upgradeProblem;
                 return null;
             }
 

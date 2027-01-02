@@ -107,8 +107,39 @@ namespace Rpg.Core.Tests
 
             var e = Assert.Throws<FormatException>(() => GameSaveJson.Read(game, "{ \"version\": 3, \"gold\": 5 }", "slot1.json"));
 
-            Assert.That(e.Message, Does.Contain("version"));
-            Assert.Throws<FormatException>(() => GameSaveJson.Read(game, "{ \"version\": 0, \"gold\": 5 }", "slot1.json"));
+            Assert.That(e.Message, Is.EqualTo("rpg save JSON 'slot1.json' item 'version' is invalid: version 3 is newer than the current version 2"));
+            var old = Assert.Throws<FormatException>(() => GameSaveJson.Read(game, "{ \"version\": 0, \"gold\": 5 }", "slot1.json"));
+            Assert.That(old.Message, Is.EqualTo("rpg save JSON 'slot1.json' item 'version' is invalid: version 0 is older than the oldest readable version 1"));
+        }
+
+        [Test]
+        public void ASaveOfTheCurrentVersionIsWrittenBackToTheSameText()
+        {
+            var content = TestContent.Read();
+            var saved = GameSaveJson.Write(Played(content));
+            var loaded = new Game(content);
+
+            GameSaveJson.Read(loaded, saved, "slot1.json");
+
+            Assert.That(saved, Does.Contain("\"version\": 2"));
+            Assert.That(GameSaveJson.Write(loaded), Is.EqualTo(saved));
+        }
+
+        [Test]
+        public void BrokenFlagPairsOfVersionOneAreRefusedAsAFailedUpgradeAndTheStateIsKept()
+        {
+            var content = TestContent.Read();
+            var before = GameSaveJson.Write(Played(content))
+                .Replace("\"version\": 2", "\"version\": 1")
+                .Replace("\"flags\": {\"chapter\":3,\"met-the-king\":1}", "\"flags\": [{\"key\": \"chapter\", \"value\": \"3\"}]");
+            var game = new Game(content);
+            game.AddMoney(7);
+
+            var e = Assert.Throws<FormatException>(() => GameSaveJson.Read(game, before, "slot1.json"));
+
+            Assert.That(e.Message, Does.StartWith("rpg save JSON 'slot1.json' is invalid: upgrading from version 1 to 2 failed: invalid flags at [0].value"));
+            Assert.That(e.Message, Does.Contain("chapter"));
+            Assert.That(game.Money, Is.EqualTo(57));
         }
 
         [Test]
@@ -141,6 +172,12 @@ namespace Rpg.Core.Tests
 
             Assert.That(loaded.Flags.Get("chapter"), Is.EqualTo(3));
             Assert.That(loaded.Flags.Get("met-the-king"), Is.EqualTo(1));
+            Assert.That(loaded.Money, Is.EqualTo(170));
+            Assert.That(loaded.MapId, Is.EqualTo("meadow"));
+            Assert.That(loaded.Party.Members[0].Experience, Is.EqualTo(15));
+            Assert.That(loaded.Party.Members[0].Hp, Is.EqualTo(9));
+            Assert.That(loaded.Party.Members[1].Mp, Is.EqualTo(3));
+            Assert.That(loaded.Inventory.CountOf(TestContent.Potion), Is.EqualTo(11));
             Assert.That(GameSaveJson.Write(loaded), Is.EqualTo(current), "saving again writes the new shape");
         }
 

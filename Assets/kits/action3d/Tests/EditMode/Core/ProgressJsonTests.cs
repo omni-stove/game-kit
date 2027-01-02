@@ -37,6 +37,25 @@ namespace Action3D.Core.Tests
         }
 
         [Test]
+        public void ASaveOfTheCurrentVersionIsWrittenBackToTheSameText()
+        {
+            var saved = ProgressJson.Write(new Progress(
+                _written,
+                new Dictionary<string, int> { { WorldSpec.MeadowId, 3 }, { WorldSpec.CavernId, 0 } }));
+            Assert.That(saved, Does.Contain("\"version\": 1"));
+
+            Assert.That(ProgressJson.Write(ProgressJson.Read(saved, _slot, World)), Is.EqualTo(saved));
+        }
+
+        [Test]
+        public void ANewerVersionIsRefusedWithTheVersionInTheMessage()
+        {
+            var e = Assert.Throws<FormatException>(() => ProgressJson.Read("{ \"version\": 2, \"stars\": [], \"bestCoins\": [] }", _slot, World));
+
+            Assert.That(e.Message, Is.EqualTo("action3d save JSON 'action3d' item 'version' is invalid: version 2 is newer than the current version 1"));
+        }
+
+        [Test]
         public void AnEmptyProgressReadsBackEmpty()
         {
             var empty = new Progress(Array.Empty<string>(), new Dictionary<string, int>());
