@@ -8,14 +8,13 @@ namespace Platformer.Runtime
 {
     // 画面の文 (HUD) を持たないのは、キットの進行から表示の文と UI の型を外すため。ゲームは GameStarted で Game を受け取り、
     // そのイベントと状態 (Health・Player.Abilities・Room など) から自分の UI を作る。
-    // ポーズと設定の画面も持たない。ゲームは Settings の状態とイベントから自分の画面を作り、操作を Settings へ渡す。
+    // 手触り・効果音・BGM・ポーズと設定・タッチ操作は、同じ GameObject の KitHost に用意させる。ポーズの画面は KitHost の仮の画面で、ゲームが差し替える。
+    // KitHost と仮の画面より先に Update を走らせるのは、勝ち負けの後にやり直しと同じボタン (パッドの Start) で開いたポーズを、やり直したフレームと見分けて閉じるため。
+    [DefaultExecutionOrder(-100)]
     public sealed class Bootstrap : MonoBehaviour
     {
         // 設定の保存先のキーの頭。キットごとに分け、ほかのキットの設定と混ぜない。
         public const string SettingsKeyPrefix = "Platformer";
-
-        // 遊び直しとシーンを離れるときに振動を止めた理由として、振動のログに出す。
-        public const string RumbleStopReason = "restart";
 
         [SerializeField]
         private AssetOverride<TextAsset> _tuning;
@@ -35,14 +34,20 @@ namespace Platformer.Runtime
         [SerializeField]
         private AssetOverride<TextAsset> _inputActions;
 
-        [SerializeField, Tooltip("出来事ごとのヒットストップと振動の JSON。空なら Resources/Platformer/feedback.json を読む")]
+        [SerializeField, Tooltip("出来事ごとのヒットストップ・振動・鳴らす音のキーの JSON。空なら Resources/Platformer/feedback.json を読む")]
         private AssetOverride<TextAsset> _feedback;
+
+        [SerializeField, Tooltip("効果音のキーごとのクリップ・音量・間引きの JSON。空なら Resources/Platformer/sounds.json を読む")]
+        private AssetOverride<TextAsset> _sounds;
 
         [SerializeField]
         private Look _look = new Look();
 
-        [SerializeField]
-        private Sounds _sounds = new Sounds();
+        [SerializeField, Tooltip("効果音のキー (sounds.json の clips。書かなければ key) ごとのクリップ。空なら Resources のカタログを使い、それも無ければ鳴らさずに遊ぶ")]
+        private SoundCatalog _soundCatalog;
+
+        [SerializeField, Tooltip("遊んでいる間 (Match)・勝ち (Victory)・負け (Defeat) の曲。空なら Resources のカタログを使い、それも無ければ無音のまま遊ぶ")]
+        private MusicCatalog _musicCatalog;
 
         [SerializeField]
         private Camera _camera;
@@ -56,14 +61,14 @@ namespace Platformer.Runtime
         private GameKit.Core.ISaveStorage _storage;
         private Stage _stage;
         private CameraRig _rig;
-        private AudioSource _audio;
-        private FeedbackPlayer _feel;
+        private KitHost _host;
         private SettingsMenuHost _settings;
         private RunRecorder _recorder;
         private BestRun _best;
         private GhostRun _ghost;
         private GhostView _ghostView;
         private bool _ghostChecked;
+        private int _restartedFrame = -1;
 
         // 止まった後の 1 フレームで刻みを溜め込みすぎないよう、1 フレームに進める刻みの数は tuning.json の maxStepsPerFrame で抑える。
         // GameKit.Core を using しないのは、Platformer.Core の AbilitySpec と同じ名前の型があり、どちらか決まらなくなるため。
@@ -86,12 +91,24 @@ namespace Platformer.Runtime
 
         public Look Look => _look;
 
-        public Sounds Sounds => _sounds;
+        // 手触り・音・ポーズなどを用意した部品。Awake で同じ GameObject から引くか足して、Platformer の操作で用意する。
+        public KitHost Host => _host;
 
-        // Game のイベントからヒットストップと振動を出す。Awake で付ける。
-        public FeedbackPlayer Feedback => _feel;
+        // 差し替えの欄に入っているカタログ。空なら null で、SoundPlayer と MusicPlayback が Resources のカタログを探す。
+        public SoundCatalog SoundCatalog => _soundCatalog;
 
-        // ポーズと設定の進行。Awake で付けて Platformer の操作のマップにつなぐ。ゲームは Opened・Closed・Menu から画面を作る。
+        public MusicCatalog MusicCatalog => _musicCatalog;
+
+        // Game のイベントから効果音のキーを鳴らす。Awake で KitHost が付ける。
+        public SoundPlayer Sounds => _host != null ? _host.Sounds : null;
+
+        // Game のイベントからヒットストップ・振動・効果音を出す。Awake で KitHost が付ける。
+        public FeedbackPlayer Feedback => _host != null ? _host.Feedback : null;
+
+        // 遊んでいる間・勝ち・負けの曲を鳴らす。Awake で KitHost が付ける。
+        public MusicPlayback Music => _host != null ? _host.Music : null;
+
+        // ポーズと設定の進行。Awake で KitHost が付けて Platformer の操作のマップにつなぐ。ゲームは Opened・Closed・Menu から画面を作る。
         public SettingsMenuHost Settings => _settings;
 
         public bool IsPaused => _settings != null && _settings.IsOpen;
@@ -122,7 +139,11 @@ namespace Platformer.Runtime
             .Set(ResourcePaths.BehaviorsFile, _behaviors.Asset)
             .Set(ResourcePaths.RoomsFile, _rooms.Asset)
             .Set(ResourcePaths.InputActionsFile, _inputActions.Asset)
-            .Set(ResourcePaths.FeedbackFile, _feedback.Asset);
+            .Set(ResourcePaths.FeedbackFile, _feedback.Asset)
+            .Set(ResourcePaths.SoundsFile, _sounds.Asset);
+
+        // やり直しのボタンを押したフレームは、同じボタンで開いたポーズを新しい遊びに持ち込まないよう開かない。
+        private bool CanPause => IsReady && Game.Outcome == Outcome.None && Time.frameCount != _restartedFrame;
 
         public void Wire(Camera camera)
         {
@@ -168,6 +189,7 @@ namespace Platformer.Runtime
             _rooms = files[ResourcePaths.RoomsFile];
             _inputActions = files[ResourcePaths.InputActionsFile];
             _feedback = files[ResourcePaths.FeedbackFile];
+            _sounds = files[ResourcePaths.SoundsFile];
         }
 
         // シーンの組み立てと Play で同じ読み方をするよう、読む元を差し替えの参照か Resources から決めるところまでをここに置く。
@@ -242,6 +264,24 @@ namespace Platformer.Runtime
             return FeedbackPlayer.ReadSpec(source.Text, source.Name);
         }
 
+        // 音の誤りで遊べなくならないよう、読めなければ行の無いまま続ける。行が無くても、カタログにキーと同じ Id のクリップがあれば鳴る。
+        public static GameKit.Core.SoundSpec LoadSounds(DataFileSet files)
+        {
+            if (files == null)
+            {
+                throw new ArgumentNullException(nameof(files));
+            }
+
+            var source = files.WithResources(ResourcePaths.Folder).Source(ResourcePaths.SoundsFile, ResourcePaths.Folder);
+            if (!source.Found)
+            {
+                Debug.LogWarning($"{Log.Tag} no '{source.Name}' was found; only the catalog clips named after the sound keys are played");
+                return GameKit.Core.SoundSpec.Default;
+            }
+
+            return SoundPlayer.ReadSpec(source.Text, source.Name);
+        }
+
         // Awake の外でも同じ読み方を確かめられるよう、差し替えの参照を先に見て空なら Resources を読むところを分ける。
         public Content ReadContent(ICollection<string> problems)
         {
@@ -251,6 +291,11 @@ namespace Platformer.Runtime
         public GameKit.Core.FeedbackSpec ReadFeedback()
         {
             return LoadFeedback(Files);
+        }
+
+        public GameKit.Core.SoundSpec ReadSounds()
+        {
+            return LoadSounds(Files);
         }
 
         public TextAsset ResolveInputActions()
@@ -265,7 +310,7 @@ namespace Platformer.Runtime
                 throw new InvalidOperationException("the content is read in Awake; call NewGame after it");
             }
 
-            ClearFeel();
+            Settle();
             if (Game != null)
             {
                 Unsubscribe(Game);
@@ -294,6 +339,7 @@ namespace Platformer.Runtime
 
             _ghostView?.Sync(_ghost, Game);
             FollowPlayer();
+            PlayMusic(GameKit.Core.MusicCue.Match);
             GameStarted?.Invoke(Game);
         }
 
@@ -306,17 +352,18 @@ namespace Platformer.Runtime
                 return;
             }
 
-            ClearFeel();
+            Settle();
             Game.Continue();
             ResetSteps();
             SyncViews();
             SnapCamera();
+            PlayMusic(GameKit.Core.MusicCue.Match);
         }
 
         // 遊んでいる間だけ開く。勝ち負けが決まった後は、同じボタン (パッドの Start) をやり直しに使う。
         public bool OpenPause()
         {
-            if (!IsReady || _settings == null || !_settings.IsConfigured || Game.Outcome != Outcome.None)
+            if (!CanPause || _settings == null || !_settings.IsConfigured)
             {
                 return false;
             }
@@ -438,18 +485,12 @@ namespace Platformer.Runtime
             }
         }
 
-        // ヒットストップで遅くした時間・揺れている振動・ポーズで止めた時間を、遊び直した後とシーンを離れた後に残さない。
-        private void ClearFeel()
+        // ヒットストップで遅くした時間・揺れている振動・ポーズで止めた時間・下げた BGM を、遊び直した後に残さない。
+        private void Settle()
         {
-            if (_feel != null)
+            if (_host != null)
             {
-                TimeScaleArbiter.Cancel(_feel.HitStopSpec.Reason);
-                _feel.StopRumble(RumbleStopReason);
-            }
-
-            if (_settings != null && _settings.IsOpen)
-            {
-                _settings.Close();
+                _host.Settle();
             }
         }
 
@@ -482,45 +523,75 @@ namespace Platformer.Runtime
             }
 
             _storage ??= CreateStorage();
-            _audio = GetComponent<AudioSource>();
-            if (_audio == null)
-            {
-                _audio = gameObject.AddComponent<AudioSource>();
-                _audio.playOnAwake = false;
-                _audio.spatialBlend = 0f;
-            }
-
             EnsureCamera();
             ContentHash = ContentHashOf(Files);
             _best = new BestRun(_storage, SaveSlot, OnLogged);
             _best.Load(ContentHash, Content.Spec.StepsPerSecond);
-            SetUpFeedback();
-            SetUpSettings();
+            SetUpHost();
         }
 
-        // ヒットストップは TimeScaleArbiter の決まりが On のときだけ時間を変えるので、1 人で遊ぶこのキットが持ち主として On にする。
-        private void SetUpFeedback()
+        private void SetUpHost()
         {
-            _feel = GetComponent<FeedbackPlayer>();
-            if (_feel == null)
+            _host = GetComponent<KitHost>();
+            if (_host == null)
             {
-                _feel = gameObject.AddComponent<FeedbackPlayer>();
+                _host = gameObject.AddComponent<KitHost>();
             }
 
-            _feel.Use(ReadFeedback());
-            TimeScaleArbiter.ApplyRules(GameKit.Core.SlowMotion.On, this);
+            if (_host.IsPrepared)
+            {
+                Debug.LogWarning($"{Log.Tag} the {nameof(KitHost)} on '{name}' was prepared before the bootstrap with the key prefix '{_host.Options.KeyPrefix}'; using its parts as they are");
+            }
+            else
+            {
+                PrepareSettingsSpec();
+                ReadTouchControlsFromTheKit();
+                _host.Prepare(new KitHostOptions(SettingsKeyPrefix, Controls.Actions, InputActions.MapName, Controls.Pause));
+            }
+
+            var sounds = _host.Sounds;
+            if (sounds != null)
+            {
+                sounds.Use(ReadSounds());
+
+                // 空の欄で上書きすると、SoundPlayer が Resources のカタログを探さなくなるので、入っているときだけ渡す。
+                if (_soundCatalog != null)
+                {
+                    sounds.Catalog = _soundCatalog;
+                }
+            }
+
+            var feedback = _host.Feedback;
+            if (feedback != null)
+            {
+                feedback.Use(ReadFeedback());
+            }
+
+            var music = _host.Music;
+            if (music != null && _musicCatalog != null)
+            {
+                music.Catalog = _musicCatalog;
+            }
+
+            _settings = _host.PauseMenu;
+            if (_settings != null)
+            {
+                _settings.Opened += OnPauseOpened;
+                _settings.Closed += OnResumed;
+            }
         }
 
         // 止めるマップと残すアクションが書かれていなければ、Platformer のマップを止めて Pause だけを残す。残さないと閉じるボタンも止まるため。
-        private void SetUpSettings()
+        // KitHost は同じ GameObject に置いてある SettingsMenuHost の Spec を引き継ぐので、用意させる前に置いて入れておく。
+        private void PrepareSettingsSpec()
         {
-            _settings = GetComponent<SettingsMenuHost>();
-            if (_settings == null)
+            var settings = GetComponent<SettingsMenuHost>();
+            if (settings == null)
             {
-                _settings = gameObject.AddComponent<SettingsMenuHost>();
+                settings = gameObject.AddComponent<SettingsMenuHost>();
             }
 
-            var spec = _settings.Spec;
+            var spec = settings.Spec;
             var keep = new List<string>(spec.KeepEnabled);
             if (!keep.Contains(InputActions.PausePath))
             {
@@ -528,11 +599,17 @@ namespace Platformer.Runtime
             }
 
             var suspend = spec.SuspendMaps.Count > 0 ? spec.SuspendMaps : new[] { InputActions.MapName };
-            _settings.Use(new GameKit.Core.SettingsMenuSpec(spec.Pages, spec.TimeMode, suspend, keep));
-            _settings.Configure(new SettingsMenuHostOptions(
-                SettingsKeyPrefix, Controls.Actions, new PlayerBindingsOptions(InputActions.MapName)));
-            _settings.Closed += OnResumed;
-            TimeScaleArbiter.Pause = _settings;
+            settings.Use(new GameKit.Core.SettingsMenuSpec(spec.Pages, spec.TimeMode, suspend, keep));
+        }
+
+        // KitHost はタッチ操作の並べ方を自分の欄か Resources/Tuning から読み、キットのフォルダの JSON を渡す口を持たないので、読み手を包んでそのパスだけを差し替える。
+        // KitHost の欄に JSON が入っていれば、そちらが先に使われる。
+        private void ReadTouchControlsFromTheKit()
+        {
+            var inner = _host.ResourceReader;
+            _host.ResourceReader = path => string.Equals(path, GameKit.Core.TouchControlsJson.ResourcePath, StringComparison.Ordinal)
+                ? Resources.Load<TextAsset>(ResourcePaths.TouchControlsPath)
+                : inner != null ? inner(path) : Resources.Load<TextAsset>(path);
         }
 
         // Awake で始めないのは、Awake の順は決まっておらず、ほかの部品が Awake で GameStarted に付く前に最初の GameStarted を出しうるため。
@@ -565,18 +642,17 @@ namespace Platformer.Runtime
             Controls?.Disable();
         }
 
+        // 止めた時間・ヒットストップ・振動は、KitHost が自分の OnDestroy で戻す。
         private void OnDestroy()
         {
-            ClearFeel();
-            if (_settings != null)
+            if (_settings is object)
             {
+                _settings.Opened -= OnPauseOpened;
                 _settings.Closed -= OnResumed;
-                if (ReferenceEquals(TimeScaleArbiter.Pause, _settings))
-                {
-                    TimeScaleArbiter.Pause = null;
-                }
             }
 
+            // MusicPlayback がシーンを越えて残る物に付いていると、勝ちや負けの曲を次のシーンへ持ち込むので止める。
+            PlayMusic(GameKit.Core.MusicCue.None);
             if (Game != null)
             {
                 Unsubscribe(Game);
@@ -605,15 +681,12 @@ namespace Platformer.Runtime
                 return;
             }
 
-            if (Controls.Pause.WasPressedThisFrame())
-            {
-                TogglePause();
-            }
-
+            // Pause のボタンは KitHost が読んで開け閉めする。ここでも読むと、開いた同じフレームに閉じてしまう。
             if (!IsPaused && Game.Outcome != Outcome.None)
             {
                 if (Controls.Restart.WasPressedThisFrame())
                 {
+                    _restartedFrame = Time.frameCount;
                     Restart();
                 }
 
@@ -653,6 +726,46 @@ namespace Platformer.Runtime
             if (Game != null)
             {
                 ResetSteps();
+            }
+        }
+
+        // KitHost の Pause のボタン・仮の画面・フォーカスを失ったときのポーズは OpenPause を通らずに開くので、遊んでいない間に開いたら閉じ直す。
+        private void OnPauseOpened()
+        {
+            if (CanPause || _settings == null)
+            {
+                return;
+            }
+
+            Debug.Log($"{Log.Tag} the pause opens only while playing; closing it again");
+            _settings.Close();
+        }
+
+        private void PlayMusic(GameKit.Core.MusicCue cue)
+        {
+            var music = Music;
+            if (music != null)
+            {
+                music.Play(cue);
+            }
+        }
+
+        private void PlaySound(string key)
+        {
+            var sounds = Sounds;
+            if (sounds != null)
+            {
+                sounds.Play(key);
+            }
+        }
+
+        // 音は feedback.json の行の sound から、手触りと一緒に鳴る。
+        private void Feel(string key)
+        {
+            var feedback = Feedback;
+            if (feedback != null)
+            {
+                feedback.Play(key);
             }
         }
 
@@ -742,59 +855,31 @@ namespace Platformer.Runtime
             game.Ended -= OnEnded;
         }
 
-        private void Feel(string key)
-        {
-            if (_feel != null)
-            {
-                _feel.Play(key);
-            }
-        }
-
         private void OnRoomEntered(RoomSpec room, string exitId)
         {
-            _sounds.RoomEntered.Play(_audio);
+            PlaySound(SoundKeys.RoomEntered);
             SnapCamera();
         }
 
-        private void OnAbilityGained(AbilitySpec ability, PickupSpec pickup)
-        {
-            _sounds.AbilityGained.Play(_audio);
-            Feel(FeedbackKeys.AbilityGained);
-        }
+        private void OnAbilityGained(AbilitySpec ability, PickupSpec pickup) => Feel(FeedbackKeys.AbilityGained);
 
-        private void OnSaved(Progress progress)
-        {
-            _sounds.Saved.Play(_audio);
-            Feel(FeedbackKeys.Saved);
-        }
+        private void OnSaved(Progress progress) => Feel(FeedbackKeys.Saved);
 
-        private void OnPlayerHurt(int damage, string sourceId)
-        {
-            _sounds.PlayerHurt.Play(_audio);
-            Feel(FeedbackKeys.PlayerHurt);
-        }
+        private void OnPlayerHurt(int damage, string sourceId) => Feel(FeedbackKeys.PlayerHurt);
 
-        private void OnPlayerAttacked() => _sounds.Attack.Play(_audio);
+        private void OnPlayerAttacked() => PlaySound(SoundKeys.Attack);
 
-        private void OnEnemyHurt(Enemy enemy, int damage)
-        {
-            _sounds.EnemyHit.Play(_audio);
-            Feel(FeedbackKeys.AttackHit);
-        }
+        private void OnEnemyHurt(Enemy enemy, int damage) => Feel(FeedbackKeys.AttackHit);
 
-        private void OnEnemyKilled(Enemy enemy)
-        {
-            _sounds.EnemyDown.Play(_audio);
-            Feel(FeedbackKeys.EnemyKilled);
-        }
+        private void OnEnemyKilled(Enemy enemy) => Feel(FeedbackKeys.EnemyKilled);
 
-        private void OnEnemyShot(Enemy enemy) => _sounds.EnemyShot.Play(_audio);
+        private void OnEnemyShot(Enemy enemy) => PlaySound(SoundKeys.EnemyShot);
 
         private void OnEnded(Outcome outcome)
         {
             var won = outcome == Outcome.Won;
-            (won ? _sounds.Won : _sounds.Lost).Play(_audio);
             Feel(won ? FeedbackKeys.Won : FeedbackKeys.Lost);
+            PlayMusic(won ? GameKit.Core.MusicCue.Victory : GameKit.Core.MusicCue.Defeat);
             if (won)
             {
                 KeepRun();
