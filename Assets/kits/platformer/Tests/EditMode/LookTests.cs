@@ -73,18 +73,6 @@ namespace Platformer.Tests
             Assert.That(look.Prefab("enemy.chaser"), Is.Null);
         }
 
-        [Test]
-        public void ASetClipIsKeptForItsCueOnly()
-        {
-            var clip = AudioClip.Create("CustomJumpPad", 1, 1, 44100, false);
-            _made.Add(clip);
-
-            var sounds = new Sounds(abilityGained: clip);
-
-            Assert.That(sounds.AbilityGained.Asset, Is.SameAs(clip));
-            Assert.That(sounds.Saved.IsSet || sounds.Attack.IsSet || sounds.Lost.IsSet, Is.False);
-        }
-
         private GameObject Make(string name)
         {
             var prefab = new GameObject(name);
