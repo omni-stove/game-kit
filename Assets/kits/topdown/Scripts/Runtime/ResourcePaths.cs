@@ -15,6 +15,8 @@ namespace TopDown.Runtime
         public const string BehaviorsFile = "behaviors";
         public const string RoomsFile = "rooms";
         public const string FeedbackFile = "feedback";
+        public const string SoundsFile = "sounds";
+        public const string TouchControlsFile = "touch-controls";
         public const string InputActionsFile = "input";
         public const string TuningPath = Folder + "/" + TuningFile;
         public const string StaminaPath = Folder + "/" + StaminaFile;
@@ -22,11 +24,13 @@ namespace TopDown.Runtime
         public const string BehaviorsPath = Folder + "/" + BehaviorsFile;
         public const string RoomsPath = Folder + "/" + RoomsFile;
         public const string FeedbackPath = Folder + "/" + FeedbackFile;
+        public const string SoundsPath = Folder + "/" + SoundsFile;
+        public const string TouchControlsPath = Folder + "/" + TouchControlsFile;
         public const string InputActionsPath = Folder + "/" + InputActionsFile;
 
         public static IReadOnlyList<string> FileNames { get; } = new[]
         {
-            TuningFile, StaminaFile, EnemiesFile, BehaviorsFile, RoomsFile, FeedbackFile, InputActionsFile,
+            TuningFile, StaminaFile, EnemiesFile, BehaviorsFile, RoomsFile, FeedbackFile, SoundsFile, TouchControlsFile, InputActionsFile,
         };
 
         // ブートストラップの差し替えの欄に入れる JSON の組。空の欄はキットの Resources/TopDown のファイルを読む。

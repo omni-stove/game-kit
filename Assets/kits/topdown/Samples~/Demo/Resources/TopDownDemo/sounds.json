@@ -1,0 +1,14 @@
+{
+  "maxVoices": 20,
+  "sounds": [
+    { "key": "swing", "volume": 0.85, "pitchJitter": 0.1, "maxVoices": 2, "minIntervalSeconds": 0.05 },
+    { "key": "dodge", "volume": 0.7, "pitchJitter": 0.08, "maxVoices": 1, "minIntervalSeconds": 0.05 },
+    { "key": "enemyHit", "volume": 1, "volumeJitter": 0.15, "pitchJitter": 0.12, "maxVoices": 5, "minIntervalSeconds": 0.03 },
+    { "key": "enemyDown", "pitchJitter": 0.05, "maxVoices": 3, "minIntervalSeconds": 0.05, "priority": 1 },
+    { "key": "enemyWindup", "volume": 0.7, "pitchJitter": 0.08, "maxVoices": 4, "minIntervalSeconds": 0.06 },
+    { "key": "playerHurt", "maxVoices": 2, "minIntervalSeconds": 0.1, "priority": 2 },
+    { "key": "roomCleared", "priority": 3 },
+    { "key": "won", "priority": 4 },
+    { "key": "lost", "priority": 4 }
+  ]
+}

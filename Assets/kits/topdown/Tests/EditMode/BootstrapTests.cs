@@ -190,7 +190,10 @@ namespace TopDown.Tests
             Assert.That(files[ResourcePaths.BehaviorsFile], Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.BehaviorsPath)));
             Assert.That(files[ResourcePaths.RoomsFile], Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.RoomsPath)));
             Assert.That(files[ResourcePaths.FeedbackFile], Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.FeedbackPath)));
+            Assert.That(files[ResourcePaths.SoundsFile], Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.SoundsPath)));
+            Assert.That(files[ResourcePaths.TouchControlsFile], Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.TouchControlsPath)));
             Assert.That(files[ResourcePaths.InputActionsFile], Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.InputActionsPath)));
+            Assert.That(ResourcePaths.FileNames.Select(files.Get), Has.All.Not.Null, "every kit file is shipped");
 
             var missing = ResourcePaths.FromResources("TopDownNoSuchFolder");
             Assert.That(ResourcePaths.FileNames.Select(missing.Get), Has.All.Null);
@@ -220,9 +223,9 @@ namespace TopDown.Tests
                 || look.HealthBar.IsSet || look.Material.IsSet, Is.False);
             Assert.That(look.Enemies, Is.Empty);
 
-            var sounds = _bootstrap.Sounds;
-            Assert.That(sounds.Swing.IsSet || sounds.Dodge.IsSet || sounds.EnemyHit.IsSet || sounds.EnemyDown.IsSet || sounds.EnemyWindup.IsSet
-                || sounds.PlayerHurt.IsSet || sounds.RoomCleared.IsSet || sounds.Won.IsSet || sounds.Lost.IsSet, Is.False);
+            Assert.That(_bootstrap.SoundCatalog, Is.Null);
+            Assert.That(_bootstrap.MusicCatalog, Is.Null);
+            Assert.That(_bootstrap.Host, Is.Null, "the host is added when the bootstrap wakes up");
 
             _stage = ArenaStage.Create(new Game(Content.Default), _bootstrap.Look);
             Assert.That(_stage.Player.Find(ArenaStage.BodyName).GetComponent<StandInTint>(), Is.Not.Null, "the player is the stand-in capsule");
@@ -271,19 +274,24 @@ namespace TopDown.Tests
             finally
             {
                 Call("OnDestroy");
+                HostCleanup.Release(_bootstrap.Host);
             }
         }
 
         [Test]
-        public void AClipSetOnTheBootstrapIsKeptForItsCueOnly()
+        public void UsedSoundsAndTouchControlsFillTheirSlots()
         {
-            var clip = AudioClip.Create("CustomSwing", 1, 1, 44100, false);
-            _made.Add(clip);
-            Set("_sounds._swing", clip);
+            var sounds = Text("used-sounds", "{ \"sounds\": [ { \"key\": \"swing\" } ] }");
+            var touch = Text("used-touch", "{}");
 
-            Assert.That(_bootstrap.Sounds.Swing.Asset, Is.SameAs(clip));
-            Assert.That(_bootstrap.Sounds.Dodge.IsSet, Is.False);
-            Assert.That(_bootstrap.Sounds.Won.IsSet, Is.False);
+            _bootstrap.Use(ResourcePaths.NewFiles().Set(ResourcePaths.SoundsFile, sounds).Set(ResourcePaths.TouchControlsFile, touch));
+
+            var serialized = new SerializedObject(_bootstrap);
+            Assert.That(serialized.FindProperty("_sounds._asset").objectReferenceValue, Is.SameAs(sounds), "the slot is saved with the scene");
+            Assert.That(serialized.FindProperty("_touchControls._asset").objectReferenceValue, Is.SameAs(touch));
+            Assert.That(_bootstrap.Files[ResourcePaths.SoundsFile], Is.SameAs(sounds));
+            Assert.That(_bootstrap.Files[ResourcePaths.TouchControlsFile], Is.SameAs(touch));
+            Assert.That(_bootstrap.ReadSounds(new List<string>()).Sounds.Select(s => s.Key), Is.EqualTo(new[] { SoundKeys.Swing }));
         }
 
         private TextAsset Text(string name, string text)
