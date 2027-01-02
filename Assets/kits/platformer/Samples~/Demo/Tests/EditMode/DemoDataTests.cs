@@ -25,7 +25,7 @@ namespace Platformer.Samples.Demo.Tests
             var files = DemoSceneBuilder.LoadFiles();
 
             var assets = ResourcePaths.DataFiles.Select(name => files[name]).ToArray();
-            Assert.That(assets, Has.Length.EqualTo(7));
+            Assert.That(assets, Has.Length.EqualTo(8));
             Assert.That(assets, Has.All.Not.Null);
             Assert.That(assets, Is.Unique);
             Assert.That(files[ResourcePaths.RoomsFile], Is.Not.SameAs(Resources.Load<TextAsset>(ResourcePaths.RoomsPath)), "the kit files stay where they are");
@@ -131,6 +131,27 @@ namespace Platformer.Samples.Demo.Tests
             Assert.That(spec.Find(FeedbackKeys.EnemyKilled).HitStop, Is.EqualTo(GameKit.Core.HitStopSpec.HeavyId));
             Assert.That(asset, Is.Not.SameAs(Resources.Load<TextAsset>(ResourcePaths.FeedbackPath)));
             Assert.That(Bootstrap.LoadFeedback(DemoSceneBuilder.LoadFiles()).Find(FeedbackKeys.EnemyKilled).HitStop, Is.EqualTo(GameKit.Core.HitStopSpec.HeavyId));
+        }
+
+        [Test]
+        public void TheSampleSoundsReadWithoutProblemsAndAreNotTheKits()
+        {
+            var files = DemoSceneBuilder.LoadFiles();
+            var asset = files[ResourcePaths.SoundsFile];
+
+            var spec = GameKit.Core.SoundJson.Parse(asset.text, asset.name);
+
+            Assert.That(spec.Sounds.Select(s => s.Key), Is.EquivalentTo(SoundKeys.All));
+            Assert.That(asset, Is.Not.SameAs(Resources.Load<TextAsset>(ResourcePaths.SoundsPath)));
+            Assert.That(spec.Find(SoundKeys.EnemyShot).MaxVoices, Is.EqualTo(4), "the turrets fire more often, so more of their shots may overlap");
+            Assert.That(Bootstrap.LoadSounds(files).Find(SoundKeys.EnemyShot).MaxVoices, Is.EqualTo(4));
+
+            var feedback = GameKit.Core.FeedbackJson.Parse(files[ResourcePaths.FeedbackFile].text, files[ResourcePaths.FeedbackFile].name);
+            foreach (var entry in feedback.Feedbacks)
+            {
+                Assert.That(entry.Sound, Is.EqualTo(SoundKeys.ByFeedback[entry.Key]), entry.Key);
+                Assert.That(spec.Find(entry.Sound), Is.Not.Null, entry.Key);
+            }
         }
 
         [Test]

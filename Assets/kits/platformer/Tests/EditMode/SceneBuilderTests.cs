@@ -141,6 +141,9 @@ namespace Platformer.Tests
                 "the camera already shows the start room around the player");
 
             Assert.That(roots[2].GetComponent<Bootstrap>(), Is.SameAs(bootstrap));
+            var host = roots[2].GetComponent<GameKit.Runtime.KitHost>();
+            Assert.That(host, Is.Not.Null, "the kit host sits beside the bootstrap so a game can set its fields");
+            Assert.That(host.IsPrepared, Is.False, "the bootstrap prepares it in Play with the kit controls");
             Assert.That(bootstrap.Camera, Is.SameAs(camera));
             Assert.That(bootstrap.Stage, Is.Null, "the room is made from the content read in Play");
         }
