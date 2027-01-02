@@ -44,6 +44,7 @@ namespace GameKit.Runtime
         private int _openedFrame = NoFrame;
         private int _closedFrame = NoFrame;
         private int _closedByInputFrame = NoFrame;
+        private int _openedByInputFrame = NoFrame;
         private int _capturedFrame = NoFrame;
         private bool _shown;
         private bool _awaitingShown;
@@ -193,7 +194,19 @@ namespace GameKit.Runtime
                 Release();
 
                 // 閉じたのと同じフレームの Pause で開き直さない。閉じる操作とゲームの Pause が同じキーのときに、閉じてすぐ開いてしまうため。
-                return input.Pause && frame != _closedFrame && _host.IsConfigured && _host.Open();
+                if (!input.Pause || frame == _closedFrame || !_host.IsConfigured)
+                {
+                    return false;
+                }
+
+                _openedByInputFrame = frame;
+                if (_host.Open())
+                {
+                    return true;
+                }
+
+                _openedByInputFrame = NoFrame;
+                return false;
             }
 
             // 開いたのと同じフレームの戻るや Pause で閉じない。ゲームが同じキーで先に開いたときに、開いてすぐ閉じてしまうため。
@@ -446,7 +459,8 @@ namespace GameKit.Runtime
 
         private void OnClosed()
         {
-            _closedFrame = _frame();
+            var frame = _frame();
+            _closedFrame = frame;
             Release();
 
             // 確認ダイアログを積んだまま閉じられたら、ダイアログも下ろして「いいえ」として返す。
@@ -456,6 +470,14 @@ namespace GameKit.Runtime
             }
 
             Hide();
+
+            // 画面が入力で開いたのと同じフレームにゲームの Toggle が閉じたら、開いたままにする。1 回だけ開き直し、繰り返さない。
+            if (frame == _openedByInputFrame)
+            {
+                _openedByInputFrame = NoFrame;
+                Debug.Log($"{LogTag} closed on the frame it was opened; keeping it open");
+                _host.Open();
+            }
         }
 
         private void OnPageChanged(SettingsMenuPage from, SettingsMenuPage to)
