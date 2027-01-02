@@ -292,7 +292,11 @@ namespace GameKit.Samples.Arena.Runtime
                 return;
             }
 
-            HandleKey(Event.current);
+            // ポーズの画面も同じキーを使うので、開いている間は組み替えに渡さない。
+            if (!TimeScaleArbiter.IsPaused)
+            {
+                HandleKey(Event.current);
+            }
 
             // GUI.skin は OnGUI の中でしか読めないので、最初に描くときに作る。
             _style ??= new GUIStyle(GUI.skin.box) { alignment = TextAnchor.MiddleLeft, wordWrap = true };
