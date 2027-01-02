@@ -527,6 +527,8 @@ namespace GameKit.Samples.Arena.Tests
             Assert.That(files[ResourcePaths.StarterFile], Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.StarterPath)));
             Assert.That(files[ResourcePaths.TournamentFile], Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.TournamentPath)));
             Assert.That(files[ResourcePaths.InputActionsFile], Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.InputActionsPath)));
+            Assert.That(files[ResourcePaths.SoundsFile], Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.SoundsPath)));
+            Assert.That(files[ResourcePaths.FeedbackFile], Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.FeedbackPath)));
 
             var missing = ResourcePaths.FilesIn("ArenaNoSuchFolder");
             Assert.That(ResourcePaths.DataFiles.Select(name => missing[name]), Has.All.Null);
@@ -692,12 +694,118 @@ namespace GameKit.Samples.Arena.Tests
                 || look.HealthBar.IsSet || look.Material.IsSet, Is.False);
             Assert.That(look.Robots, Is.Empty);
 
-            var sounds = _bootstrap.Sounds;
-            Assert.That(sounds.Fire.IsSet || sounds.Hit.IsSet || sounds.Hurt.IsSet || sounds.KnockedDown.IsSet || sounds.Blocked.IsSet
-                || sounds.Won.IsSet || sounds.Lost.IsSet || sounds.Draw.IsSet, Is.False);
+            Assert.That(_bootstrap.SoundCatalog, Is.Null, "an empty catalog falls back to Resources, and plays nothing without one");
+            Assert.That(_bootstrap.Sounds, Is.Null, "the sound player comes from the kit host in Awake");
+            Assert.That(_bootstrap.Feedback, Is.Null);
+            Assert.That(_bootstrap.PauseMenu, Is.Null);
+            Assert.That(_bootstrap.Kit, Is.Null);
 
             _stage = ArenaStage.Create(LookTests.Duel(StageSpec.OpenId), _bootstrap.Look);
             Assert.That(_stage.Robots[0].Find(ArenaStage.BodyName).GetComponent<GameKit.Runtime.StandInTint>(), Is.Not.Null, "the robot is the stand-in capsule");
+        }
+
+        [Test]
+        public void TheSettingsAreSavedUnderTheSampleNameAndOnlyTheUsedPartsArePrepared()
+        {
+            Assert.That(_bootstrap.SettingsPrefix, Is.EqualTo("Arena"));
+            Assert.That(Bootstrap.SettingsKeyPrefix, Is.EqualTo("Arena"));
+            Assert.That(GameKit.Core.SettingsMenuKeys.IsValidPrefix(_bootstrap.SettingsPrefix), Is.True);
+
+            var parts = _bootstrap.KitParts;
+            Assert.That(parts, Is.EqualTo(Bootstrap.DefaultKitParts));
+            foreach (var used in new[]
+            {
+                GameKit.Runtime.KitHostParts.Sounds, GameKit.Runtime.KitHostParts.Feedback, GameKit.Runtime.KitHostParts.HitStop,
+                GameKit.Runtime.KitHostParts.PauseMenu, GameKit.Runtime.KitHostParts.PauseScreen, GameKit.Runtime.KitHostParts.AutoPause,
+            })
+            {
+                Assert.That(parts & used, Is.EqualTo(used), used.ToString());
+            }
+
+            foreach (var unused in new[]
+            {
+                GameKit.Runtime.KitHostParts.Music, GameKit.Runtime.KitHostParts.SpeechDucking, GameKit.Runtime.KitHostParts.TouchControls,
+                GameKit.Runtime.KitHostParts.ButtonGlyphs, GameKit.Runtime.KitHostParts.SceneTransitions,
+            })
+            {
+                Assert.That(parts & unused, Is.EqualTo(GameKit.Runtime.KitHostParts.None), unused.ToString());
+            }
+        }
+
+        [Test]
+        public void WithNoReferenceSetTheSoundsAndTheFeedbackAreTheKitJsonInResources()
+        {
+            var problems = new List<string>();
+
+            var sounds = _bootstrap.ReadSounds(problems);
+            var feedback = _bootstrap.ReadFeedback(problems);
+
+            Assert.That(problems, Is.Empty);
+            Assert.That(sounds.Find(ArenaCues.Fire), Is.Not.Null);
+            Assert.That(feedback.Find(ArenaCues.KnockedDown), Is.Not.Null);
+        }
+
+        [Test]
+        public void SetSoundsAndFeedbackAreReadInsteadOfResources()
+        {
+            Set("_sounds", Text("custom-sounds", "{ \"sounds\": [ { \"key\": \"fire\", \"clips\": [\"laser\"] } ] }"));
+            Set("_feedback", Text("custom-feedback", "{ \"feedbacks\": [ { \"key\": \"hit\", \"rumble\": { \"low\": 0.1, \"high\": 0.1, \"seconds\": 0.1 } } ] }"));
+            var problems = new List<string>();
+
+            var sounds = _bootstrap.ReadSounds(problems);
+            var feedback = _bootstrap.ReadFeedback(problems);
+
+            Assert.That(problems, Is.Empty);
+            Assert.That(sounds.Sounds, Has.Count.EqualTo(1));
+            Assert.That(sounds.Find(ArenaCues.Fire).Clips, Is.EqualTo(new[] { "laser" }));
+            Assert.That(feedback.Feedbacks, Has.Count.EqualTo(1));
+            Assert.That(feedback.Find(ArenaCues.Hit), Is.Not.Null, "a game can give any event a feedback in the data");
+            Assert.That(_bootstrap.Files[ResourcePaths.SoundsFile].name, Is.EqualTo("custom-sounds"));
+            Assert.That(_bootstrap.Files[ResourcePaths.FeedbackFile].name, Is.EqualTo("custom-feedback"));
+        }
+
+        [TestCase("_sounds")]
+        [TestCase("_feedback")]
+        public void SoundsOrFeedbackThatCannotBeReadAreReportedAndNothingIsPlayed(string field)
+        {
+            Set(field, Text("broken" + field, "{ not json"));
+            var problems = new List<string>();
+
+            var sounds = _bootstrap.ReadSounds(problems);
+            var feedback = _bootstrap.ReadFeedback(problems);
+
+            Assert.That(problems, Has.Count.EqualTo(1), "only the set file is rejected");
+            Assert.That(problems[0], Does.StartWith(Log.Tag));
+            Assert.That(field == "_sounds" ? sounds.Sounds.Count : feedback.Feedbacks.Count, Is.Zero);
+        }
+
+        [Test]
+        public void ASoundCatalogIsKeptForTheSoundPlayerOfPlay()
+        {
+            var catalog = ScriptableObject.CreateInstance<GameKit.Runtime.SoundCatalog>();
+            _made.Add(catalog);
+
+            _bootstrap.UseSoundCatalog(catalog);
+
+            Assert.That(_bootstrap.SoundCatalog, Is.SameAs(catalog));
+            Assert.That(new SerializedObject(_bootstrap).FindProperty("_soundCatalog").objectReferenceValue, Is.SameAs(catalog), "the slot is saved with the scene");
+
+            _bootstrap.UseSoundCatalog(null);
+
+            Assert.That(_bootstrap.SoundCatalog, Is.Null);
+        }
+
+        [Test]
+        public void ThePresentationPartsCanBeLeftOut()
+        {
+            _bootstrap.UsePresentation(null, null, null);
+            _bootstrap.Open(Content.Default, new Career(Content.Default, ArenaTournament.Default, Holdings.Starter));
+            _bootstrap.StartMatch();
+
+            _bootstrap.Advance(new InputFrame(System.Numerics.Vector2.Zero, false, false, InputFrame.FireBit(0)), 0.02f);
+            Defeat(_bootstrap.Game, DuelSeats.SecondId);
+
+            Assert.That(_bootstrap.Phase, Is.EqualTo(ArenaPhase.Result), "the match plays without sounds or feedback");
         }
 
         [Test]
@@ -712,18 +820,6 @@ namespace GameKit.Samples.Arena.Tests
             Assert.That(_bootstrap.Look.Robot.Asset, Is.SameAs(prefab));
             Assert.That(_stage.Robots[0].Find(ArenaStage.BodyName).GetComponent<GameKit.Runtime.StandInTint>(), Is.Null, "the robot is a copy of the prefab");
             Assert.That(_stage.Walls[0].Find(ArenaStage.BodyName).GetComponent<GameKit.Runtime.StandInTint>(), Is.Not.Null, "the walls stay stand-ins");
-        }
-
-        [Test]
-        public void AClipSetOnTheBootstrapIsKeptForItsCueOnly()
-        {
-            var clip = AudioClip.Create("CustomFire", 1, 1, 44100, false);
-            _made.Add(clip);
-            Set("_sounds._fire", clip);
-
-            Assert.That(_bootstrap.Sounds.Fire.Asset, Is.SameAs(clip));
-            Assert.That(_bootstrap.Sounds.Hit.IsSet, Is.False);
-            Assert.That(_bootstrap.Sounds.Won.IsSet, Is.False);
         }
 
         private TextAsset Text(string name, string text)

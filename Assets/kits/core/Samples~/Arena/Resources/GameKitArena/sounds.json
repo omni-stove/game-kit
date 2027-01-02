@@ -1,0 +1,13 @@
+{
+  "maxVoices": 16,
+  "sounds": [
+    { "key": "fire", "volume": 0.6, "pitchJitter": 0.05, "minIntervalSeconds": 0.04 },
+    { "key": "hit", "volume": 0.8, "pitchJitter": 0.05, "minIntervalSeconds": 0.03 },
+    { "key": "hurt", "volume": 0.9, "minIntervalSeconds": 0.03, "priority": 1 },
+    { "key": "knockedDown", "priority": 2 },
+    { "key": "blocked", "volume": 0.4, "pitchJitter": 0.1, "maxVoices": 3 },
+    { "key": "won", "priority": 3 },
+    { "key": "lost", "priority": 3 },
+    { "key": "draw", "priority": 3 }
+  ]
+}

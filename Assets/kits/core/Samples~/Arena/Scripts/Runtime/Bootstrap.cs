@@ -20,6 +20,13 @@ namespace GameKit.Samples.Arena.Runtime
 
         public const string StageKind = "stage";
 
+        // 音量や割り当ての設定を保存するキーの頭。同じプロジェクトのほかのキットと設定が混ざらないよう、sample の名前にする。
+        public const string SettingsKeyPrefix = "Arena";
+
+        // 曲・台詞・タッチ操作・ボタンの絵柄・シーンの切り替えは、この sample に鳴らす曲や出す絵柄や切り替えるシーンが無いので用意しない。
+        public const KitHostParts DefaultKitParts = KitHostParts.Sounds | KitHostParts.Feedback | KitHostParts.ScreenEffects | KitHostParts.HitStop
+            | KitHostParts.PauseMenu | KitHostParts.AutoPause | KitHostParts.PauseScreen | KitHostParts.Accessibility;
+
         [SerializeField]
         private AssetOverride<TextAsset> _tuning;
 
@@ -43,6 +50,21 @@ namespace GameKit.Samples.Arena.Runtime
 
         [SerializeField]
         private AssetOverride<TextAsset> _inputActions;
+
+        [SerializeField, Tooltip("出来事のキーごとの効果音の JSON。空ならサンプルの Resources/GameKitArena/sounds.json を読む")]
+        private AssetOverride<TextAsset> _sounds;
+
+        [SerializeField, Tooltip("大きな出来事に付ける手触り (ヒットストップ・振動) の JSON。空ならサンプルの Resources/GameKitArena/feedback.json を読む")]
+        private AssetOverride<TextAsset> _feedback;
+
+        [SerializeField, Tooltip("効果音のクリップを Id (sounds.json の clips、無ければ key) で引くカタログ。空なら Resources のカタログを使い、それも無ければ鳴らさない")]
+        private SoundCatalog _soundCatalog;
+
+        [SerializeField, Tooltip("音量や割り当ての設定を保存するキーの頭")]
+        private string _settingsKeyPrefix = SettingsKeyPrefix;
+
+        [SerializeField, Tooltip("KitHost に用意させる部品")]
+        private KitHostParts _kitParts = DefaultKitParts;
 
         [SerializeField, Tooltip("手元の機体の見た目と名前を引く robots.json の id。能力は所持パーツの組から作る。無ければ一覧の 1 番目を使う")]
         private string _firstRobotId = RobotCatalog.BastionId;
@@ -73,9 +95,6 @@ namespace GameKit.Samples.Arena.Runtime
         private Look _look = new Look();
 
         [SerializeField]
-        private Sounds _sounds = new Sounds();
-
-        [SerializeField]
         private ArenaStage _stage;
 
         [SerializeField]
@@ -85,7 +104,12 @@ namespace GameKit.Samples.Arena.Runtime
         private IOpponentDriver _opponent;
         private BrainOpponent _brain;
         private InputFrame[] _inputs;
-        private AudioSource _audio;
+        private KitHost _kit;
+        private SoundPlayer _soundPlayer;
+        private FeedbackPlayer _feedbackPlayer;
+        private SettingsMenuHost _pauseMenu;
+        private FeedbackSpec _offlineFeedback;
+        private FeedbackSpec _onlineFeedback;
         private ISaveStorage _storage;
         private SaveBundle _partsSaves;
         private SaveBundle _progressSaves;
@@ -127,7 +151,23 @@ namespace GameKit.Samples.Arena.Runtime
 
         public Look Look => _look;
 
-        public Sounds Sounds => _sounds;
+        // Awake で KitHost から受けるまで、または UsePresentation で渡すまで null。
+        public KitHost Kit => _kit;
+
+        public SoundPlayer Sounds => _soundPlayer;
+
+        public FeedbackPlayer Feedback => _feedbackPlayer;
+
+        public SettingsMenuHost PauseMenu => _pauseMenu;
+
+        public SoundCatalog SoundCatalog => _soundCatalog;
+
+        public string SettingsPrefix => _settingsKeyPrefix;
+
+        public KitHostParts KitParts => _kitParts;
+
+        // ポーズの画面か、フォーカスを失って止めた画面が開いている。
+        public bool IsPaused => TimeScaleArbiter.IsPaused;
 
         public string FirstRobotId => _firstRobotId;
 
@@ -171,7 +211,9 @@ namespace GameKit.Samples.Arena.Runtime
             .Set(ResourcePaths.BehaviorsFile, _behaviors.Asset)
             .Set(ResourcePaths.StarterFile, _starter.Asset)
             .Set(ResourcePaths.TournamentFile, _tournament.Asset)
-            .Set(ResourcePaths.InputActionsFile, _inputActions.Asset);
+            .Set(ResourcePaths.InputActionsFile, _inputActions.Asset)
+            .Set(ResourcePaths.SoundsFile, _sounds.Asset)
+            .Set(ResourcePaths.FeedbackFile, _feedback.Asset);
 
         public void Wire(ArenaStage stage, Camera camera)
         {
@@ -202,6 +244,26 @@ namespace GameKit.Samples.Arena.Runtime
             _starter = files[ResourcePaths.StarterFile];
             _tournament = files[ResourcePaths.TournamentFile];
             _inputActions = files[ResourcePaths.InputActionsFile];
+            _sounds = files[ResourcePaths.SoundsFile];
+            _feedback = files[ResourcePaths.FeedbackFile];
+        }
+
+        // 次に Play したとき、Awake が足す SoundPlayer にこのカタログを入れる。null なら Resources のカタログを使う。
+        public void UseSoundCatalog(SoundCatalog catalog)
+        {
+            _soundCatalog = catalog;
+        }
+
+        // 鳴らす・揺らす・ポーズの部品。Awake は KitHost が用意したものを渡す。ゲームやテストは自分で置いた部品を渡せ、null の部品は使わない。
+        // feedback の今の Spec を 1 人用の手触りとして持ち、通信の対戦ではそこからヒットストップを外したものに替える。
+        public void UsePresentation(SoundPlayer sounds, FeedbackPlayer feedback, SettingsMenuHost pauseMenu)
+        {
+            _soundPlayer = sounds;
+            _feedbackPlayer = feedback;
+            _pauseMenu = pauseMenu;
+            _offlineFeedback = feedback != null ? feedback.Spec : null;
+            _onlineFeedback = _offlineFeedback != null ? WithoutHitStop(_offlineFeedback) : null;
+            ApplyMatchRules();
         }
 
         // 所持と進み具合を書く置き場。Awake より前に入れなければ、Play では FileSaveStorage を使う。
@@ -265,6 +327,61 @@ namespace GameKit.Samples.Arena.Runtime
                 resolved.Source(ResourcePaths.StagesFile, ResourcePaths.Folder),
                 resolved.Source(ResourcePaths.BehaviorsFile, ResourcePaths.Folder),
                 problems);
+        }
+
+        // 空の欄はサンプルの Resources/GameKitArena/sounds.json を読む。読めなければ problems に残し、行の無いまま (カタログの Id のとおりに) 鳴らす。
+        public static SoundSpec LoadSounds(DataFileSet files, ICollection<string> problems)
+        {
+            return ReadKitFile(files, ResourcePaths.SoundsFile, SoundJson.Parse, SoundSpec.Default, problems);
+        }
+
+        // 空の欄はサンプルの Resources/GameKitArena/feedback.json を読む。読めなければ problems に残し、手触りを出さない。
+        public static FeedbackSpec LoadFeedback(DataFileSet files, ICollection<string> problems)
+        {
+            return ReadKitFile(files, ResourcePaths.FeedbackFile, FeedbackJson.Parse, FeedbackSpec.Default, problems);
+        }
+
+        // 通信の対戦で使う手触り。ヒットストップは全員の時間を遅くし、相手の進行とずれるので外し、振動と画面効果と音は残す。
+        public static FeedbackSpec WithoutHitStop(FeedbackSpec spec)
+        {
+            if (spec == null)
+            {
+                throw new ArgumentNullException(nameof(spec));
+            }
+
+            var entries = new List<FeedbackEntry>(spec.Feedbacks.Count);
+            foreach (var entry in spec.Feedbacks)
+            {
+                entries.Add(entry.HasHitStop ? new FeedbackEntry(entry.Key, null, entry.Rumble, entry.ScreenEffect, entry.Sound) : entry);
+            }
+
+            return new FeedbackSpec(entries);
+        }
+
+        public SoundSpec ReadSounds(ICollection<string> problems)
+        {
+            return LoadSounds(Files, problems);
+        }
+
+        public FeedbackSpec ReadFeedback(ICollection<string> problems)
+        {
+            return LoadFeedback(Files, problems);
+        }
+
+        private static T ReadKitFile<T>(DataFileSet files, string name, Func<string, string, T> parse, T fallback, ICollection<string> problems)
+        {
+            if (files == null)
+            {
+                throw new ArgumentNullException(nameof(files));
+            }
+
+            if (problems == null)
+            {
+                throw new ArgumentNullException(nameof(problems));
+            }
+
+            var source = files.WithResources(ResourcePaths.Folder).Source(name, ResourcePaths.Folder);
+            return ContentSourceReader.ReadOr(source, parse, fallback, Log.Tag, problems);
         }
 
         // 選んだ id が読んだ JSON に無くても遊べるよう、一覧の fallbackIndex 番目 (数を超えれば最後) に替え、替えたことを problems に残す。
@@ -445,6 +562,8 @@ namespace GameKit.Samples.Arena.Runtime
                 ArenaSignals.LocalRobot.Publish(Game.RobotOf(Career.PlayerRobotId).Build);
             }
 
+            SettleKit();
+            ApplyMatchRules();
             Subscribe(Game);
             EnsureStage();
             _stage.Place(Game);
@@ -509,6 +628,7 @@ namespace GameKit.Samples.Arena.Runtime
             _net.Rejected += OnNetRejected;
             _onlineFrame = Time.frameCount;
             Phase = ArenaPhase.Connecting;
+            ApplyMatchRules();
             Debug.Log(request.Role == NetRole.Host ? Log.NetHosting(request.Port) : Log.NetJoining(request.Address, request.Port));
             return true;
         }
@@ -532,6 +652,7 @@ namespace GameKit.Samples.Arena.Runtime
             net.Closed -= OnNetClosed;
             net.Rejected -= OnNetRejected;
             net.Dispose();
+            ApplyMatchRules();
         }
 
         // stages.json に無い id を選んでいても遊べるよう、一覧の 1 番目に替え、替えたことを problems に残す。
@@ -597,17 +718,87 @@ namespace GameKit.Samples.Arena.Runtime
                 _opponent = driver;
             }
 
-            _audio = GetComponent<AudioSource>();
-            if (_audio == null)
-            {
-                _audio = gameObject.AddComponent<AudioSource>();
-                _audio.playOnAwake = false;
-                _audio.spatialBlend = 0f;
-            }
-
+            PrepareKit();
             EnsureCamera();
             ReadOnlineRequest(Environment.GetCommandLineArgs());
             Open(content, career);
+        }
+
+        // KitHost は置いてある部品をそのまま使うので、sample の JSON とカタログを入れた SoundPlayer と FeedbackPlayer を先に置いてから用意させる。
+        // 置いてあった部品は作り手が決めたものなので、sample の JSON で上書きしない。
+        private void PrepareKit()
+        {
+            var problems = new List<string>();
+            SoundPlayer sounds = null;
+            FeedbackPlayer feedback = null;
+            if ((_kitParts & KitHostParts.Sounds) != 0)
+            {
+                sounds = Ensure<SoundPlayer>(out var added);
+                if (added)
+                {
+                    sounds.Use(ReadSounds(problems));
+                    if (_soundCatalog != null)
+                    {
+                        sounds.Catalog = _soundCatalog;
+                    }
+                }
+            }
+
+            if ((_kitParts & KitHostParts.Feedback) != 0)
+            {
+                feedback = Ensure<FeedbackPlayer>(out var added);
+                if (added)
+                {
+                    feedback.Use(ReadFeedback(problems));
+                }
+            }
+
+            foreach (var problem in problems)
+            {
+                Debug.LogError(problem);
+            }
+
+            _kit = GetComponent<KitHost>();
+            if (_kit == null)
+            {
+                _kit = gameObject.AddComponent<KitHost>();
+            }
+
+            if (!_kit.IsPrepared)
+            {
+                // 保存先の頭が使えなくても試合は遊べるので、止めずにポーズと設定の無いまま続ける。
+                try
+                {
+                    _kit.Prepare(new KitHostOptions(_settingsKeyPrefix, Controls.Actions, Controls.MapName, Controls.Pause, _kitParts));
+                }
+                catch (Exception e) when (e is ArgumentException || e is InvalidOperationException)
+                {
+                    Debug.LogError(Log.KitHostFailed(e.Message), this);
+                }
+            }
+
+            if (_kit.IsPrepared)
+            {
+                UsePresentation(_kit.Sounds, _kit.Feedback, _kit.PauseMenu);
+            }
+            else
+            {
+                UsePresentation(sounds, feedback, null);
+            }
+        }
+
+        // KitHost と同じ順に探し、同じ部品を使わせる。
+        private T Ensure<T>(out bool added)
+            where T : Component
+        {
+            var found = GetComponent<T>();
+            if (found == null)
+            {
+                found = FindAnyObjectByType<T>();
+            }
+
+            added = found == null;
+            return added ? gameObject.AddComponent<T>() : found;
         }
 
         // 引数が読めなくても勝ち抜き戦は遊べるので、止めずにログで知らせる。
@@ -658,6 +849,12 @@ namespace GameKit.Samples.Arena.Runtime
                 ArenaSignals.Loadout.ClearIfCurrent(Career);
             }
 
+            // ポーズが止めたアクションを戻すのは Controls の Input Actions なので、消す前に閉じる。
+            if (_pauseMenu != null)
+            {
+                _pauseMenu.Close();
+            }
+
             Controls?.Dispose();
             Controls = null;
         }
@@ -676,7 +873,8 @@ namespace GameKit.Samples.Arena.Runtime
                 return;
             }
 
-            var deltaSeconds = Mathf.Min(Time.deltaTime, MaxStepSeconds);
+            // ポーズの間の押下は設定の画面への操作なので、組み替えへ戻るのに数えない。
+            var paused = IsPaused;
             if (Phase == ArenaPhase.Result)
             {
                 // 押したフレームに組み替え画面を出すと、同じ Enter を画面が決めるキーとして受け、そのまま次の試合に入るので、次のフレームで出す。
@@ -686,52 +884,61 @@ namespace GameKit.Samples.Arena.Runtime
                     return;
                 }
 
-                if (Controls.Restart.WasPressedThisFrame())
+                if (!paused && Controls.Restart.WasPressedThisFrame())
                 {
                     _returnPending = true;
                 }
-
-                // 決着の後も届く最後の様子で表示を止めるまで読む。
-                UpdateOnline(InputFrame.None, deltaSeconds);
-                return;
             }
-
-            if (Phase == ArenaPhase.Connecting)
+            else if (Phase == ArenaPhase.Connecting)
             {
                 // 組み替えを決めた Enter と同じフレームの押下で、待つのをすぐにやめないようにする。
-                if (Time.frameCount > _onlineFrame && Controls.Restart.WasPressedThisFrame())
+                if (!paused && Time.frameCount > _onlineFrame && Controls.Restart.WasPressedThisFrame())
                 {
                     ShowLoadout();
                     return;
                 }
-
-                UpdateOnline(InputFrame.None, deltaSeconds);
-                return;
             }
 
-            if (Phase != ArenaPhase.Match || Game == null)
+            var local = Phase == ArenaPhase.Match && !paused ? Controls.Read() : InputFrame.None;
+
+            // 通信の対戦はヒットストップやポーズで変わる時間の速さに左右されない秒で進め、相手の進行とずれないようにする。
+            Advance(local, _net != null ? Time.unscaledDeltaTime : Time.deltaTime);
+        }
+
+        // 1 フレーム分進める。Update が読んだ手元の入力と経った秒で呼ぶ。Edit Mode では Update が走らないので、テストは直に呼ぶ。
+        // 1 人用の試合はポーズの間は進めない。通信の対戦は相手の進行とずれないよう、ポーズの間も進め、決着の後も届く最後の様子で表示を止めるまで読む。
+        public void Advance(InputFrame local, float deltaSeconds)
+        {
+            if (!(deltaSeconds >= 0f) || float.IsInfinity(deltaSeconds))
             {
-                return;
+                throw new ArgumentOutOfRangeException(nameof(deltaSeconds), deltaSeconds, "deltaSeconds must be a non-negative finite number");
             }
 
+            SyncPauseTimeMode();
+            deltaSeconds = Mathf.Min(deltaSeconds, MaxStepSeconds);
             if (_net != null)
             {
-                UpdateOnline(Controls.Read(), deltaSeconds);
+                UpdateOnline(Phase == ArenaPhase.Match ? local : InputFrame.None, deltaSeconds);
                 return;
             }
 
-            var local = LocalRobotId;
+            if (Phase != ArenaPhase.Match || Game == null || IsPaused)
+            {
+                return;
+            }
+
+            var localId = LocalRobotId;
             var inputs = InputsFor(Game);
             for (var i = 0; i < inputs.Length; i++)
             {
-                inputs[i] = i == local ? Controls.Read() : Opponent.Drive(Game, i, deltaSeconds);
+                inputs[i] = i == localId ? local : Opponent.Drive(Game, i, deltaSeconds);
             }
 
-            var released = ReleasesOf(local);
+            var released = ReleasesOf(localId);
             Game.Step(inputs, deltaSeconds);
-            if (ReleasesOf(local) > released)
+            if (ReleasesOf(localId) > released)
             {
-                _sounds.Fire.Play(_audio);
+                Cue(ArenaCues.Fire);
             }
 
             _stage.Sync(Game, _camera);
@@ -771,7 +978,7 @@ namespace GameKit.Samples.Arena.Runtime
             {
                 if (ReleasesOf(net.LocalRobotId) > released)
                 {
-                    _sounds.Fire.Play(_audio);
+                    Cue(ArenaCues.Fire);
                 }
 
                 _stage.Sync(Game, _camera);
@@ -856,6 +1063,8 @@ namespace GameKit.Samples.Arena.Runtime
                 ArenaSignals.LocalRobot.Publish(game.RobotOf(LocalRobotId).Build);
             }
 
+            SettleKit();
+            SyncPauseTimeMode();
             Subscribe(game);
             EnsureStage();
             _stage.Place(game);
@@ -865,7 +1074,7 @@ namespace GameKit.Samples.Arena.Runtime
 
         private void OnNetEnded(Side? winner)
         {
-            (!winner.HasValue ? _sounds.Draw : winner.Value == Game.SideOf(LocalRobotId) ? _sounds.Won : _sounds.Lost).Play(_audio);
+            Cue(ArenaCues.OfEnd(winner, Game.SideOf(LocalRobotId)));
             Debug.Log(Log.Ended(winner, _net != null ? _net.ElapsedSeconds : 0d));
             Phase = ArenaPhase.Result;
             OnlineDecided?.Invoke(winner);
@@ -981,32 +1190,73 @@ namespace GameKit.Samples.Arena.Runtime
             game.Ended -= OnEnded;
         }
 
-        private void OnShotLanded(ShotHit hit, DownHit down)
+        private void OnShotLanded(ShotHit hit, DownHit down) => Cue(ArenaCues.OfShot(hit, down, LocalRobotId));
+
+        private void OnShotBlocked(Projectile projectile) => Cue(ArenaCues.Blocked);
+
+        // 効果音は同じキーで鳴らし、feedback.json に同じキーの行があれば手触りも出す。どの出来事に手触りを付けるかをデータだけで決められるようにするため。
+        private void Cue(string key)
         {
-            if (down == DownHit.Missed)
+            if (key == null)
             {
                 return;
             }
 
-            if (down == DownHit.KnockedDown)
+            if (_soundPlayer != null)
             {
-                _sounds.KnockedDown.Play(_audio);
+                _soundPlayer.Play(key);
             }
-            else if (hit.OwnerId == LocalRobotId)
+
+            if (_feedbackPlayer != null && _feedbackPlayer.Spec.Find(key) != null)
             {
-                _sounds.Hit.Play(_audio);
-            }
-            else if (hit.TargetId == LocalRobotId)
-            {
-                _sounds.Hurt.Play(_audio);
+                _feedbackPlayer.Play(key);
             }
         }
 
-        private void OnShotBlocked(Projectile projectile) => _sounds.Blocked.Play(_audio);
+        // 1 人用の試合はヒットストップを付け、ポーズで時間を止める。通信の対戦はどちらも相手の進行とずれるので外す。
+        private void ApplyMatchRules()
+        {
+            if (_feedbackPlayer != null && _offlineFeedback != null)
+            {
+                var spec = _net != null ? _onlineFeedback : _offlineFeedback;
+                if (!ReferenceEquals(_feedbackPlayer.Spec, spec))
+                {
+                    _feedbackPlayer.Use(spec);
+                }
+
+                if (_net != null)
+                {
+                    TimeScaleArbiter.Cancel(_feedbackPlayer.HitStopSpec.Reason);
+                }
+            }
+
+            SyncPauseTimeMode();
+        }
+
+        // 開いている間は止め方を替えられないので、閉じているときに合わせる。1 人用の止め方は設定の画面のデータのものを使う。
+        private void SyncPauseTimeMode()
+        {
+            var state = _pauseMenu != null ? _pauseMenu.State : null;
+            if (state == null || state.IsOpen)
+            {
+                return;
+            }
+
+            state.TimeMode = _net != null ? PauseTimeMode.KeepRunning : _pauseMenu.Spec.TimeMode;
+        }
+
+        // 前の試合のポーズで止めた時間・ヒットストップ・振動を次の試合に持ち越さない。
+        private void SettleKit()
+        {
+            if (_kit != null)
+            {
+                _kit.Settle();
+            }
+        }
 
         private void OnEnded(Side? winner)
         {
-            (!winner.HasValue ? _sounds.Draw : winner.Value == Career.PlayerSide ? _sounds.Won : _sounds.Lost).Play(_audio);
+            Cue(ArenaCues.OfEnd(winner, Career.PlayerSide));
             Debug.Log(Log.Ended(winner, Game.ElapsedSeconds));
 
             var result = Career.Finish(winner);

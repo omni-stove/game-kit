@@ -34,6 +34,14 @@ namespace GameKit.Samples.Arena.Core.Tests
         }
 
         [Test]
+        public void AKitHostThatCannotBePreparedIsReportedAndThePlayGoesOn()
+        {
+            Assert.That(
+                Log.KitHostFailed("bad prefix"),
+                Is.EqualTo("[Arena] the pause menu and the settings could not be prepared: bad prefix; playing without them"));
+        }
+
+        [Test]
         public void TheEndLineNamesTheWinnerOrADrawAndTheTime()
         {
             Assert.That(Log.Ended(Side.Alpha, 12.5), Is.EqualTo("[Arena] Side 0 won after 12.50s"));
