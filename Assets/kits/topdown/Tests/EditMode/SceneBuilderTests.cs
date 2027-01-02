@@ -105,6 +105,7 @@ namespace TopDown.Tests
                 Is.EqualTo(new[] { SceneBuilder.LightName, SceneBuilder.CameraName, SceneBuilder.BootstrapName, ArenaStage.StageName }));
             Assert.That(roots[0].GetComponent<Light>().type, Is.EqualTo(LightType.Directional));
             Assert.That(roots[1].CompareTag(SceneBuilder.MainCameraTag), Is.True);
+            Assert.That(roots[1].GetComponent<AudioListener>(), Is.Not.Null, "the sounds and the music are heard from the camera");
             Assert.That(roots[1].transform.position.y, Is.GreaterThan(5f), "the camera looks down from above");
             Assert.That(roots[2].GetComponent<Bootstrap>(), Is.SameAs(bootstrap));
 

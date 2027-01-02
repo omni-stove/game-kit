@@ -119,5 +119,36 @@ namespace TopDown.Samples.Demo.Tests
                 Assert.That(HitStopSpec.Default.Find(entry.HitStop), Is.Not.Null, entry.Key + " names a built-in hit stop strength");
             }
         }
+
+        [Test]
+        public void TheSampleSoundsReadWithoutProblemsAndAreNotTheKits()
+        {
+            var problems = new List<string>();
+            var files = DemoSceneBuilder.LoadFiles();
+
+            var spec = Bootstrap.LoadSounds(files, problems);
+
+            Assert.That(problems, Is.Empty);
+            Assert.That(spec, Is.Not.SameAs(SoundKeys.Default), "the file was read, not replaced by the defaults");
+            Assert.That(spec.Sounds.Select(s => s.Key), Is.EqualTo(SoundKeys.Keys));
+            Assert.That(spec.MaxVoices, Is.EqualTo(20).And.Not.EqualTo(SoundKeys.Default.MaxVoices));
+            Assert.That(spec.Find(SoundKeys.EnemyHit).MaxVoices, Is.EqualTo(5).And.Not.EqualTo(SoundKeys.Default.Find(SoundKeys.EnemyHit).MaxVoices));
+            foreach (var entry in Bootstrap.LoadFeedback(files, problems).Feedbacks.Where(f => f.HasSound))
+            {
+                Assert.That(spec.Find(entry.Sound), Is.Not.Null, entry.Key + " plays a sound of the sample sounds.json");
+            }
+        }
+
+        [Test]
+        public void TheSampleTouchControlsDriveTheKitActions()
+        {
+            var text = DemoSceneBuilder.LoadFiles()[ResourcePaths.TouchControlsFile].text;
+
+            var spec = TouchControlsJson.Parse(text, ResourcePaths.TouchControlsFile);
+
+            Assert.That(spec.Sticks.Select(s => s.Action), Is.EqualTo(new[] { Controls.MoveAction }));
+            Assert.That(spec.Buttons.Select(b => b.Action), Is.EqualTo(new[] { Controls.AttackAction, Controls.DodgeAction, Controls.PauseAction }));
+            Assert.That(spec.Sticks[0].Area.Radius, Is.EqualTo(0.15f), "the sample stick is larger than the kit's");
+        }
     }
 }
