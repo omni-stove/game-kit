@@ -168,6 +168,9 @@ namespace RailShooter.Editor
 
             var host = new GameObject(BootstrapName);
             var bootstrap = host.AddComponent<Bootstrap>();
+
+            // Bootstrap は無ければ Play で足すが、置いておくと作り手がインスペクタで足す部品や差し替えを選べる。
+            host.AddComponent<KitHost>();
             bootstrap.Use(files);
             bootstrap.UseStage(stageId.Trim());
             bootstrap.Wire(camera);

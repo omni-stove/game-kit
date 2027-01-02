@@ -14,17 +14,23 @@ namespace RailShooter.Runtime
         public const string StagesFile = "stages";
         public const string ViewFile = "view";
         public const string InputActionsFile = "input";
+        public const string SoundsFile = "sounds";
+        public const string FeedbackFile = "feedback";
+        public const string TouchControlsFile = "touch-controls";
         public const string TuningPath = Folder + "/" + TuningFile;
         public const string PathsPath = Folder + "/" + PathsFile;
         public const string EnemiesPath = Folder + "/" + EnemiesFile;
         public const string StagesPath = Folder + "/" + StagesFile;
         public const string ViewPath = Folder + "/" + ViewFile;
         public const string InputActionsPath = Folder + "/" + InputActionsFile;
+        public const string SoundsPath = Folder + "/" + SoundsFile;
+        public const string FeedbackPath = Folder + "/" + FeedbackFile;
+        public const string TouchControlsPath = Folder + "/" + TouchControlsFile;
 
         // ブートストラップの差し替えの欄に入れる JSON の名前。
         public static IReadOnlyList<string> DataFiles { get; } = new[]
         {
-            TuningFile, PathsFile, EnemiesFile, StagesFile, ViewFile, InputActionsFile,
+            TuningFile, PathsFile, EnemiesFile, StagesFile, ViewFile, InputActionsFile, SoundsFile, FeedbackFile, TouchControlsFile,
         };
 
         // どの欄も空の組。空の欄は Play でキットの Resources/RailShooter のファイルを読む。
