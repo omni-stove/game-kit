@@ -285,6 +285,17 @@ namespace GameKit.Samples.Arena.Runtime
             return _text == null ? key : _text.Get(key);
         }
 
+        private int _lastPausedFrame = -1;
+
+        private void LateUpdate()
+        {
+            // Update で閉じられた場合も拾えるよう、フレームの終わりでなく OnGUI の直前に近い側で覚える。
+            if (TimeScaleArbiter.IsPaused)
+            {
+                _lastPausedFrame = Time.frameCount + 1;
+            }
+        }
+
         private void OnGUI()
         {
             if (_career == null)
@@ -293,7 +304,8 @@ namespace GameKit.Samples.Arena.Runtime
             }
 
             // ポーズの画面も同じキーを使うので、開いている間は組み替えに渡さない。
-            if (!TimeScaleArbiter.IsPaused)
+            // メニューは Update で閉じ、OnGUI はその後に走るので、閉じたフレームも止める。
+            if (!TimeScaleArbiter.IsPaused && _lastPausedFrame != Time.frameCount)
             {
                 HandleKey(Event.current);
             }
