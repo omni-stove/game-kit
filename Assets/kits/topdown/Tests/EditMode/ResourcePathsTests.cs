@@ -32,10 +32,18 @@ namespace TopDown.Tests
             }
         }
 
+        private static readonly string[] _presentationPaths =
+        {
+            ResourcePaths.FeedbackPath,
+            ResourcePaths.SoundsPath,
+            ResourcePaths.TouchControlsPath,
+            ResourcePaths.InputActionsPath,
+        };
+
         [Test]
         public void EveryPathIsADistinctFileInTheKitFolder()
         {
-            var paths = _contentPaths.Append(ResourcePaths.FeedbackPath).Append(ResourcePaths.InputActionsPath).ToArray();
+            var paths = _contentPaths.Concat(_presentationPaths).ToArray();
 
             Assert.That(paths, Is.Unique);
             foreach (var path in paths)
@@ -48,7 +56,7 @@ namespace TopDown.Tests
         [Test]
         public void TheFileNamesAreTheLastPartOfEachPath()
         {
-            var paths = _contentPaths.Append(ResourcePaths.FeedbackPath).Append(ResourcePaths.InputActionsPath).ToArray();
+            var paths = _contentPaths.Concat(_presentationPaths).ToArray();
 
             Assert.That(ResourcePaths.FileNames.Select(name => ResourcePaths.Folder + "/" + name), Is.EqualTo(paths));
             Assert.That(ResourcePaths.NewFiles().Names, Is.EqualTo(ResourcePaths.FileNames));

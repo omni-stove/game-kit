@@ -1,0 +1,10 @@
+{
+  "sticks": [
+    { "id": "move", "action": "Move", "x": 0.17, "y": 0.28, "radius": 0.15, "deadzone": 0.15 }
+  ],
+  "buttons": [
+    { "id": "attack", "action": "Attack", "x": 0.85, "y": 0.3, "radius": 0.09 },
+    { "id": "dodge", "action": "Dodge", "x": 0.72, "y": 0.16, "radius": 0.08 },
+    { "id": "pause", "action": "Pause", "x": 0.93, "y": 0.9, "radius": 0.05 }
+  ]
+}
