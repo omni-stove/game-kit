@@ -25,7 +25,7 @@ namespace Shmup.Samples.Demo.Tests
             var files = DemoSceneBuilder.LoadFiles();
 
             var assets = ResourcePaths.DataFiles.Select(name => files[name]).ToArray();
-            Assert.That(assets, Has.Length.EqualTo(6));
+            Assert.That(assets, Has.Length.EqualTo(8));
             Assert.That(assets, Has.All.Not.Null);
             Assert.That(assets, Is.Unique);
             Assert.That(files[ResourcePaths.StageFile], Is.Not.SameAs(Resources.Load<TextAsset>(ResourcePaths.StagePath)), "the kit files stay where they are");
@@ -55,6 +55,44 @@ namespace Shmup.Samples.Demo.Tests
             Assert.That(feedback.Feedbacks.Select(f => f.Key), Is.EquivalentTo(FeedbackKeys.All));
             Assert.That(feedback.Find(FeedbackKeys.PlayerHit).HitStop, Is.EqualTo("heavy"));
             Assert.That(Bootstrap.LoadFeedback(ResourcePaths.NewFiles(), problems).Find(FeedbackKeys.PlayerHit).HitStop, Is.EqualTo("medium"));
+            Assert.That(feedback.Find(FeedbackKeys.EnemyKilled).Sound, Is.EqualTo(SoundKeys.EnemyDown));
+        }
+
+        [Test]
+        public void TheSampleSoundsReadWithoutProblemsAndAreNotTheKits()
+        {
+            var problems = new List<string>();
+
+            var sounds = Bootstrap.LoadSounds(DemoSceneBuilder.LoadFiles(), problems);
+            var feedback = Bootstrap.LoadFeedback(DemoSceneBuilder.LoadFiles(), problems);
+
+            Assert.That(problems, Is.Empty);
+            Assert.That(sounds.Sounds.Select(s => s.Key), Is.EquivalentTo(SoundKeys.All));
+            foreach (var entry in feedback.Feedbacks.Where(f => f.HasSound))
+            {
+                Assert.That(sounds.Find(entry.Sound), Is.Not.Null, entry.Key + " plays a sound the sample has");
+            }
+
+            Assert.That(sounds.MaxVoices, Is.EqualTo(12));
+            Assert.That(sounds.MaxVoices, Is.Not.EqualTo(Bootstrap.LoadSounds(ResourcePaths.NewFiles(), problems).MaxVoices));
+        }
+
+        [Test]
+        public void TheSampleTouchControlsDriveTheSampleControls()
+        {
+            var files = DemoSceneBuilder.LoadFiles();
+            var touch = files[ResourcePaths.TouchControlsFile];
+            var spec = GameKit.Core.TouchControlsJson.Parse(touch.text, touch.name);
+
+            using (var controls = Controls.Load(files[ResourcePaths.InputActionsFile].text))
+            {
+                foreach (var action in spec.Sticks.Select(s => s.Action).Concat(spec.Buttons.Select(b => b.Action)))
+                {
+                    Assert.That(controls.Actions.FindAction(action), Is.Not.Null, action);
+                }
+            }
+
+            Assert.That(spec.FindStick("move").Area.Radius, Is.EqualTo(0.14f));
         }
 
         [Test]

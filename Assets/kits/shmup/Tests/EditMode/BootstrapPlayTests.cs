@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
 using GameKit.Core;
 using GameKit.Runtime;
 using NUnit.Framework;
@@ -27,12 +29,31 @@ namespace Shmup.Tests
         private const string _crossingStage = "{ \"spawns\": [ { \"at\": 0, \"enemyId\": \"drone\", \"path\": [[192, 300], [192, 0]] } ], "
             + "\"boss\": { \"at\": 1000, \"enemyId\": \"core\", \"path\": [[192, 520], [192, 340]] } }";
 
+        // 自機の真上に、2 段階で体力 1 の道中の敵と、2 段階で体力 1 のボスを出す。撃ち続けると、道中の敵の段階替え・撃破・ボスの登場・
+        // ボスの段階替え・撃破・勝ちまでが短く続く。
+        private const string _shortEnemies = "{ \"enemies\": ["
+            + "{ \"id\": \"drone\", \"radius\": 12, \"speed\": 40, \"score\": 100, \"phases\": ["
+            + "{ \"health\": 1, \"patternId\": \"aimed\", \"rest\": 5 }, { \"health\": 1, \"patternId\": \"aimed\", \"rest\": 5 } ] },"
+            + "{ \"id\": \"core\", \"radius\": 24, \"speed\": 80, \"score\": 5000, \"phases\": ["
+            + "{ \"health\": 1, \"patternId\": \"opening\", \"seconds\": 20, \"rest\": 5 }, { \"health\": 1, \"patternId\": \"opening\", \"seconds\": 20, \"rest\": 5 } ] }"
+            + "] }";
+
+        private const string _shortStage = "{ \"spawns\": [ { \"at\": 0, \"enemyId\": \"drone\", \"path\": [[192, 300], [192, 260]] } ], "
+            + "\"boss\": { \"at\": 0.5, \"enemyId\": \"core\", \"path\": [[192, 400], [192, 380]] } }";
+
+        // 出来事ごとに鳴ったキーを読んだ後に鳴らし、次の出来事が何も鳴らさなかったときに前のキーを読み違えないようにする。
+        private const string _sentinel = "shmup.tests.sentinel";
+
         private static readonly DateTime _recordedAt = new DateTime(2026, 12, 24, 9, 0, 0, DateTimeKind.Utc);
 
         private static readonly InputFrame _mashing = new InputFrame(new Vector2(1f, -1f), true, true, true);
 
+        private static readonly InputFrame _shooting = new InputFrame(Vector2.Zero, false, true, false);
+
         private readonly List<Object> _made = new List<Object>();
+        private readonly List<(string Event, string Key)> _heard = new List<(string Event, string Key)>();
         private Bootstrap _bootstrap;
+        private KitHost _host;
         private MemoryStorage _storage;
         private float _timeScaleBefore;
         private IPauseState _pauseBefore;
@@ -51,6 +72,11 @@ namespace Shmup.Tests
 
             _bootstrap = new GameObject("ShmupBootstrapPlayTest").AddComponent<Bootstrap>();
             _made.Add(_bootstrap.gameObject);
+
+            // 置いてある KitHost を Bootstrap が使うので、機器とプロジェクトの Resources に頼らないよう先に置いて差し替える。
+            _host = _bootstrap.gameObject.AddComponent<KitHost>();
+            _host.HasTouchscreen = () => false;
+            _host.ResourceReader = _ => null;
             var camera = new GameObject("ShmupBootstrapPlayTestCamera").AddComponent<Camera>();
             _made.Add(camera.gameObject);
             _bootstrap.Wire(camera);
@@ -66,6 +92,8 @@ namespace Shmup.Tests
             }
 
             TimeScaleArbiter.CancelAll("test");
+            Release(_host);
+            _heard.Clear();
             _bootstrap.Controls?.Dispose();
             if (_bootstrap.Field != null)
             {
@@ -107,6 +135,210 @@ namespace Shmup.Tests
 
             Assert.That(_bootstrap.Replays, Is.Not.Null);
             Assert.That(_bootstrap.Replays.MaxReplays, Is.EqualTo(_bootstrap.Content.Spec.MaxReplays));
+        }
+
+        [Test]
+        public void PreparingHandsTheKitSoundsAndFeedbackToTheKitHost()
+        {
+            Prepare();
+
+            Assert.That(_bootstrap.Host, Is.SameAs(_host), "a kit host placed on the bootstrap is used");
+            Assert.That(_host.IsPrepared, Is.True);
+            Assert.That(_host.Options.KeyPrefix, Is.EqualTo(_settingsPrefix));
+            Assert.That(_host.Options.MapName, Is.EqualTo(InputActions.MapName));
+            Assert.That(_host.PauseAction, Is.SameAs(_bootstrap.Controls.Pause));
+            Assert.That(_host.Actions, Is.SameAs(_bootstrap.Controls.Actions));
+            Assert.That(_bootstrap.PauseMenu, Is.SameAs(_host.PauseMenu));
+            Assert.That(_bootstrap.Feedback, Is.SameAs(_host.Feedback));
+            Assert.That(_bootstrap.Sounds, Is.SameAs(_host.Sounds));
+            Assert.That(_bootstrap.Feedback.Sounds, Is.SameAs(_bootstrap.Sounds), "feedback plays its sound on the same player");
+            foreach (var key in SoundKeys.All)
+            {
+                Assert.That(_bootstrap.Sounds.Spec.Find(key), Is.Not.Null, key);
+            }
+        }
+
+        [Test]
+        public void ABootstrapWithoutAKitHostAddsOne()
+        {
+            Object.DestroyImmediate(_host);
+            _host = null;
+
+            Prepare();
+            _host = _bootstrap.Host;
+
+            Assert.That(_host, Is.Not.Null);
+            Assert.That(_host.gameObject, Is.SameAs(_bootstrap.gameObject));
+            Assert.That(_host.IsPrepared, Is.True);
+            Assert.That(_bootstrap.GetComponents<KitHost>(), Has.Length.EqualTo(1));
+        }
+
+        [Test]
+        public void EachEventOfAShortRunPlaysItsSoundKey()
+        {
+            Set("_tuning", Text("many-lives", "{ \"lives\": 99 }"));
+            Set("_enemies", Text("short-enemies", _shortEnemies));
+            Set("_stage", Text("short-stage", _shortStage));
+            Prepare();
+            Listen();
+
+            _bootstrap.Tick(_frame, new InputFrame(Vector2.Zero, false, true, true));
+            for (var i = 0; i < _maxTicks && !_bootstrap.IsFinished; i++)
+            {
+                _bootstrap.Tick(_frame, _shooting);
+            }
+
+            Assert.That(_bootstrap.Game.Outcome, Is.EqualTo(Outcome.Won));
+            Assert.That(_heard, Has.Some.Matches<(string Event, string Key)>(h => h.Event == "bombed"));
+            Assert.That(_heard, Has.Some.Matches<(string Event, string Key)>(h => h.Event == "enemyPhaseChanged"), "the drone changes its phase");
+            Assert.That(_heard, Has.Some.Matches<(string Event, string Key)>(h => h.Event == "bossPhaseChanged"));
+            Assert.That(_heard, Has.Some.Matches<(string Event, string Key)>(h => h.Event == "bossAppeared"));
+            Assert.That(_heard, Has.Some.Matches<(string Event, string Key)>(h => h.Event == "enemyKilled"));
+            Assert.That(_heard, Has.Some.Matches<(string Event, string Key)>(h => h.Event == "won"));
+            AssertEachEventPlayedItsKey();
+        }
+
+        [Test]
+        public void AHitAndALossPlayTheirSoundKeys()
+        {
+            Set("_tuning", Text("one-life", "{ \"lives\": 1 }"));
+            Set("_stage", Text("crossing", _crossingStage));
+            Prepare();
+            Listen();
+
+            PlayToTheEnd();
+
+            Assert.That(_heard, Has.Some.Matches<(string Event, string Key)>(h => h.Event == "playerHit"));
+            Assert.That(_heard, Has.Some.Matches<(string Event, string Key)>(h => h.Event == "lost"));
+            AssertEachEventPlayedItsKey();
+        }
+
+        [Test]
+        public void TheMusicFollowsThePlayAndTheEnd()
+        {
+            Set("_tuning", Text("one-life", "{ \"lives\": 1 }"));
+            Set("_stage", Text("crossing", _crossingStage));
+            Prepare();
+
+            Assert.That(_bootstrap.Music, Is.SameAs(_host.Music));
+            Assert.That(_bootstrap.Music.Cue, Is.EqualTo(MusicCue.Match));
+
+            PlayToTheEnd();
+
+            Assert.That(_bootstrap.Music.Cue, Is.EqualTo(MusicCue.Defeat));
+
+            _bootstrap.NewGame();
+
+            Assert.That(_bootstrap.Music.Cue, Is.EqualTo(MusicCue.Match));
+        }
+
+        [Test]
+        public void AWonRunPlaysTheVictoryMusic()
+        {
+            Set("_tuning", Text("many-lives", "{ \"lives\": 99 }"));
+            Set("_enemies", Text("short-enemies", _shortEnemies));
+            Set("_stage", Text("short-stage", _shortStage));
+            Prepare();
+
+            for (var i = 0; i < _maxTicks && !_bootstrap.IsFinished; i++)
+            {
+                _bootstrap.Tick(_frame, _shooting);
+            }
+
+            Assert.That(_bootstrap.Game.Outcome, Is.EqualTo(Outcome.Won));
+            Assert.That(_bootstrap.Music.Cue, Is.EqualTo(MusicCue.Victory));
+        }
+
+        [Test]
+        public void ASetMusicCatalogIsHandedToTheMusicPlayback()
+        {
+            var catalog = ScriptableObject.CreateInstance<MusicCatalog>();
+            _made.Add(catalog);
+            _bootstrap.MusicCatalog = catalog;
+
+            Prepare();
+
+            Assert.That(_bootstrap.Music.Catalog, Is.SameAs(catalog));
+            Assert.That(_bootstrap.Music.TargetClip, Is.Null, "an empty catalog keeps the game silent");
+        }
+
+        [Test]
+        public void ASetSoundCatalogIsHandedToTheSoundPlayer()
+        {
+            var catalog = ScriptableObject.CreateInstance<SoundCatalog>();
+            _made.Add(catalog);
+            _bootstrap.SoundCatalog = catalog;
+
+            Prepare();
+
+            Assert.That(_bootstrap.Sounds.Catalog, Is.SameAs(catalog));
+        }
+
+        [Test]
+        public void WithNoClipsTheKitSoundsAreRefusedQuietly()
+        {
+            Prepare();
+            _bootstrap.Sounds.Catalog = ScriptableObject.CreateInstance<SoundCatalog>();
+            _made.Add(_bootstrap.Sounds.Catalog);
+
+            foreach (var key in SoundKeys.All)
+            {
+                Assert.That(_bootstrap.Sounds.Play(key), Is.False, key);
+                Assert.That(_bootstrap.Sounds.LastPlay.Outcome, Is.Not.EqualTo(SoundOutcome.UnknownKey), key + " is a known key, so no warning is logged");
+            }
+
+            Assert.That(_bootstrap.Tick(_frame, InputFrame.None), Is.GreaterThan(0), "the game goes on without sounds");
+        }
+
+        [Test]
+        public void OnATouchScreenTheKitLayoutIsShown()
+        {
+            _host.HasTouchscreen = () => true;
+
+            Prepare();
+
+            Assert.That(_host.TouchControls, Is.Not.Null);
+            var sticks = _host.TouchControls.GetComponentsInChildren<TouchStick>(true);
+            var buttons = _host.TouchControls.GetComponentsInChildren<TouchButton>(true);
+            Assert.That(sticks.Select(s => s.ControlId), Is.EqualTo(new[] { "move" }));
+            Assert.That(buttons.Select(b => b.ControlId), Is.EqualTo(new[] { "shot", "focus", "bomb", "restart", "pause" }));
+            Assert.That(sticks[0].Actions, Is.SameAs(_bootstrap.Controls.Actions));
+        }
+
+        [Test]
+        public void WithoutATouchScreenNoTouchControlsAreShown()
+        {
+            Prepare();
+
+            Assert.That(_host.TouchControls, Is.Null);
+            Assert.That(_bootstrap.GetComponentsInChildren<OnScreenTouchControl>(true), Is.Empty);
+        }
+
+        [Test]
+        public void SoundsAndTouchDoNotChangeTheRecordedRun()
+        {
+            Set("_tuning", Text("one-life", "{ \"lives\": 1 }"));
+            Set("_stage", Text("crossing", _crossingStage));
+            _host.HasTouchscreen = () => true;
+            Prepare();
+            var saved = new List<string>();
+            _bootstrap.ReplaySaved += saved.Add;
+            var expected = new Game(_bootstrap.Content);
+
+            Assert.That(GameHash.Content(_bootstrap.Content), Is.EqualTo(GameHash.Content(Bootstrap.LoadContent(_bootstrap.Files, new List<string>()))));
+            PlayToTheEnd();
+
+            var read = _bootstrap.Replays.Read(saved.Single(), Core.Replays.KitId, GameHash.Content(_bootstrap.Content), _bootstrap.Content.Spec.StepsPerSecond);
+            Assert.That(read.IsFound, Is.True);
+            for (var i = 0; i < read.Replay.StepCount; i++)
+            {
+                expected.Step(InputFrame.None);
+            }
+
+            Assert.That(GameHash.State(_bootstrap.Game), Is.EqualTo(GameHash.State(expected)), "the game steps the same with the sounds and touch controls");
+            var result = Core.Replays.Play(_bootstrap.Content, read.Replay);
+            Assert.That(result.Matches, Is.True);
+            Assert.That(result.FinalStateHash, Is.EqualTo(GameHash.State(_bootstrap.Game)));
         }
 
         [Test]
@@ -157,6 +389,29 @@ namespace Shmup.Tests
 
             Assert.That(_bootstrap.Tick(_frame, InputFrame.None), Is.GreaterThan(0));
             Assert.That(_bootstrap.Game.Steps, Is.GreaterThan(steps));
+            Assert.That(_bootstrap.Game.Player.Bombs, Is.EqualTo(_bootstrap.Content.Spec.Bombs), "the bombs mashed while paused are not carried past it");
+        }
+
+        [Test]
+        public void ThePauseOpenedByTheKitHostStopsTheGameAndDropsTheHeldPresses()
+        {
+            Prepare();
+
+            // 刻みの進まないフレームの押下は、次に進む刻みまで預けられる。
+            Assert.That(_bootstrap.Tick(0f, TestBomb()), Is.Zero);
+            Assert.That(_host.TogglePause(), Is.True);
+            var steps = _bootstrap.Game.Steps;
+
+            Assert.That(_bootstrap.IsPaused, Is.True);
+            Assert.That(_bootstrap.PauseMenu.IsOpen, Is.True);
+            Assert.That(_bootstrap.Tick(_frame, TestBomb()), Is.Zero);
+            Assert.That(_bootstrap.Game.Steps, Is.EqualTo(steps));
+
+            Assert.That(_host.TogglePause(), Is.True);
+            Assert.That(_bootstrap.IsPaused, Is.False);
+            Assert.That(_bootstrap.Tick(_frame, InputFrame.None), Is.GreaterThan(0));
+
+            Assert.That(_bootstrap.Game.Player.Bombs, Is.EqualTo(_bootstrap.Content.Spec.Bombs));
         }
 
         [Test]
@@ -284,6 +539,76 @@ namespace Shmup.Tests
             }
 
             Assert.That(_bootstrap.Game.IsOver, Is.True);
+        }
+
+        // KitHost の片付けは OnDestroy からで、Edit Mode では走らず、直に呼ぶ口は core のテストにしか開いていないので、リフレクションで呼ぶ。
+        private static void Release(KitHost host)
+        {
+            if (host == null)
+            {
+                return;
+            }
+
+            var release = typeof(KitHost).GetMethod("Release", BindingFlags.Instance | BindingFlags.NonPublic);
+            Assert.That(release, Is.Not.Null, "KitHost.Release");
+            release.Invoke(host, null);
+        }
+
+        private static string ExpectedKey(string gameEvent)
+        {
+            switch (gameEvent)
+            {
+                case "playerHit":
+                    return SoundKeys.PlayerHit;
+                case "bombed":
+                    return SoundKeys.Bomb;
+                case "bossAppeared":
+                    return SoundKeys.BossAppeared;
+                case "enemyKilled":
+                    return SoundKeys.EnemyDown;
+                case "enemyPhaseChanged":
+                case "bossPhaseChanged":
+                    return SoundKeys.PhaseChanged;
+                case "won":
+                    return SoundKeys.Won;
+                case "lost":
+                    return SoundKeys.Lost;
+                default:
+                    return _sentinel;
+            }
+        }
+
+        // Bootstrap より後に購読するので、Bootstrap が出来事ごとに鳴らした直後のキーを読める。
+        private void Listen()
+        {
+            var sounds = _bootstrap.Sounds;
+            sounds.Use(new SoundSpec(sounds.Spec.MaxVoices, sounds.Spec.Sounds.Append(new SoundEntry(_sentinel)).ToArray()));
+            sounds.Play(_sentinel);
+            var game = _bootstrap.Game;
+            game.PlayerHit += _ => Heard("playerHit");
+            game.Bombed += _ => Heard("bombed");
+            game.EnemyAppeared += enemy => Heard(enemy.IsBoss ? "bossAppeared" : "enemyAppeared");
+            game.EnemyKilled += _ => Heard("enemyKilled");
+            game.PhaseChanged += enemy => Heard(enemy.IsBoss ? "bossPhaseChanged" : "enemyPhaseChanged");
+            game.Ended += outcome => Heard(outcome == Outcome.Won ? "won" : "lost");
+        }
+
+        private void Heard(string gameEvent)
+        {
+            var sounds = _bootstrap.Sounds;
+            var play = sounds.LastPlay;
+            Assert.That(play.Outcome, Is.Not.EqualTo(SoundOutcome.UnknownKey), gameEvent);
+            _heard.Add((gameEvent, play.Key));
+            sounds.Play(_sentinel);
+        }
+
+        private void AssertEachEventPlayedItsKey()
+        {
+            Assert.That(_heard, Is.Not.Empty);
+            foreach (var (gameEvent, key) in _heard)
+            {
+                Assert.That(key, Is.EqualTo(ExpectedKey(gameEvent)), gameEvent);
+            }
         }
 
         private void Prepare()

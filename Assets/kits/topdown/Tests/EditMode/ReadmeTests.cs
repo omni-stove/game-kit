@@ -8,7 +8,10 @@ namespace TopDown.Tests
 {
     public sealed class ReadmeTests
     {
-        private static readonly string[] _slotsTheReadmeNames = { "_feedback", "_inputActions" };
+        private static readonly string[] _slotsTheReadmeNames = { "_feedback", "_sounds", "_touchControls", "_soundCatalog", "_musicCatalog", "_inputActions" };
+
+        // 前の版の Sounds の欄の名前。README の移す手順が、欄の名前から引くキーと同じ名前を書いているかを見る。
+        private static readonly string[] _formerSoundSlots = { "Swing", "Dodge", "Enemy Hit", "Enemy Down", "Enemy Windup", "Player Hurt", "Room Cleared", "Won", "Lost" };
 
         [Test]
         public void TheReadmeInstallsTheCoreFirstAtTheVersionTheKitNeeds()
@@ -87,6 +90,53 @@ namespace TopDown.Tests
                 Assert.That(typeof(Bootstrap).GetField(field, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic), Is.Not.Null, field);
                 Assert.That(readme, Does.Contain("`" + nameof(Bootstrap) + "` の `" + UnityEditor.ObjectNames.NicifyVariableName(field) + "`"), field);
             }
+        }
+
+        [Test]
+        public void TheReadmeNamesTheSoundMusicAndTouchItemsThatExist()
+        {
+            var readme = File.ReadAllText(PathOf("README.md"));
+
+            Assert.That(readme, Does.Contain("`Resources/" + ResourcePaths.SoundsPath + ".json`"));
+            Assert.That(readme, Does.Contain("`Resources/" + ResourcePaths.TouchControlsPath + ".json`"));
+            Assert.That(readme, Does.Contain("`" + GameKit.Core.FeedbackJson.SoundItem + "`"));
+            Assert.That(readme, Does.Contain("`" + GameKit.Core.SoundJson.SoundsItem + "`"));
+            Assert.That(readme, Does.Contain("`" + GameKit.Core.SoundJson.VolumeItem + "`"));
+            Assert.That(readme, Does.Contain("`" + GameKit.Core.SoundJson.MinIntervalSecondsItem + "`"));
+            Assert.That(readme, Does.Contain("`" + GameKit.Core.SoundJson.MaxVoicesItem + "`"));
+            Assert.That(readme, Does.Contain("`" + GameKit.Core.TouchControlsJson.SticksItem + "`"));
+            Assert.That(readme, Does.Contain("`" + GameKit.Core.TouchControlsJson.ButtonsItem + "`"));
+            Assert.That(readme, Does.Contain("`" + GameKit.Core.TouchControlsJson.XItem + "`"));
+            Assert.That(readme, Does.Contain("`" + GameKit.Core.TouchControlsJson.YItem + "`"));
+            Assert.That(readme, Does.Contain("`" + GameKit.Core.TouchControlsJson.RadiusItem + "`"));
+            Assert.That(readme, Does.Contain("`Assets > Create > " + MenuOf(typeof(GameKit.Runtime.SoundCatalog)).Replace("/", " > ") + "`"));
+            Assert.That(readme, Does.Contain("`Assets > Create > " + MenuOf(typeof(GameKit.Runtime.MusicCatalog)).Replace("/", " > ") + "`"));
+            Assert.That(readme, Does.Contain("`" + UnityEditor.ObjectNames.NicifyVariableName("_clips") + "`"));
+            Assert.That(typeof(GameKit.Runtime.SoundCatalog).GetField("_clips", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic), Is.Not.Null);
+            foreach (var field in new[] { "_match", "_victory", "_defeat" })
+            {
+                Assert.That(typeof(GameKit.Runtime.MusicCatalog).GetField(field, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic), Is.Not.Null, field);
+                Assert.That(readme, Does.Contain("`" + UnityEditor.ObjectNames.NicifyVariableName(field) + "`"), field);
+            }
+
+            foreach (var key in SoundKeys.Keys)
+            {
+                Assert.That(readme, Does.Contain("`" + key + "`"), key);
+            }
+
+            for (var i = 0; i < _formerSoundSlots.Length; i++)
+            {
+                Assert.That(readme, Does.Contain("`" + _formerSoundSlots[i] + "`"), _formerSoundSlots[i]);
+                var key = _formerSoundSlots[i].Replace(" ", string.Empty);
+                Assert.That(char.ToLowerInvariant(key[0]) + key.Substring(1), Is.EqualTo(SoundKeys.Keys[i]), "the key is the slot name with no spaces and a small first letter");
+            }
+        }
+
+        private static string MenuOf(System.Type type)
+        {
+            var menu = (UnityEngine.CreateAssetMenuAttribute)System.Attribute.GetCustomAttribute(type, typeof(UnityEngine.CreateAssetMenuAttribute));
+            Assert.That(menu, Is.Not.Null, type.Name);
+            return menu.menuName;
         }
 
         // Unity はプロジェクトのルートで走らせるが、パッケージとして入れたプロジェクトには Assets/kits/topdown が無いので、見つからなければ飛ばす。
