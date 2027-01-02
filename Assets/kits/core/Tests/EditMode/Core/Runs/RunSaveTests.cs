@@ -16,6 +16,27 @@ namespace GameKit.Core.Tests
                 Is.EqualTo("{\"version\":1,\"seed\":42,\"unlocks\":[\"merchant\"],\"path\":[0],\"offersDrawn\":0,\"offer\":[],\"rewards\":[]}"));
         }
 
+        [Test]
+        public void ASaveOfTheCurrentVersionIsWrittenBackToTheSameText()
+        {
+            const string saved = "{\"version\":1,\"seed\":42,\"unlocks\":[\"merchant\"],\"path\":[0],\"offersDrawn\":0,\"offer\":[],\"rewards\":[]}";
+
+            var loaded = RunSave.FromJson(RunFixture.Spec(), saved, out var problem);
+
+            Assert.That(problem, Is.Null);
+            Assert.That(RunSave.ToJson(loaded), Is.EqualTo(saved));
+        }
+
+        [Test]
+        public void ANewerVersionIsRefusedWithTheVersionInTheProblem()
+        {
+            var loaded = RunSave.FromJson(
+                RunFixture.Spec(), "{\"version\":2,\"seed\":1,\"unlocks\":[],\"path\":[0],\"offersDrawn\":0,\"offer\":[],\"rewards\":[]}", out var problem);
+
+            Assert.That(loaded, Is.Null);
+            Assert.That(problem, Is.EqualTo("the saved run has an unknown version: version 2 is newer than the current version 1"));
+        }
+
         [TestCase(7, 0)]
         [TestCase(7, 2)]
         [TestCase(-15, 3)]

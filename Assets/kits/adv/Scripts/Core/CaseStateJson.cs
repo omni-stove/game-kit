@@ -20,6 +20,8 @@ namespace Adv.Core
 
         private static readonly string[] _keys = { VersionKey, ChapterIdKey, StageIdKey, PositionKey, FlagsKey, EvidenceKey };
 
+        private static readonly SaveMigration _migration = new SaveMigration(VersionKey, CurrentVersion, Array.Empty<SaveMigrationStep>());
+
         public static IReadOnlyList<string> Keys => _keys;
 
         public static string ToJson(CaseState state)
@@ -65,13 +67,7 @@ namespace Adv.Core
             }
 
             // 形式が変わっても判別できるよう、版は他の項目より先に確かめる。
-            var version = CampaignSaveFields.ReadInt(root, VersionKey);
-            if (version != CurrentVersion)
-            {
-                throw new FormatException(
-                    $"unsupported case state version {version.ToString(CultureInfo.InvariantCulture)} (expected {CurrentVersion.ToString(CultureInfo.InvariantCulture)})");
-            }
-
+            root = _migration.Upgrade(root, "case state");
             CampaignSaveFields.RejectUnknownKeys(root, _keys);
             var chapterId = CampaignSaveFields.ReadString(root, ChapterIdKey);
             var stageId = CampaignSaveFields.ReadString(root, StageIdKey);

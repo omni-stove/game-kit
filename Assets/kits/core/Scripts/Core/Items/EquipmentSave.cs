@@ -15,6 +15,8 @@ namespace GameKit.Core
         public const string SlotIdItem = "slotId";
         public const string ItemIdItem = "itemId";
 
+        private static readonly SaveMigration _migration = new SaveMigration(VersionItem, Version, Array.Empty<SaveMigrationStep>());
+
         public static string ToJson(IReadOnlyList<EquippedItem> equipped)
         {
             if (equipped == null)
@@ -69,9 +71,10 @@ namespace GameKit.Core
                 return null;
             }
 
-            if (!root.TryGetValue(VersionItem, out var version) || !(version is long number) || number != Version)
+            root = _migration.Upgrade(root, out var refusal, out var upgradeProblem);
+            if (root == null)
             {
-                problem = "the saved equipment has an unknown version";
+                problem = "the saved equipment " + (refusal == SaveUpgradeRefusal.StepFailed ? "could not be upgraded: " : "has an unknown version: ") + upgradeProblem;
                 return null;
             }
 

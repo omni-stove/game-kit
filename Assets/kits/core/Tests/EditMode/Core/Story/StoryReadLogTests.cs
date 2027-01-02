@@ -72,6 +72,22 @@ namespace GameKit.Core.Tests
             Assert.That(log.IsRead("z", 0), Is.False);
         }
 
+        [Test]
+        public void ASaveOfTheCurrentVersionIsWrittenBackToTheSameText()
+        {
+            const string saved = "{\"version\":1,\"scripts\":[{\"id\":\"a\",\"ranges\":[{\"from\":0,\"to\":2},{\"from\":5,\"to\":5}]},{\"id\":\"b\",\"ranges\":[{\"from\":3,\"to\":3}]}]}";
+
+            Assert.That(StoryReadLog.FromJson(saved).ToJson(), Is.EqualTo(saved));
+        }
+
+        [Test]
+        public void ANewerVersionIsRefusedWithTheVersionInTheMessage()
+        {
+            var e = Assert.Throws<FormatException>(() => StoryReadLog.FromJson("{\"version\":2,\"scripts\":[]}"));
+
+            Assert.That(e.Message, Is.EqualTo("unsupported read log version: version 2 is newer than the current version 1"));
+        }
+
         [TestCase("{\"version\":1,\"scripts\":[{\"id\":\"a\",\"ranges\":[{\"from\":3,\"to\":1}]}]}")]
         [TestCase("{\"version\":1,\"scripts\":[{\"id\":\"a\",\"ranges\":[{\"from\":-1,\"to\":1}]}]}")]
         [TestCase("{\"version\":1,\"scripts\":[{\"id\":\"a\",\"ranges\":[{\"from\":0,\"to\":2147483647}]}]}")]

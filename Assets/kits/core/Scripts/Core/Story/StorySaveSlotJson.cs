@@ -26,6 +26,8 @@ namespace GameKit.Core
 
         private static readonly string[] _keys = { VersionKey, SavedAtUtcKey, ChapterIdKey, DataKey };
 
+        private static readonly SaveMigration _migration = new SaveMigration(VersionKey, CurrentVersion, Array.Empty<SaveMigrationStep>());
+
         public static IReadOnlyList<string> ItemNames { get; } = new[] { SlotCountItem, SlotPrefixItem };
 
         public static IReadOnlyList<string> Keys => _keys;
@@ -73,13 +75,7 @@ namespace GameKit.Core
             }
 
             // 形式が変わっても判別できるよう、版は他の項目より先に確かめる。
-            var version = CampaignSaveFields.ReadInt(root, VersionKey);
-            if (version != CurrentVersion)
-            {
-                throw new FormatException(
-                    $"unsupported story save version {version.ToString(CultureInfo.InvariantCulture)} (expected {CurrentVersion.ToString(CultureInfo.InvariantCulture)})");
-            }
-
+            root = _migration.Upgrade(root, "story save");
             CampaignSaveFields.RejectUnknownKeys(root, _keys);
             var savedAtText = CampaignSaveFields.ReadString(root, SavedAtUtcKey);
             if (!DateTime.TryParseExact(

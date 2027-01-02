@@ -10,7 +10,7 @@ namespace Rpg.Core
     // 壊れた保存や今の内容に無い Id は、項目の場所を付けた FormatException で断り、読み込む前の状態を変えない。
     public static class GameSaveJson
     {
-        // 2 から flags を core の StoryFlagsJson の形 (キーを名前にしたオブジェクト) で書く。1 の保存はキーと値の組の配列で書いていたが、そのまま読める。
+        // 2 から flags を core の StoryFlagsJson の形 (キーを名前にしたオブジェクト) で書く。1 の保存はキーと値の組の配列で書いていたので、読むときに手順で直す。
         public const int CurrentVersion = 2;
 
         public const int OldestVersion = 1;
@@ -39,6 +39,11 @@ namespace Rpg.Core
         private const string _kind = "rpg save JSON";
 
         private static readonly char[] _nonIntegerMarks = { '.', 'e', 'E' };
+
+        private static readonly SaveMigration _migration = new SaveMigration(
+            VersionItem,
+            CurrentVersion,
+            new[] { new SaveMigrationStep(OldestVersion, FlagPairsToObject) });
 
         public static IReadOnlyList<string> ItemNames { get; } = new[] { VersionItem, MoneyItem, LocationItem, PartyItem, InventoryItem, FlagsItem };
 
@@ -131,8 +136,7 @@ namespace Rpg.Core
             var source = ServerDataJson.SourceOf(sourceName, _kind);
             try
             {
-                var node = ServerDataJson.ParseDocument(text, source, _kind);
-                CheckVersion(node, source);
+                var node = _migration.Upgrade(ServerDataJson.ParseDocument(text, source, _kind), text, source, _kind);
                 var root = new ServerDataJson.Fields(source, _kind, node, string.Empty, ItemNames);
                 var content = game.Content;
 
@@ -166,24 +170,21 @@ namespace Rpg.Core
             }
         }
 
-        // 版の違う保存は項目の名前も違いうるので、知らない項目として断る前に版を確かめる。
-        private static void CheckVersion(JsonNode node, string source)
+        // 版 1 はフラグをキーと値の組の配列で書いていた。組の中身は StoryFlagsJson で確かめ、壊れた組は版 1 からの手順の失敗として断る。
+        private static void FlagPairsToObject(Dictionary<string, object> save)
         {
-            var known = new List<string>();
-            if (node.Kind == JsonNodeKind.Object)
+            if (!save.TryGetValue(FlagsItem, out var flags) || !(flags is List<object>))
             {
-                foreach (var member in node.Members)
-                {
-                    known.Add(member.Key);
-                }
+                return;
             }
 
-            var fields = new ServerDataJson.Fields(source, _kind, node, string.Empty, known);
-            var version = fields.ToInt(VersionItem, fields.Require(VersionItem));
-            if (version < OldestVersion || version > CurrentVersion)
+            var map = new Dictionary<string, object>(StringComparer.Ordinal);
+            foreach (var pair in StoryFlagsJson.FromParsed(flags))
             {
-                throw fields.Rejected(VersionItem, "is " + version + ", but only versions " + OldestVersion + " to " + CurrentVersion + " can be read");
+                map.Add(pair.Key, (long)pair.Value);
             }
+
+            save[FlagsItem] = map;
         }
 
         private static List<PartyMember> ReadParty(ServerDataJson.Fields root, Content content, List<KeyValuePair<string, StatusEffectSpec>> ailments)

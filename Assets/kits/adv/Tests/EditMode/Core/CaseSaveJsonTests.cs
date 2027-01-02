@@ -59,6 +59,31 @@ namespace Adv.Core.Tests
         }
 
         [Test]
+        public void ASaveOfTheCurrentVersionIsWrittenBackToTheSameText()
+        {
+            const string saved = @"{""version"":1,"
+                + @"""case"":""{\""version\"":1,\""chapterId\"":\""ch1\"",\""stageId\"":\""opening\"",\""position\"":3,"
+                + @"\""flags\"":{\""metWitness\"":1},\""evidence\"":[\""knife\""]}"","
+                + @"""read"":""{\""version\"":1,\""scripts\"":[{\""id\"":\""opening\"",\""ranges\"":[{\""from\"":0,\""to\"":1}]}]}""}";
+
+            var read = CaseSaveJson.FromJson(saved);
+
+            Assert.That(read.State.Position, Is.EqualTo(3));
+            Assert.That(read.ReadLog.IsRead("opening", 1), Is.True);
+            Assert.That(CaseSaveJson.ToJson(read.State, read.ReadLog), Is.EqualTo(saved));
+        }
+
+        [Test]
+        public void ANewerVersionIsRefusedWithTheVersionInTheMessage()
+        {
+            var good = CaseSaveJson.ToJson(new CaseState("ch1", "opening"), new StoryReadLog());
+
+            var e = Assert.Throws<FormatException>(() => CaseSaveJson.FromJson(good.Replace("{\"version\":1,\"case\"", "{\"version\":2,\"case\"")));
+
+            Assert.That(e.Message, Is.EqualTo("unsupported case save version: version 2 is newer than the current version 1"));
+        }
+
+        [Test]
         public void AFinishedCaseIsSavedToo()
         {
             var json = CaseSaveJson.ToJson(CaseState.Finished(), new StoryReadLog());

@@ -20,6 +20,8 @@ namespace GameKit.Core
         public const string IdItem = "id";
         public const string CountItem = "count";
 
+        private static readonly SaveMigration _migration = new SaveMigration(VersionItem, Version, Array.Empty<SaveMigrationStep>());
+
         public static string ToJson(RunState state)
         {
             if (state == null)
@@ -94,9 +96,10 @@ namespace GameKit.Core
                 return null;
             }
 
-            if (!root.TryGetValue(VersionItem, out var version) || !(version is long number) || number != Version)
+            root = _migration.Upgrade(root, out var refusal, out var upgradeProblem);
+            if (root == null)
             {
-                problem = "the saved run has an unknown version";
+                problem = "the saved run " + (refusal == SaveUpgradeRefusal.StepFailed ? "could not be upgraded: " : "has an unknown version: ") + upgradeProblem;
                 return null;
             }
 

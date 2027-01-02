@@ -41,6 +41,20 @@ namespace GameKit.Core.Tests
         }
 
         [Test]
+        public void ASaveOfTheCurrentVersionIsWrittenBackToTheSameText()
+        {
+            Assert.That(SaveSlotInfoJson.ToJson(SaveSlotInfoJson.FromJson(_expectedJson)), Is.EqualTo(_expectedJson));
+        }
+
+        [Test]
+        public void ANewerVersionIsRefusedWithTheVersionInTheMessage()
+        {
+            var e = Assert.Throws<FormatException>(() => SaveSlotInfoJson.FromJson(_expectedJson.Replace("\"version\":1", "\"version\":2")));
+
+            Assert.That(e.Message, Is.EqualTo("unsupported save slot info version: version 2 is newer than the current version 1"));
+        }
+
+        [Test]
         public void RoundTripsWithoutAThumbnailOrPlace()
         {
             var info = new SaveSlotInfo(_savedAt, 0, string.Empty);
