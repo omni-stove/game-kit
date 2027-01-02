@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using GameKit.Samples.Arena.Core;
 using GameKit.Core;
+using GameKit.Runtime;
 using UnityEngine;
 
 namespace GameKit.Samples.Arena.Runtime
@@ -303,12 +304,7 @@ namespace GameKit.Samples.Arena.Runtime
                 return;
             }
 
-            // ポーズの画面も同じキーを使うので、開いている間は組み替えに渡さない。
-            // メニューは Update で閉じ、OnGUI はその後に走るので、閉じたフレームも止める。
-            if (!TimeScaleArbiter.IsPaused && _lastPausedFrame != Time.frameCount)
-            {
-                HandleKey(Event.current);
-            }
+            HandleKeyUnlessPaused(Event.current);
 
             // GUI.skin は OnGUI の中でしか読めないので、最初に描くときに作る。
             _style ??= new GUIStyle(GUI.skin.box) { alignment = TextAnchor.MiddleLeft, wordWrap = true };
@@ -333,6 +329,19 @@ namespace GameKit.Samples.Arena.Runtime
                     GUI.DrawTexture(new Rect(rect.xMax + GapPixels, rect.center.y - (MarkSizePixels / 2f), MarkSizePixels, MarkSizePixels), Texture2D.whiteTexture);
                 }
             }
+        }
+
+        // ポーズの画面も同じキーを使うので、開いている間は組み替えに渡さない。
+        // メニューは Update で閉じ、OnGUI はその後に走るので、閉じたフレームも止める。
+        // OnGUI は Edit Mode のテストから呼べないので、この判定を別にして公開している。
+        public void HandleKeyUnlessPaused(Event e)
+        {
+            if (_career == null || TimeScaleArbiter.IsPaused || _lastPausedFrame == Time.frameCount)
+            {
+                return;
+            }
+
+            HandleKey(e);
         }
 
         private void HandleKey(Event e)

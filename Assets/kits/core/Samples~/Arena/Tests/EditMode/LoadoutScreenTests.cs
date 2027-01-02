@@ -5,6 +5,7 @@ using System.Text.RegularExpressions;
 using GameKit.Samples.Arena.Core;
 using GameKit.Samples.Arena.Runtime;
 using GameKit.Core;
+using GameKit.Runtime;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -214,6 +215,65 @@ namespace GameKit.Samples.Arena.Tests
         public void TheSaveSlotIsRequired()
         {
             Assert.Throws<ArgumentNullException>(() => _screen.Use(null, null, null));
+        }
+
+        [Test]
+        public void KeysAreIgnoredWhileThePauseIsOpen()
+        {
+            var before = TimeScaleArbiter.Pause;
+            try
+            {
+                ArenaSignals.Loadout.Publish(NewCareer());
+                _screen.Attach();
+                _screen.Cycle(1);
+                Assert.That(_screen.HasChanges, Is.True);
+
+                TimeScaleArbiter.Pause = new OpenPause();
+                _screen.HandleKeyUnlessPaused(KeyDown(KeyCode.Escape));
+
+                Assert.That(_screen.HasChanges, Is.True, "Escape in the pause screen does not drop the draft");
+            }
+            finally
+            {
+                TimeScaleArbiter.Pause = before;
+            }
+        }
+
+        [Test]
+        public void KeysOfTheFrameThePauseClosedAreIgnored()
+        {
+            var before = TimeScaleArbiter.Pause;
+            try
+            {
+                ArenaSignals.Loadout.Publish(NewCareer());
+                _screen.Attach();
+                _screen.Cycle(1);
+                TimeScaleArbiter.Pause = null;
+                typeof(LoadoutScreen).GetField("_lastPausedFrame", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+                    .SetValue(_screen, Time.frameCount);
+
+                _screen.HandleKeyUnlessPaused(KeyDown(KeyCode.Escape));
+                Assert.That(_screen.HasChanges, Is.True, "the closing frame is skipped");
+
+                typeof(LoadoutScreen).GetField("_lastPausedFrame", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+                    .SetValue(_screen, -1);
+                _screen.HandleKeyUnlessPaused(KeyDown(KeyCode.Escape));
+                Assert.That(_screen.HasChanges, Is.False, "a later frame reverts the draft");
+            }
+            finally
+            {
+                TimeScaleArbiter.Pause = before;
+            }
+        }
+
+        private static Event KeyDown(KeyCode key)
+        {
+            return new Event { type = EventType.KeyDown, keyCode = key };
+        }
+
+        private sealed class OpenPause : GameKit.Runtime.IPauseState
+        {
+            public bool IsOpen => true;
         }
 
         private static Career NewCareer()
