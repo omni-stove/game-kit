@@ -17,6 +17,12 @@ namespace Brawler.Core
         // InputFrame に入れないのは、やり直しが 1 回の進行 (Game.Step) の外で、新しい Game を作る操作だから。
         public const string Restart = "Restart";
 
-        public static IReadOnlyList<string> All { get; } = new[] { Move, Attack, Jump, Special, Grab, Run, Restart };
+        // InputFrame に入れないのは、止めている間は Game.Step を呼ばないため。
+        public const string Pause = "Pause";
+
+        // ポーズの間もこれだけは有効のままにし、もう一度押して閉じられるようにする。マップの名前を付けるのは、別のマップの同じ名前と取り違えないため。
+        public const string PausePath = MapName + "/" + Pause;
+
+        public static IReadOnlyList<string> All { get; } = new[] { Move, Attack, Jump, Special, Grab, Run, Restart, Pause };
     }
 }

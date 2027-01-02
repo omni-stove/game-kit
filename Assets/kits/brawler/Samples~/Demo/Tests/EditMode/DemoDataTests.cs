@@ -26,7 +26,7 @@ namespace Brawler.Samples.Demo.Tests
             var files = DemoSceneBuilder.LoadFiles();
 
             var assets = ResourcePaths.DataFiles.Select(name => files[name]).ToArray();
-            Assert.That(assets, Has.Length.EqualTo(6));
+            Assert.That(assets, Has.Length.EqualTo(8));
             Assert.That(assets, Has.All.Not.Null);
             Assert.That(assets, Is.Unique);
             Assert.That(files[ResourcePaths.StagesFile], Is.Not.SameAs(Resources.Load<TextAsset>(ResourcePaths.StagesPath)), "the kit files stay where they are");
@@ -135,6 +135,39 @@ namespace Brawler.Samples.Demo.Tests
                 Assert.That(controls.Grab.bindings.Select(b => b.path), Has.Member("<Keyboard>/c"));
                 Assert.That(controls.Special.bindings.Select(b => b.path), Has.Member("<Keyboard>/v"));
                 Assert.That(controls.Restart.bindings.Select(b => b.path), Has.Member("<Keyboard>/r"));
+                Assert.That(controls.Pause.bindings.Select(b => b.path), Is.EquivalentTo(new[] { "<Keyboard>/escape", "<Gamepad>/start" }));
+            }
+        }
+
+        [Test]
+        public void TheSampleSoundsNameEveryKitKeyWithTheirOwnValues()
+        {
+            var files = DemoSceneBuilder.LoadFiles();
+
+            var sounds = Bootstrap.LoadSounds(files);
+
+            Assert.That(sounds.Sounds.Select(s => s.Key), Is.EquivalentTo(SoundKeys.All));
+            Assert.That(sounds.MaxVoices, Is.EqualTo(20).And.Not.EqualTo(Bootstrap.LoadSounds(ResourcePaths.NewFiles()).MaxVoices));
+            Assert.That(sounds.Find(SoundKeys.Hit).MaxVoices, Is.EqualTo(5));
+        }
+
+        [Test]
+        public void TheSampleFeedbackRumblesOnBigEventsAndPlaysSoundsThatExist()
+        {
+            var files = DemoSceneBuilder.LoadFiles();
+
+            var feedback = Bootstrap.LoadFeedback(files);
+            var sounds = Bootstrap.LoadSounds(files);
+
+            Assert.That(feedback.Feedbacks.Select(f => f.Key), Is.EquivalentTo(new[]
+            {
+                SoundKeys.Special, SoundKeys.LifeLost, SoundKeys.SectionCleared, SoundKeys.Won, SoundKeys.Lost,
+            }));
+            foreach (var entry in feedback.Feedbacks)
+            {
+                Assert.That(entry.HasRumble, Is.True, entry.Key);
+                Assert.That(entry.HasHitStop, Is.False, entry.Key);
+                Assert.That(sounds.Find(entry.Sound), Is.Not.Null, entry.Key);
             }
         }
     }
