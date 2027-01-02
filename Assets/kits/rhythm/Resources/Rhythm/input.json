@@ -8,7 +8,8 @@
                 { "name": "Lane0", "type": "Button", "id": "7c4a9e52-1b3d-4f86-a2e1-5d9100000001", "expectedControlType": "Button", "processors": "", "interactions": "", "initialStateCheck": false },
                 { "name": "Lane1", "type": "Button", "id": "7c4a9e52-1b3d-4f86-a2e1-5d9100000002", "expectedControlType": "Button", "processors": "", "interactions": "", "initialStateCheck": false },
                 { "name": "Lane2", "type": "Button", "id": "7c4a9e52-1b3d-4f86-a2e1-5d9100000003", "expectedControlType": "Button", "processors": "", "interactions": "", "initialStateCheck": false },
-                { "name": "Lane3", "type": "Button", "id": "7c4a9e52-1b3d-4f86-a2e1-5d9100000004", "expectedControlType": "Button", "processors": "", "interactions": "", "initialStateCheck": false }
+                { "name": "Lane3", "type": "Button", "id": "7c4a9e52-1b3d-4f86-a2e1-5d9100000004", "expectedControlType": "Button", "processors": "", "interactions": "", "initialStateCheck": false },
+                { "name": "Pause", "type": "Button", "id": "7c4a9e52-1b3d-4f86-a2e1-5d9100000005", "expectedControlType": "Button", "processors": "", "interactions": "", "initialStateCheck": false }
             ],
             "bindings": [
                 { "name": "", "id": "7c4a9e52-1b3d-4f86-a2e2-5d9100000010", "path": "<Keyboard>/d", "interactions": "", "processors": "", "groups": "Keyboard", "action": "Lane0", "isComposite": false, "isPartOfComposite": false },
@@ -18,7 +19,9 @@
                 { "name": "", "id": "7c4a9e52-1b3d-4f86-a2e2-5d9100000030", "path": "<Keyboard>/j", "interactions": "", "processors": "", "groups": "Keyboard", "action": "Lane2", "isComposite": false, "isPartOfComposite": false },
                 { "name": "", "id": "7c4a9e52-1b3d-4f86-a2e2-5d9100000031", "path": "<Gamepad>/buttonWest", "interactions": "", "processors": "", "groups": "Gamepad", "action": "Lane2", "isComposite": false, "isPartOfComposite": false },
                 { "name": "", "id": "7c4a9e52-1b3d-4f86-a2e2-5d9100000040", "path": "<Keyboard>/k", "interactions": "", "processors": "", "groups": "Keyboard", "action": "Lane3", "isComposite": false, "isPartOfComposite": false },
-                { "name": "", "id": "7c4a9e52-1b3d-4f86-a2e2-5d9100000041", "path": "<Gamepad>/buttonEast", "interactions": "", "processors": "", "groups": "Gamepad", "action": "Lane3", "isComposite": false, "isPartOfComposite": false }
+                { "name": "", "id": "7c4a9e52-1b3d-4f86-a2e2-5d9100000041", "path": "<Gamepad>/buttonEast", "interactions": "", "processors": "", "groups": "Gamepad", "action": "Lane3", "isComposite": false, "isPartOfComposite": false },
+                { "name": "", "id": "7c4a9e52-1b3d-4f86-a2e2-5d9100000050", "path": "<Keyboard>/escape", "interactions": "", "processors": "", "groups": "Keyboard", "action": "Pause", "isComposite": false, "isPartOfComposite": false },
+                { "name": "", "id": "7c4a9e52-1b3d-4f86-a2e2-5d9100000051", "path": "<Gamepad>/start", "interactions": "", "processors": "", "groups": "Gamepad", "action": "Pause", "isComposite": false, "isPartOfComposite": false }
             ]
         }
     ],

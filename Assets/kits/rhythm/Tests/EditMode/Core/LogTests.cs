@@ -36,6 +36,14 @@ namespace Rhythm.Core.Tests
         }
 
         [Test]
+        public void ThePauseLinesNameTheSongAndWhereItStoppedAndResumed()
+        {
+            Assert.That(Log.Paused("demo", 12.3456), Is.EqualTo("[Rhythm] paused song 'demo' at 12.346s"));
+            Assert.That(Log.Resumed("demo", 12.3456, 10.3456), Is.EqualTo("[Rhythm] resumed song 'demo' paused at 12.346s from 10.346s"));
+            Assert.That(Log.HostNotPrepared(" ", "bad"), Does.StartWith(Log.Tag + " the settings key prefix ' ' was refused (bad)"));
+        }
+
+        [Test]
         public void TheChartLinesSayWhereToPutTheChart()
         {
             Assert.That(

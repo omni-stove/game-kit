@@ -77,6 +77,31 @@ namespace Rhythm.Tests
         }
 
         [Test]
+        public void TheKitInputActionsPauseWithEscapeAndTheGamepadStart()
+        {
+            using (var controls = Load(Spec.DefaultLaneCount))
+            {
+                var pause = controls.Pause;
+
+                Assert.That(pause, Is.Not.Null);
+                Assert.That(SettingsMenuHost.PathOf(pause), Is.EqualTo(InputActions.PausePath));
+                Assert.That(Paths(pause), Is.EquivalentTo(new[] { "<Keyboard>/escape", "<Gamepad>/start" }));
+            }
+        }
+
+        [Test]
+        public void InputActionsWithoutAPauseStillDriveTheLanes()
+        {
+            var json = "{ \"name\": \"NoPause\", \"maps\": [ { \"name\": \"Rhythm\", \"actions\": [ { \"name\": \"Lane0\", \"type\": \"Button\" } ], \"bindings\": [] } ] }";
+
+            using (var controls = Controls.Load(json, 1))
+            {
+                Assert.That(controls.Pause, Is.Null);
+                Assert.That(controls.LaneCount, Is.EqualTo(1));
+            }
+        }
+
+        [Test]
         public void MoreLanesThanTheInputActionsHaveAreRefused()
         {
             Assert.Throws<ArgumentException>(() => Load(Spec.DefaultLaneCount + 1));
@@ -197,6 +222,17 @@ namespace Rhythm.Tests
             var json = Resources.Load<TextAsset>(ResourcePaths.InputActionsPath);
             Assert.That(json, Is.Not.Null, "Resources/" + ResourcePaths.InputActionsPath + ".json");
             return Controls.Load(json.text, laneCount, new InputClock(() => _input, () => _dsp));
+        }
+
+        private static List<string> Paths(InputAction action)
+        {
+            var paths = new List<string>();
+            foreach (var binding in action.bindings)
+            {
+                paths.Add(binding.path);
+            }
+
+            return paths;
         }
 
         private static bool HasBinding(InputAction action, string device)

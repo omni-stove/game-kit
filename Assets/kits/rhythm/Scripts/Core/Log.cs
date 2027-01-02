@@ -41,6 +41,22 @@ namespace Rhythm.Core
             return Tag + " started song '" + songId + "' chart '" + chartId + "' notes " + Count(noteCount) + " latency offset " + Ms(offsetMs);
         }
 
+        public static string Paused(string songId, double audioSeconds)
+        {
+            return Tag + " paused song '" + songId + "' at " + Seconds(audioSeconds);
+        }
+
+        // fromSeconds は鳴らし直す曲の位置。止めた位置より前から鳴らし直すので、pausedSeconds より小さいか同じになる。
+        public static string Resumed(string songId, double pausedSeconds, double fromSeconds)
+        {
+            return Tag + " resumed song '" + songId + "' paused at " + Seconds(pausedSeconds) + " from " + Seconds(fromSeconds);
+        }
+
+        public static string HostNotPrepared(string keyPrefix, string message)
+        {
+            return Tag + " the settings key prefix '" + keyPrefix + "' was refused (" + message + "); playing without sounds, feedback or the pause menu";
+        }
+
         // 譜面を差し替えの欄にも Resources にも見つけられなかった。resourcePath は Resources の下の拡張子を除いたパス。
         public static string ChartMissing(string songId, string chartId, string resourcePath)
         {
@@ -77,6 +93,11 @@ namespace Rhythm.Core
         private static string Ms(double value)
         {
             return (value < 0.0 ? "-" : "+") + Math.Abs(value).ToString("0.0", CultureInfo.InvariantCulture) + "ms";
+        }
+
+        private static string Seconds(double value)
+        {
+            return value.ToString("0.000", CultureInfo.InvariantCulture) + "s";
         }
 
         private static string Count(int value)

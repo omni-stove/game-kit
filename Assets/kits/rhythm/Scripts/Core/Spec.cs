@@ -24,6 +24,8 @@ namespace Rhythm.Core
         public const double DefaultReleaseWindowMs = JudgeWindows.DefaultGoodMs;
         public const double DefaultCalibrationBpm = 120.0;
         public const int DefaultCalibrationBeats = 16;
+        public const double DefaultResumeRewindSeconds = 2.0;
+        public const double MaxResumeRewindSeconds = 10.0;
 
         public static readonly IReadOnlyList<TierSpec> DefaultJudges = Array.AsReadOnly(new[]
         {
@@ -42,7 +44,8 @@ namespace Rhythm.Core
             float clearGauge = DefaultClearGauge,
             double releaseWindowMs = DefaultReleaseWindowMs,
             double calibrationBpm = DefaultCalibrationBpm,
-            int calibrationBeats = DefaultCalibrationBeats)
+            int calibrationBeats = DefaultCalibrationBeats,
+            double resumeRewindSeconds = DefaultResumeRewindSeconds)
         {
             if (laneCount < 1 || laneCount > Chart.MaxLanes)
             {
@@ -109,6 +112,14 @@ namespace Rhythm.Core
             }
 
             CalibrationBeats = calibrationBeats;
+
+            if (!(resumeRewindSeconds >= 0.0 && resumeRewindSeconds <= MaxResumeRewindSeconds))
+            {
+                throw new ArgumentOutOfRangeException(
+                    nameof(resumeRewindSeconds), resumeRewindSeconds, "resumeRewindSeconds must be between 0 and " + JsonWriter.DoubleText(MaxResumeRewindSeconds));
+            }
+
+            ResumeRewindSeconds = resumeRewindSeconds;
         }
 
         public static Spec Default { get; } = new Spec();
@@ -143,6 +154,9 @@ namespace Rhythm.Core
         public double CalibrationBpm { get; }
 
         public int CalibrationBeats { get; }
+
+        // 一時停止を閉じたとき、止めた位置よりこの秒数だけ前から曲を鳴らし直す。0 なら止めた位置から続ける。
+        public double ResumeRewindSeconds { get; }
 
         private static float InGauge(float value, float gaugeMax, string paramName)
         {
