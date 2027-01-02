@@ -151,7 +151,25 @@ namespace Rpg.Runtime
             }
 
             MessageKey = page == SystemPage.GameOver ? _keys.GameOverMessage : page == SystemPage.Cleared ? _keys.ClearedMessage : string.Empty;
+            PlayPageMusic(page);
             ShowSystem();
+        }
+
+        // セーブの一覧はフィールドのイベントから開き、閉じればそのマップへ戻るので、マップの曲のままにする。
+        private void PlayPageMusic(SystemPage page)
+        {
+            switch (page)
+            {
+                case SystemPage.Title:
+                    Bootstrap.PlayMusic(MusicCue.Menu);
+                    break;
+                case SystemPage.GameOver:
+                    Bootstrap.PlayMusic(MusicCue.Defeat);
+                    break;
+                case SystemPage.Cleared:
+                    Bootstrap.PlayMusic(MusicCue.MatchEnd);
+                    break;
+            }
         }
 
         private void Close()
@@ -175,7 +193,7 @@ namespace Rpg.Runtime
                     if (RowIds.Count > 1)
                     {
                         _systemMenu.Move(command.Value == ScreenCommand.Up ? -1 : 1);
-                        _sounds.Cursor.Play(_audio);
+                        PlaySound(SoundKeys.Cursor);
                         ShowSystem();
                     }
 
@@ -198,12 +216,12 @@ namespace Rpg.Runtime
                     Feedback(Continue());
                     break;
                 case SaveMenuAction.Opened:
-                    _sounds.Confirm.Play(_audio);
+                    PlaySound(SoundKeys.Confirm);
                     MessageKey = string.Empty;
                     ShowSystem();
                     break;
                 case SaveMenuAction.NewGame:
-                    _sounds.Confirm.Play(_audio);
+                    PlaySound(SoundKeys.Confirm);
                     NewGame();
                     break;
                 case SaveMenuAction.Load:
@@ -212,7 +230,7 @@ namespace Rpg.Runtime
                 case SaveMenuAction.Save:
                     if (Save(decision.SlotNumber))
                     {
-                        _sounds.Done.Play(_audio);
+                        PlaySound(SoundKeys.Done);
                         Close();
                         EndSaveCommand();
                     }
@@ -223,7 +241,7 @@ namespace Rpg.Runtime
 
                     break;
                 case SaveMenuAction.ToTitle:
-                    _sounds.Confirm.Play(_audio);
+                    PlaySound(SoundKeys.Confirm);
                     ShowTitle();
                     break;
             }
@@ -235,12 +253,12 @@ namespace Rpg.Runtime
             switch (_systemMenu.Back())
             {
                 case SaveMenuPage.LoadSlots:
-                    _sounds.Cancel.Play(_audio);
+                    PlaySound(SoundKeys.Cancel);
                     MessageKey = string.Empty;
                     ShowSystem();
                     break;
                 case SaveMenuPage.SaveSlots:
-                    _sounds.Cancel.Play(_audio);
+                    PlaySound(SoundKeys.Cancel);
                     Close();
                     EndSaveCommand();
                     break;
@@ -251,7 +269,7 @@ namespace Rpg.Runtime
         {
             if (done)
             {
-                _sounds.Confirm.Play(_audio);
+                PlaySound(SoundKeys.Confirm);
             }
             else
             {
@@ -261,7 +279,7 @@ namespace Rpg.Runtime
 
         private void Fail()
         {
-            _sounds.Refuse.Play(_audio);
+            PlaySound(SoundKeys.Refuse);
             MessageKey = _keys.SaveFailed;
             ShowSystem();
         }

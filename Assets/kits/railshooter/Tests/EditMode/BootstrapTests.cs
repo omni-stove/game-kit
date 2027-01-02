@@ -190,6 +190,9 @@ namespace RailShooter.Tests
             Assert.That(files[ResourcePaths.StagesFile], Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.StagesPath)));
             Assert.That(files[ResourcePaths.ViewFile], Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.ViewPath)));
             Assert.That(files[ResourcePaths.InputActionsFile], Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.InputActionsPath)));
+            Assert.That(files[ResourcePaths.SoundsFile], Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.SoundsPath)));
+            Assert.That(files[ResourcePaths.FeedbackFile], Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.FeedbackPath)));
+            Assert.That(files[ResourcePaths.TouchControlsFile], Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.TouchControlsPath)));
 
             var missing = ResourcePaths.FilesIn("RailShooterNoSuchFolder");
             Assert.That(missing.Names.Select(name => missing[name]), Has.All.Null);
@@ -353,13 +356,15 @@ namespace RailShooter.Tests
         }
 
         [Test]
-        public void ANewBootstrapHasNoLookOrSoundsToSwapIn()
+        public void ANewBootstrapHasNoLookOrCatalogsToSwapIn()
         {
             var look = _bootstrap.Look;
             Assert.That(look.Ship.IsSet || look.Aim.IsSet || look.LockMark.IsSet || look.Enemy.IsSet || look.BossPart.IsSet || look.Shot.IsSet
                 || look.HomingShot.IsSet || look.EnemyShot.IsSet || look.Ring.IsSet || look.Guide.IsSet || look.Material.IsSet, Is.False);
             Assert.That(look.Entries, Is.Empty);
-            Assert.That(_bootstrap.Sounds.Shot.IsSet || _bootstrap.Sounds.Won.IsSet || _bootstrap.Sounds.Lost.IsSet, Is.False);
+            Assert.That(_bootstrap.SoundCatalog, Is.Null);
+            Assert.That(_bootstrap.MusicCatalog, Is.Null);
+            Assert.That(_bootstrap.Host, Is.Null, "the kit host is prepared in Awake, not when the bootstrap is added");
 
             Assert.That(_bootstrap.Prepare(new List<string>()), Is.True);
             _bootstrap.NewGame();
@@ -382,15 +387,64 @@ namespace RailShooter.Tests
         }
 
         [Test]
-        public void AClipSetOnTheBootstrapIsKeptForItsCueOnly()
+        public void UsedCatalogsAreKeptOnTheBootstrap()
         {
-            var clip = AudioClip.Create("CustomShot", 1, 1, 44100, false);
-            _made.Add(clip);
-            Set("_sounds._shot", clip);
+            var sounds = ScriptableObject.CreateInstance<SoundCatalog>();
+            var music = ScriptableObject.CreateInstance<MusicCatalog>();
+            _made.Add(sounds);
+            _made.Add(music);
 
-            Assert.That(_bootstrap.Sounds.Shot.Asset, Is.SameAs(clip));
-            Assert.That(_bootstrap.Sounds.HomingShot.IsSet, Is.False);
-            Assert.That(_bootstrap.Sounds.Won.IsSet, Is.False);
+            _bootstrap.UseSounds(sounds);
+            _bootstrap.UseMusic(music);
+
+            var serialized = new SerializedObject(_bootstrap);
+            Assert.That(serialized.FindProperty("_soundCatalog").objectReferenceValue, Is.SameAs(sounds), "the catalog is saved with the scene");
+            Assert.That(serialized.FindProperty("_musicCatalog").objectReferenceValue, Is.SameAs(music));
+            Assert.That(_bootstrap.SoundCatalog, Is.SameAs(sounds));
+            Assert.That(_bootstrap.MusicCatalog, Is.SameAs(music));
+        }
+
+        [Test]
+        public void SetSoundAndFeedbackFilesAreReadInsteadOfResources()
+        {
+            Set("_sounds", Text("custom-sounds", "{ \"sounds\": [ { \"key\": \"shot\", \"volume\": 0.25 } ] }"));
+            Set("_feedback", Text("custom-feedback", "{ \"feedbacks\": [ { \"key\": \"won\", \"sound\": \"won\" } ] }"));
+            var problems = new List<string>();
+
+            var sounds = _bootstrap.ReadSounds(problems);
+            var feedback = _bootstrap.ReadFeedback(problems);
+
+            Assert.That(problems, Is.Empty);
+            Assert.That(sounds.Sounds, Has.Count.EqualTo(1));
+            Assert.That(sounds.Find(SoundKeys.Shot).Volume, Is.EqualTo(0.25f));
+            Assert.That(feedback.Feedbacks, Has.Count.EqualTo(1));
+            Assert.That(feedback.Find(FeedbackKeys.Won).Sound, Is.EqualTo(SoundKeys.Won));
+        }
+
+        [TestCase("_sounds")]
+        [TestCase("_feedback")]
+        public void ASoundOrFeedbackFileThatCannotBeReadIsReportedAndPlaysNothing(string field)
+        {
+            Set(field, Text("broken" + field, "{ not json"));
+            var problems = new List<string>();
+
+            var sounds = _bootstrap.ReadSounds(problems);
+            var feedback = _bootstrap.ReadFeedback(problems);
+
+            Assert.That(problems, Has.Count.EqualTo(1), "only the set file is rejected");
+            Assert.That(problems[0], Does.StartWith(Log.Tag));
+            Assert.That(field == "_sounds" ? sounds.Sounds.Count : feedback.Feedbacks.Count, Is.Zero);
+        }
+
+        [Test]
+        public void ASetTouchControlsFileIsUsedInsteadOfTheKitFile()
+        {
+            Assert.That(_bootstrap.ResolveTouchControls(), Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.TouchControlsPath)));
+
+            var touch = Text("custom-touch", "{ \"sticks\": [], \"buttons\": [] }");
+            Set("_touchControls", touch);
+
+            Assert.That(_bootstrap.ResolveTouchControls(), Is.SameAs(touch));
         }
 
         private TextAsset Text(string name, string text)

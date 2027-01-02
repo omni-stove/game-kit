@@ -14,17 +14,22 @@ namespace Action3D.Runtime
         public const string CameraFile = "camera";
         public const string InputActionsFile = "input";
         public const string FeedbackFile = "feedback";
+        public const string SoundsFile = "sounds";
+        public const string TouchControlsFile = "touch-controls";
         public const string TuningPath = Folder + "/" + TuningFile;
         public const string EnemiesPath = Folder + "/" + EnemiesFile;
         public const string StagesPath = Folder + "/" + StagesFile;
         public const string CameraPath = Folder + "/" + CameraFile;
         public const string InputActionsPath = Folder + "/" + InputActionsFile;
         public const string FeedbackPath = Folder + "/" + FeedbackFile;
+        public const string SoundsPath = Folder + "/" + SoundsFile;
+        public const string TouchControlsPath = Folder + "/" + TouchControlsFile;
 
         // ブートストラップの差し替えの欄に入れる JSON の名前。
+        // タッチ操作の並べ方を入れないのは、差し替えの欄を KitHost が持つため。
         public static IReadOnlyList<string> DataFiles { get; } = new[]
         {
-            TuningFile, EnemiesFile, StagesFile, CameraFile, InputActionsFile, FeedbackFile,
+            TuningFile, EnemiesFile, StagesFile, CameraFile, InputActionsFile, FeedbackFile, SoundsFile,
         };
 
         // どの欄も空の組。空の欄は Play でキットの Resources/Action3D のファイルを読む。

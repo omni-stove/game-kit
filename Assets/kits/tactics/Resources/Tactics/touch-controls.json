@@ -1,0 +1,11 @@
+{
+  "sticks": [
+    { "id": "cursor", "action": "Cursor", "x": 0.16, "y": 0.26, "radius": 0.13, "controlPath": "<Gamepad>/leftStick" }
+  ],
+  "buttons": [
+    { "id": "confirm", "action": "Confirm", "x": 0.88, "y": 0.22, "radius": 0.08 },
+    { "id": "cancel", "action": "Cancel", "x": 0.76, "y": 0.34, "radius": 0.07 },
+    { "id": "endTurn", "action": "EndTurn", "x": 0.88, "y": 0.44, "radius": 0.06 },
+    { "id": "pause", "action": "Pause", "x": 0.92, "y": 0.9, "radius": 0.05 }
+  ]
+}

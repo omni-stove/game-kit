@@ -1,0 +1,15 @@
+{
+    "maxVoices": 16,
+    "sounds": [
+        { "key": "jump", "pitchJitter": 0.04, "maxVoices": 2, "minIntervalSeconds": 0.05 },
+        { "key": "pound", "maxVoices": 1 },
+        { "key": "coin", "pitchJitter": 0.03, "maxVoices": 3, "minIntervalSeconds": 0.04 },
+        { "key": "star", "priority": 10 },
+        { "key": "doorOpened", "priority": 5 },
+        { "key": "stomp", "volumeJitter": 0.1, "maxVoices": 3, "minIntervalSeconds": 0.05 },
+        { "key": "hurt", "maxVoices": 1, "minIntervalSeconds": 0.2, "priority": 5 },
+        { "key": "fell", "priority": 5 },
+        { "key": "won", "priority": 20 },
+        { "key": "lost", "priority": 20 }
+    ]
+}

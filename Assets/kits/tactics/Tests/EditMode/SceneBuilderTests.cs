@@ -127,6 +127,9 @@ namespace Tactics.Tests
             Assert.That(roots[0].GetComponent<Light>().type, Is.EqualTo(LightType.Directional));
             Assert.That(roots[1].CompareTag(SceneBuilder.MainCameraTag), Is.True);
             Assert.That(roots[2].GetComponent<Bootstrap>(), Is.SameAs(bootstrap));
+            Assert.That(roots[2].GetComponent<GameKit.Runtime.KitHost>(), Is.Not.Null, "the sound, the pause and the touch controls come from the kit host");
+            Assert.That(bootstrap.SoundCatalog, Is.Null, "the catalogs are left for the game to fill");
+            Assert.That(bootstrap.MusicCatalog, Is.Null);
 
             var stage = roots[3].GetComponent<BoardStage>();
             var camera = roots[1].GetComponent<Camera>();
@@ -170,6 +173,8 @@ namespace Tactics.Tests
             var ai = new TextAsset("{}") { name = "ai" };
             var map = new TextAsset("{}") { name = "map" };
             var input = new TextAsset("{}") { name = "input" };
+            var sounds = new TextAsset("{}") { name = "sounds" };
+            var feedback = new TextAsset("{}") { name = "feedback" };
             try
             {
                 var given = ResourcePaths.EmptyData()
@@ -178,7 +183,9 @@ namespace Tactics.Tests
                     .Set(ResourcePaths.UnitsFile, units)
                     .Set(ResourcePaths.AiFile, ai)
                     .Set(ResourcePaths.MapFile, map)
-                    .Set(ResourcePaths.InputActionsFile, input);
+                    .Set(ResourcePaths.InputActionsFile, input)
+                    .Set(ResourcePaths.SoundsFile, sounds)
+                    .Set(ResourcePaths.FeedbackFile, feedback);
 
                 var bootstrap = SceneBuilder.PopulateScene(_scene, Content.Default, given);
 
@@ -189,10 +196,12 @@ namespace Tactics.Tests
                 Assert.That(data[ResourcePaths.AiFile], Is.SameAs(ai));
                 Assert.That(data[ResourcePaths.MapFile], Is.SameAs(map));
                 Assert.That(data[ResourcePaths.InputActionsFile], Is.SameAs(input));
+                Assert.That(data[ResourcePaths.SoundsFile], Is.SameAs(sounds));
+                Assert.That(data[ResourcePaths.FeedbackFile], Is.SameAs(feedback));
             }
             finally
             {
-                foreach (var asset in new[] { rules, terrain, units, ai, map, input })
+                foreach (var asset in new[] { rules, terrain, units, ai, map, input, sounds, feedback })
                 {
                     UnityEngine.Object.DestroyImmediate(asset);
                 }

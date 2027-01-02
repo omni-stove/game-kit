@@ -24,6 +24,7 @@ namespace Rpg.Runtime
         public const string DefaultShop = "rpg.menu.shop";
         public const string DefaultInn = "rpg.menu.inn";
         public const string DefaultClose = "rpg.menu.close";
+        public const string DefaultSettings = "rpg.menu.settings";
         public const string DefaultBuy = "rpg.menu.buy";
         public const string DefaultSell = "rpg.menu.sell";
         public const string DefaultStay = "rpg.menu.stay";
@@ -79,6 +80,9 @@ namespace Rpg.Runtime
 
         [SerializeField, Tooltip("メニューを閉じる・店や宿を出る項目")]
         private string _close = DefaultClose;
+
+        [SerializeField, Tooltip("メニュー: 音量や操作を変える設定の画面を開く項目")]
+        private string _settings = DefaultSettings;
 
         [SerializeField, Tooltip("店: 買う")]
         private string _buy = DefaultBuy;
@@ -142,6 +146,8 @@ namespace Rpg.Runtime
         public string Inn => Or(_inn, DefaultInn);
 
         public string Close => Or(_close, DefaultClose);
+
+        public string Settings => Or(_settings, DefaultSettings);
 
         public string Buy => Or(_buy, DefaultBuy);
 
