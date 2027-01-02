@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using NUnit.Framework;
 using RailShooter.Runtime;
 using UnityEngine;
@@ -69,6 +70,21 @@ namespace RailShooter.Tests
             }
         }
 
+        // パッドの Start は、遊んでいる間はポーズ、終わった後はやり直しに使うので、両方に割り当てる。
+        [Test]
+        public void PauseIsEscapeAndTheStartButtonThatAlsoRestarts()
+        {
+            var json = Resources.Load<TextAsset>(ResourcePaths.InputActionsPath);
+
+            using (var controls = Controls.Load(json.text))
+            {
+                Assert.That(Controls.PauseAction, Is.EqualTo(GameKit.Runtime.KitHostOptions.DefaultPauseActionName), "the kit host finds Pause by its name");
+                Assert.That(controls.Pause.bindings.Select(b => b.path), Is.EquivalentTo(new[] { "<Keyboard>/escape", "<Gamepad>/start" }));
+                Assert.That(controls.Restart.bindings.Select(b => b.path), Has.Member("<Gamepad>/start"));
+                Assert.That(controls.Restart.bindings.Select(b => b.path), Has.No.Member("<Keyboard>/escape"));
+            }
+        }
+
         [Test]
         public void RefusesInputActionsItCannotUse()
         {
@@ -91,6 +107,9 @@ namespace RailShooter.Tests
                 ResourcePaths.StagesPath,
                 ResourcePaths.ViewPath,
                 ResourcePaths.InputActionsPath,
+                ResourcePaths.SoundsPath,
+                ResourcePaths.FeedbackPath,
+                ResourcePaths.TouchControlsPath,
             })
             {
                 Assert.That(Resources.Load<TextAsset>(path), Is.Not.Null, path);

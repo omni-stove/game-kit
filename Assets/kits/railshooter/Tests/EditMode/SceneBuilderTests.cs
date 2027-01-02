@@ -122,6 +122,8 @@ namespace RailShooter.Tests
             Assert.That(roots[0].GetComponent<Light>().type, Is.EqualTo(LightType.Directional));
             Assert.That(roots[1].CompareTag(SceneBuilder.MainCameraTag), Is.True);
             Assert.That(roots[2].GetComponent<Bootstrap>(), Is.SameAs(bootstrap));
+            Assert.That(roots[2].GetComponent<GameKit.Runtime.KitHost>(), Is.Not.Null, "the sounds, feedback and pause are set up next to the bootstrap");
+            Assert.That(roots[2].GetComponent<GameKit.Runtime.KitHost>().IsPrepared, Is.False, "the bootstrap prepares it in Play");
             var camera = roots[1].GetComponent<Camera>();
             Assert.That(bootstrap.Camera, Is.SameAs(camera));
             Assert.That(bootstrap.Stage, Is.Null, "the stage is made from the content read in Play");
