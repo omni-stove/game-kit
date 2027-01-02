@@ -86,6 +86,7 @@ namespace Rts.Samples.Demo.Editor
         public static IReadOnlyList<string> ReplacedFiles { get; } = Array.AsReadOnly(new[]
         {
             ResourcePaths.RulesFile, ResourcePaths.MapsFile, ResourcePaths.ViewFile, ResourcePaths.StringsFile, ResourcePaths.AiFile, ResourcePaths.VoiceFile,
+            ResourcePaths.SoundsFile, ResourcePaths.FeedbackFile,
         });
 
         public static DataFileSet LoadFiles()

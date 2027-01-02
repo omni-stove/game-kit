@@ -9,6 +9,7 @@ namespace GameKit.DataCheck
         {
             "rules", "factions", "terrain", "resources", "units", "buildings", "maps", "movement", "combat", "economy", "view", "ai",
             RtsKit.RtsVoiceJson.ResourceName, KitReaders.StringsFile,
+            KitReaders.SoundsFile, KitReaders.FeedbackFile, KitReaders.TouchControlsFile,
         };
 
         private static readonly string[] _unchecked = { KitReaders.InputActionsFile };
@@ -38,6 +39,14 @@ namespace GameKit.DataCheck
             _ = RtsKit.AiJson.Read(folder.Source("ai"), content, problems);
             _ = RtsKit.RtsVoiceJson.Read(folder.Source(RtsKit.RtsVoiceJson.ResourceName), content, problems);
             KitReaders.Strings(folder.Source(KitReaders.StringsFile), Tag, problems);
+
+            // 手触りから鳴らす音は、Play と同じく同じフォルダ (無ければキットのフォルダ) の sounds.json に照らす。
+            var soundsSource = folder.Source(KitReaders.SoundsFile);
+            var feedbackSource = folder.Source(KitReaders.FeedbackFile);
+            var sounds = KitReaders.Sounds(soundsSource, Tag, problems);
+            var feedback = KitReaders.Feedback(feedbackSource, Tag, problems);
+            KitReaders.FeedbackSounds(feedback, feedbackSource, sounds, soundsSource, Tag, problems);
+            _ = KitReaders.TouchControls(folder.Source(KitReaders.TouchControlsFile), Tag, problems);
         }
     }
 }

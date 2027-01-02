@@ -1,0 +1,7 @@
+{
+  "feedbacks": [
+    { "key": "buildingDestroyed", "sound": "buildingDestroyed", "rumble": { "low": 0.2, "high": 0.1, "seconds": 0.15 } },
+    { "key": "won", "sound": "won", "rumble": { "low": 0.15, "high": 0.15, "seconds": 0.25 } },
+    { "key": "lost", "sound": "lost", "rumble": { "low": 0.25, "high": 0.1, "seconds": 0.3 } }
+  ]
+}

@@ -45,6 +45,7 @@ namespace Rts.Tests
                 {
                     "rules", "factions", "terrain", "resources", "units", "buildings", "maps",
                     "movement", "combat", "economy", "view", "input", "strings", "ai", "voice",
+                    "sounds", "feedback", "touch-controls",
                 }));
             Assert.That(ResourcePaths.NewData().Names, Is.EqualTo(ResourcePaths.DataFileNames));
             Assert.That(ResourcePaths.NewData().IsSet(ResourcePaths.RulesFile), Is.False);
