@@ -1,0 +1,12 @@
+{
+  "maxVoices": 16,
+  "sounds": [
+    { "key": "playerHit", "priority": 10 },
+    { "key": "bomb", "priority": 8 },
+    { "key": "enemyDown", "volume": 0.8, "pitchJitter": 0.05, "maxVoices": 4, "minIntervalSeconds": 0.05 },
+    { "key": "bossAppeared", "priority": 6 },
+    { "key": "phaseChanged", "priority": 5, "maxVoices": 2, "minIntervalSeconds": 0.1 },
+    { "key": "won", "priority": 10 },
+    { "key": "lost", "priority": 10 }
+  ]
+}
