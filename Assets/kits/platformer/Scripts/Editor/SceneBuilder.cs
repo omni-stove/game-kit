@@ -145,7 +145,9 @@ namespace Platformer.Editor
                 camera, new Vector2(focus.X, focus.Y), new Vector2(game.Grid.Width, game.Grid.Height), content.Spec.CameraHeight, content.Spec.CameraDistance);
             SceneManager.MoveGameObjectToScene(camera.gameObject, scene);
 
+            // KitHost はブートストラップが Play で足しもするが、シーンに置いておくと、ゲームが仮のポーズの画面やタッチ操作の JSON をインスペクタで替えられる。
             var host = new GameObject(BootstrapName);
+            host.AddComponent<GameKit.Runtime.KitHost>();
             var bootstrap = host.AddComponent<Bootstrap>();
             bootstrap.Use(files);
             if (saveSlot != null)

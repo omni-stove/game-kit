@@ -11,7 +11,8 @@
                 { "name": "Special", "type": "Button", "id": "8d2e61a4-7c35-4b09-a101-5b2e00000004", "expectedControlType": "Button", "processors": "", "interactions": "", "initialStateCheck": false },
                 { "name": "Grab", "type": "Button", "id": "8d2e61a4-7c35-4b09-a101-5b2e00000005", "expectedControlType": "Button", "processors": "", "interactions": "", "initialStateCheck": false },
                 { "name": "Run", "type": "Button", "id": "8d2e61a4-7c35-4b09-a101-5b2e00000006", "expectedControlType": "Button", "processors": "", "interactions": "", "initialStateCheck": false },
-                { "name": "Restart", "type": "Button", "id": "8d2e61a4-7c35-4b09-a101-5b2e00000007", "expectedControlType": "Button", "processors": "", "interactions": "", "initialStateCheck": false }
+                { "name": "Restart", "type": "Button", "id": "8d2e61a4-7c35-4b09-a101-5b2e00000007", "expectedControlType": "Button", "processors": "", "interactions": "", "initialStateCheck": false },
+                { "name": "Pause", "type": "Button", "id": "8d2e61a4-7c35-4b09-a101-5b2e00000008", "expectedControlType": "Button", "processors": "", "interactions": "", "initialStateCheck": false }
             ],
             "bindings": [
                 { "name": "WASD", "id": "8d2e61a4-7c35-4b09-a102-5b2e00000010", "path": "2DVector", "interactions": "", "processors": "", "groups": "", "action": "Move", "isComposite": true, "isPartOfComposite": false },
@@ -38,7 +39,9 @@
                 { "name": "", "id": "8d2e61a4-7c35-4b09-a102-5b2e00000060", "path": "<Keyboard>/leftShift", "interactions": "", "processors": "", "groups": "Keyboard", "action": "Run", "isComposite": false, "isPartOfComposite": false },
                 { "name": "", "id": "8d2e61a4-7c35-4b09-a102-5b2e00000061", "path": "<Gamepad>/rightShoulder", "interactions": "", "processors": "", "groups": "Gamepad", "action": "Run", "isComposite": false, "isPartOfComposite": false },
                 { "name": "", "id": "8d2e61a4-7c35-4b09-a102-5b2e00000070", "path": "<Keyboard>/enter", "interactions": "", "processors": "", "groups": "Keyboard", "action": "Restart", "isComposite": false, "isPartOfComposite": false },
-                { "name": "", "id": "8d2e61a4-7c35-4b09-a102-5b2e00000071", "path": "<Gamepad>/start", "interactions": "", "processors": "", "groups": "Gamepad", "action": "Restart", "isComposite": false, "isPartOfComposite": false }
+                { "name": "", "id": "8d2e61a4-7c35-4b09-a102-5b2e00000071", "path": "<Gamepad>/start", "interactions": "", "processors": "", "groups": "Gamepad", "action": "Restart", "isComposite": false, "isPartOfComposite": false },
+                { "name": "", "id": "8d2e61a4-7c35-4b09-a102-5b2e00000080", "path": "<Keyboard>/escape", "interactions": "", "processors": "", "groups": "Keyboard", "action": "Pause", "isComposite": false, "isPartOfComposite": false },
+                { "name": "", "id": "8d2e61a4-7c35-4b09-a102-5b2e00000081", "path": "<Gamepad>/start", "interactions": "", "processors": "", "groups": "Gamepad", "action": "Pause", "isComposite": false, "isPartOfComposite": false }
             ]
         }
     ],
