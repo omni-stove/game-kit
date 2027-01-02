@@ -178,7 +178,8 @@ namespace Rpg.Core.Tests
             Assert.That(loaded.Party.Members[0].Hp, Is.EqualTo(9));
             Assert.That(loaded.Party.Members[1].Mp, Is.EqualTo(3));
             Assert.That(loaded.Inventory.CountOf(TestContent.Potion), Is.EqualTo(11));
-            Assert.That(GameSaveJson.Write(loaded), Is.EqualTo(current), "saving again writes the new shape");        }
+            Assert.That(GameSaveJson.Write(loaded), Is.EqualTo(current), "saving again writes the new shape");
+        }
 
         [Test]
         public void BrokenFlagsAreRejectedAtTheFlags()
