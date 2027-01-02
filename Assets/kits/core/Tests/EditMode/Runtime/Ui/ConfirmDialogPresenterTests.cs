@@ -179,7 +179,7 @@ namespace GameKit.Runtime.Tests
         public void AScreenAboveTheDialogStopsTheMouseToo()
         {
             _dialog.Open(Request(false), _answers.Add);
-            _screens.Push("help");
+            _screens.Push("help", showsBelow: true);
             var no = StandInConfirmDialogView.AnswerRect(_bounds, ConfirmAnswer.No).center;
 
             Assert.That(_view.Current.AcceptsInput, Is.False);
@@ -192,6 +192,18 @@ namespace GameKit.Runtime.Tests
 
             _screens.Back();
             Assert.That(_view.Current.AcceptsInput, Is.True);
+        }
+
+        [Test]
+        public void AScreenThatHidesWhatIsBelowHidesTheDialog()
+        {
+            _dialog.Open(Request(false), _answers.Add);
+            _screens.Push("help");
+
+            Assert.That(_view.IsVisible, Is.False);
+
+            _screens.Back();
+            Assert.That(_view.IsVisible, Is.True);
         }
 
         [Test]

@@ -122,7 +122,8 @@ namespace GameKit.Runtime
         // 開いている間は部品に渡し直し、閉じていれば隠す。
         public void Show()
         {
-            if (_disposed || !Dialog.IsOpen)
+            // 下を見せない画面が上に積まれている間は、部品を描かない。描くと GUI.depth の差で上の画面を覆う。
+            if (_disposed || !Dialog.IsOpen || !Dialog.Screens.IsVisible(Dialog.ScreenId))
             {
                 Hide();
                 return;
