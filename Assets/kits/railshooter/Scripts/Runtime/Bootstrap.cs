@@ -337,7 +337,9 @@ namespace RailShooter.Runtime
                 host = gameObject.AddComponent<KitHost>();
             }
 
-            // 作り手やほかの部品が先に用意した KitHost は、その設定のまま使う。
+            // 作り手やほかの部品が先に用意した KitHost や、先に置いた部品の JSON は、その設定のまま使う。
+            var soundsPlaced = host.IsPrepared || GetComponent<SoundPlayer>() != null;
+            var feedbackPlaced = host.IsPrepared || GetComponent<FeedbackPlayer>() != null;
             if (!host.IsPrepared)
             {
                 if (hasTouchscreen != null)
@@ -360,14 +362,18 @@ namespace RailShooter.Runtime
 
             if (host.Sounds != null)
             {
-                host.Sounds.Use(sounds);
+                if (!soundsPlaced)
+                {
+                    host.Sounds.Use(sounds);
+                }
+
                 if (_soundCatalog != null)
                 {
                     host.Sounds.Catalog = _soundCatalog;
                 }
             }
 
-            if (host.Feedback != null)
+            if (host.Feedback != null && !feedbackPlaced)
             {
                 host.Feedback.Use(feedback);
             }
