@@ -7,7 +7,7 @@ namespace GameKit.Core
     public sealed class MusicDuckModel
     {
         // 秒数を決めずに頼まれた理由の終わり。取り下げられるまで続く。
-        private const double Held = double.PositiveInfinity;
+        private const double _held = double.PositiveInfinity;
 
         private readonly Dictionary<string, double> _ends = new Dictionary<string, double>(StringComparer.Ordinal);
         private readonly List<string> _expired = new List<string>();
@@ -38,7 +38,7 @@ namespace GameKit.Core
         {
             var key = SpecGuard.RequiredReferenceId(reason, nameof(reason));
             Advance(now);
-            _ends[key] = Held;
+            _ends[key] = _held;
         }
 
         // seconds たてば自分から終わる。同じ理由がもう頼まれていたら、長く続くほうを残す。

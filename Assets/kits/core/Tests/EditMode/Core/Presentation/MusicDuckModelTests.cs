@@ -6,7 +6,7 @@ namespace GameKit.Core.Tests
     // Unity の EditMode テストと dotnet/GameKit.Core.Tests の両方でコンパイルする。どちらの NUnit でも通る書き方に留める
     public sealed class MusicDuckModelTests
     {
-        private const float Tolerance = 1e-5f;
+        private const float _tolerance = 1e-5f;
 
         // 0.5 まで 1 秒で下げ、2 秒で戻す。最後の声から 0.5 秒は戻さない。
         private static readonly MusicDuckSpec _spec = new MusicDuckSpec(duckedLevel: 0.5f, duckSeconds: 1f, restoreSeconds: 2f, restoreDelaySeconds: 0.5f);
@@ -27,16 +27,16 @@ namespace GameKit.Core.Tests
             var duck = new MusicDuckModel(_spec);
             duck.Duck("speech", 0.0);
 
-            Assert.That(duck.LevelAt(0.5), Is.EqualTo(0.75f).Within(Tolerance));
-            Assert.That(duck.LevelAt(1.0), Is.EqualTo(0.5f).Within(Tolerance));
-            Assert.That(duck.LevelAt(3.0), Is.EqualTo(0.5f).Within(Tolerance), "it stays down while the reason is held");
+            Assert.That(duck.LevelAt(0.5), Is.EqualTo(0.75f).Within(_tolerance));
+            Assert.That(duck.LevelAt(1.0), Is.EqualTo(0.5f).Within(_tolerance));
+            Assert.That(duck.LevelAt(3.0), Is.EqualTo(0.5f).Within(_tolerance), "it stays down while the reason is held");
             Assert.That(duck.IsDucking("speech"), Is.True);
 
             Assert.That(duck.Release("speech", 3.0), Is.True);
             Assert.That(duck.IsDucking("speech"), Is.False);
-            Assert.That(duck.LevelAt(3.5), Is.EqualTo(0.5f).Within(Tolerance), "waits the restore delay");
-            Assert.That(duck.LevelAt(4.5), Is.EqualTo(0.75f).Within(Tolerance));
-            Assert.That(duck.LevelAt(5.5), Is.EqualTo(1f).Within(Tolerance));
+            Assert.That(duck.LevelAt(3.5), Is.EqualTo(0.5f).Within(_tolerance), "waits the restore delay");
+            Assert.That(duck.LevelAt(4.5), Is.EqualTo(0.75f).Within(_tolerance));
+            Assert.That(duck.LevelAt(5.5), Is.EqualTo(1f).Within(_tolerance));
             Assert.That(duck.LevelAt(9.0), Is.EqualTo(1f));
         }
 
@@ -48,12 +48,12 @@ namespace GameKit.Core.Tests
             duck.Duck("cutscene", 0.0);
 
             duck.Release("speech", 2.0);
-            Assert.That(duck.LevelAt(4.0), Is.EqualTo(0.5f).Within(Tolerance));
+            Assert.That(duck.LevelAt(4.0), Is.EqualTo(0.5f).Within(_tolerance));
             Assert.That(duck.ReasonCount, Is.EqualTo(1));
 
             duck.Release("cutscene", 4.0);
-            Assert.That(duck.LevelAt(4.5), Is.EqualTo(0.5f).Within(Tolerance));
-            Assert.That(duck.LevelAt(6.5), Is.EqualTo(1f).Within(Tolerance));
+            Assert.That(duck.LevelAt(4.5), Is.EqualTo(0.5f).Within(_tolerance));
+            Assert.That(duck.LevelAt(6.5), Is.EqualTo(1f).Within(_tolerance));
         }
 
         [Test]
@@ -62,11 +62,11 @@ namespace GameKit.Core.Tests
             var duck = new MusicDuckModel(_spec);
             duck.Duck("speech", 2.0, 0.0);
 
-            Assert.That(duck.LevelAt(1.0), Is.EqualTo(0.5f).Within(Tolerance));
+            Assert.That(duck.LevelAt(1.0), Is.EqualTo(0.5f).Within(_tolerance));
             Assert.That(duck.ReasonCount, Is.EqualTo(1));
-            Assert.That(duck.LevelAt(2.5), Is.EqualTo(0.5f).Within(Tolerance));
+            Assert.That(duck.LevelAt(2.5), Is.EqualTo(0.5f).Within(_tolerance));
             Assert.That(duck.ReasonCount, Is.EqualTo(0), "the timed reason is gone once it ends");
-            Assert.That(duck.LevelAt(3.5), Is.EqualTo(0.75f).Within(Tolerance));
+            Assert.That(duck.LevelAt(3.5), Is.EqualTo(0.75f).Within(_tolerance));
         }
 
         [Test]
@@ -75,7 +75,7 @@ namespace GameKit.Core.Tests
             var duck = new MusicDuckModel(_spec);
             duck.Duck("speech", 2.0, 0.0);
 
-            Assert.That(duck.LevelAt(3.5), Is.EqualTo(0.75f).Within(Tolerance));
+            Assert.That(duck.LevelAt(3.5), Is.EqualTo(0.75f).Within(_tolerance));
         }
 
         [Test]
@@ -83,12 +83,12 @@ namespace GameKit.Core.Tests
         {
             var duck = new MusicDuckModel(_spec);
             duck.Duck("speech", 1.0, 0.0);
-            Assert.That(duck.LevelAt(1.2), Is.EqualTo(0.5f).Within(Tolerance));
+            Assert.That(duck.LevelAt(1.2), Is.EqualTo(0.5f).Within(_tolerance));
 
             duck.Duck("speech", 1.0, 1.2);
 
-            Assert.That(duck.LevelAt(2.7), Is.EqualTo(0.5f).Within(Tolerance));
-            Assert.That(duck.LevelAt(3.7), Is.EqualTo(0.75f).Within(Tolerance));
+            Assert.That(duck.LevelAt(2.7), Is.EqualTo(0.5f).Within(_tolerance));
+            Assert.That(duck.LevelAt(3.7), Is.EqualTo(0.75f).Within(_tolerance));
         }
 
         [Test]
@@ -98,8 +98,8 @@ namespace GameKit.Core.Tests
             duck.Duck("speech", 5.0, 0.0);
             duck.Duck("speech", 1.0, 1.0);
 
-            Assert.That(duck.LevelAt(5.5), Is.EqualTo(0.5f).Within(Tolerance));
-            Assert.That(duck.LevelAt(6.5), Is.EqualTo(0.75f).Within(Tolerance));
+            Assert.That(duck.LevelAt(5.5), Is.EqualTo(0.5f).Within(_tolerance));
+            Assert.That(duck.LevelAt(6.5), Is.EqualTo(0.75f).Within(_tolerance));
         }
 
         [Test]
@@ -108,10 +108,10 @@ namespace GameKit.Core.Tests
             var duck = new MusicDuckModel(_spec);
             duck.Duck("speech", 1.0, 0.0);
             duck.Duck("speech", 0.0);
-            Assert.That(duck.LevelAt(10.0), Is.EqualTo(0.5f).Within(Tolerance));
+            Assert.That(duck.LevelAt(10.0), Is.EqualTo(0.5f).Within(_tolerance));
 
             duck.Duck("speech", 1.0, 10.0);
-            Assert.That(duck.LevelAt(20.0), Is.EqualTo(0.5f).Within(Tolerance));
+            Assert.That(duck.LevelAt(20.0), Is.EqualTo(0.5f).Within(_tolerance));
             Assert.That(duck.IsDucking("speech"), Is.True);
         }
 
@@ -120,14 +120,14 @@ namespace GameKit.Core.Tests
         {
             var duck = new MusicDuckModel(_spec);
             duck.Duck("speech", 0.0);
-            Assert.That(duck.LevelAt(0.5), Is.EqualTo(0.75f).Within(Tolerance));
+            Assert.That(duck.LevelAt(0.5), Is.EqualTo(0.75f).Within(_tolerance));
 
             duck.Release("speech", 0.5);
-            Assert.That(duck.LevelAt(1.0), Is.EqualTo(0.5f).Within(Tolerance), "it still goes down during the restore delay");
-            Assert.That(duck.LevelAt(1.4), Is.EqualTo(0.6f).Within(Tolerance));
+            Assert.That(duck.LevelAt(1.0), Is.EqualTo(0.5f).Within(_tolerance), "it still goes down during the restore delay");
+            Assert.That(duck.LevelAt(1.4), Is.EqualTo(0.6f).Within(_tolerance));
 
             duck.Duck("speech", 1.4);
-            Assert.That(duck.LevelAt(1.6), Is.EqualTo(0.5f).Within(Tolerance));
+            Assert.That(duck.LevelAt(1.6), Is.EqualTo(0.5f).Within(_tolerance));
         }
 
         [Test]
@@ -149,7 +149,7 @@ namespace GameKit.Core.Tests
             var level = duck.LevelAt(0.5);
 
             Assert.That(duck.LevelAt(0.2), Is.EqualTo(level));
-            Assert.That(duck.LevelAt(1.0), Is.EqualTo(0.5f).Within(Tolerance));
+            Assert.That(duck.LevelAt(1.0), Is.EqualTo(0.5f).Within(_tolerance));
         }
 
         [Test]
@@ -159,7 +159,7 @@ namespace GameKit.Core.Tests
             duck.Duck("speech", 0.0);
 
             Assert.That(duck.Release("cutscene", 1.0), Is.False);
-            Assert.That(duck.LevelAt(5.0), Is.EqualTo(0.5f).Within(Tolerance));
+            Assert.That(duck.LevelAt(5.0), Is.EqualTo(0.5f).Within(_tolerance));
         }
 
         [Test]
