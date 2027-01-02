@@ -882,7 +882,26 @@ namespace Rhythm.Runtime
             }
 
             _pausedClock = true;
+            ReleaseHeld();
             _log(Log.Paused(Song.Id, Clock.AudioSeconds));
+        }
+
+        // 一時停止の間はレーンのアクションが止まり、離しの出来事が捨てられる。押したままを持ち越さないよう、止めた位置の拍で離したことにする。
+        private void ReleaseHeld()
+        {
+            if (Game == null || Game.IsOver)
+            {
+                return;
+            }
+
+            var beat = Clock.Beat;
+            for (var lane = 0; lane < Game.Spec.LaneCount; lane++)
+            {
+                if (Game.IsHolding(lane))
+                {
+                    Game.Release(lane, beat);
+                }
+            }
         }
 
         // 演奏中は止めた位置より少し前から鳴らし直し、次のノーツまでに拍を取り戻せるようにする。止めた時計は進んでいないので、止めていた間のノーツは外れにならない。

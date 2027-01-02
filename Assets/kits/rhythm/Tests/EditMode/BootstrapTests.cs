@@ -735,6 +735,26 @@ namespace Rhythm.Tests
         }
 
         [Test]
+        public void PausingInTheMiddleOfAHoldReleasesItSoItIsNotCarriedPastThePause()
+        {
+            SaveOffset(0.0);
+            Prepare();
+            _bootstrap.Confirm();
+            var game = _bootstrap.Game;
+            var chart = game.Chart;
+            var zero = _startDsp + SongClock.DefaultLeadSeconds;
+            var hold = chart.Notes.First(n => n.IsHold);
+
+            Press(hold.Lane, zero + chart.Tempo.SecondsAt(hold.Beat));
+            Assert.That(game.IsHolding(hold.Lane), Is.True);
+
+            _dsp = zero + chart.Tempo.SecondsAt(hold.Beat) + 0.05;
+            Assert.That(_host.PauseMenu.Open(), Is.True);
+
+            Assert.That(game.IsHolding(hold.Lane), Is.False, "the hold is let go at the paused position");
+        }
+
+        [Test]
         public void PausingStopsTheSongAndClosingRewindsWithoutMissingTheNotesOfThePause()
         {
             SaveOffset(0.0);
