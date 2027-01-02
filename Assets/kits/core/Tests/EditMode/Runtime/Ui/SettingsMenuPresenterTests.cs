@@ -246,6 +246,27 @@ namespace GameKit.Runtime.Tests
         }
 
         [Test]
+        public void ATogglingOnTheFrameThePauseOpenedItLeavesItOpen()
+        {
+            Send(pause: true);
+
+            Assert.That(_host.Toggle(), Is.True);
+
+            Assert.That(_host.IsOpen, Is.True);
+        }
+
+        [Test]
+        public void ATogglingOnTheNextFrameClosesIt()
+        {
+            Send(pause: true);
+            _frame++;
+
+            Assert.That(_host.Toggle(), Is.True);
+
+            Assert.That(_host.IsOpen, Is.False);
+        }
+
+        [Test]
         public void APauseOnTheFrameTheGameClosedItDoesNotOpenItAgain()
         {
             Send(pause: true);

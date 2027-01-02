@@ -472,7 +472,8 @@ namespace GameKit.Runtime
             Hide();
 
             // 画面が入力で開いたのと同じフレームにゲームの Toggle が閉じたら、開いたままにする。1 回だけ開き直し、繰り返さない。
-            if (frame == _openedByInputFrame)
+            // Toggle の最中だけに絞るのは、Use や無効化の後始末の Close で開き直すと、捨てられる状態に時間と入力の停止が残るため。
+            if (frame == _openedByInputFrame && _host.IsToggling)
             {
                 _openedByInputFrame = NoFrame;
                 Debug.Log($"{LogTag} closed on the frame it was opened; keeping it open");

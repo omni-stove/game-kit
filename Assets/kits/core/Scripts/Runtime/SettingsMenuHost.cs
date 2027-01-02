@@ -35,6 +35,7 @@ namespace GameKit.Runtime
         private PauseState _state;
         private AutoPauser _autoPauser;
         private bool _listening;
+        private bool _toggling;
 
         public event Action Opened;
 
@@ -47,6 +48,9 @@ namespace GameKit.Runtime
         public event Action<SettingsMenuItem> CommandChosen;
 
         public bool IsConfigured => _menu != null;
+
+        // Toggle の最中だけ true。
+        public bool IsToggling => _toggling;
 
         public bool IsOpen => _state != null && _state.IsOpen;
 
@@ -197,7 +201,16 @@ namespace GameKit.Runtime
                 return false;
             }
 
-            return IsOpen ? Close() : Open();
+            // 閉じる理由を画面に伝えるため。Configure や無効化の後始末の Close と、ゲームの Toggle を区別する。
+            _toggling = true;
+            try
+            {
+                return IsOpen ? Close() : Open();
+            }
+            finally
+            {
+                _toggling = false;
+            }
         }
 
         public bool Move(int step)
